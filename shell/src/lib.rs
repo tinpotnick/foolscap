@@ -1,0 +1,963 @@
+//! What the app does, short of drawing it. The interface, whether in the
+//! app's window or a browser on the development bridge, calls one entry
+//! point with a command name and JSON, and gets JSON back.
+//!
+//! The library is held behind a lock that is let go while anything is
+//! fetched, so a slow site never freezes the interface.
+
+use foolscap_core::library::{Finished, Library, Scope};
+use base64::Engine;
+use foolscap_core::{feed, net, opml, Entry, Shelf};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
+
+pub struct Shell {
+    library: Mutex<Library>,
+    /// The folder the store is in. Downloads are kept in `downloads` here.
+    dir: PathBuf,
+    work: Mutex<Work>,
+    wake: Condvar,
+    /// Where the page finds downloaded audio, once `start` has been called.
+    files: OnceLock<String>,
+}
+
+/// What the work behind the scenes is doing, for the interface to show.
+#[derive(Default)]
+struct Work {
+    /// Goes up whenever that work changes what a screen would show.
+    changed: u64,
+    /// The download under way: its entry, bytes so far, bytes expected.
+    downloading: Option<(String, u64, Option<u64>)>,
+    /// Downloads are waiting, and there is no room left for them.
+    no_room: bool,
+    /// Something was done that the work should look at now.
+    nudged: bool,
+    /// A download to give up on, because it was removed by hand.
+    stop: Option<String>,
+    /// When each download was last played from, so it is not removed
+    /// from under the player.
+    served: HashMap<String, Instant>,
+    /// When each feed was last tried, so a failing one is not hammered.
+    tried: HashMap<String, Instant>,
+}
+
+/// A download played from within this long is not removed yet.
+const IN_USE: Duration = Duration::from_secs(600);
+
+/// Commands that only look. The rest may change what should be on the
+/// device, so the work behind the scenes is woken after them.
+const LOOKS: [&str; 9] = ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line"];
+
+type Reply = Result<Value, String>;
+
+fn text<'a>(args: &'a Value, name: &str) -> Result<&'a str, String> {
+    args[name].as_str().ok_or_else(|| format!("the interface did not say which {name}"))
+}
+
+fn number(args: &Value, name: &str) -> Result<f64, String> {
+    args[name].as_f64().ok_or_else(|| format!("the interface did not say {name}"))
+}
+
+/// A list of names from the interface; anything else is no names.
+fn names(value: &Value) -> Vec<String> {
+    value.as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
+}
+
+fn plain<T>(result: foolscap_core::Result<T>) -> Result<T, String> {
+    result.map_err(|e| e.0)
+}
+
+impl Shell {
+    /// Open the store kept in a folder, making both if need be.
+    pub fn open(dir: &Path) -> Result<Shell, String> {
+        std::fs::create_dir_all(dir).map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+        let downloads = dir.join("downloads");
+        std::fs::create_dir_all(&downloads).map_err(|e| format!("could not make {}: {e}", downloads.display()))?;
+        Ok(Shell {
+            library: Mutex::new(plain(Library::open(&dir.join("foolscap.db")))?),
+            dir: dir.to_path_buf(),
+            work: Mutex::new(Work::default()),
+            wake: Condvar::new(),
+            files: OnceLock::new(),
+        })
+    }
+
+    /// Begin the work behind the scenes: looking for new things now and
+    /// then, downloading what the shelves ask for, removing what they say
+    /// should go, and handing downloaded audio to the player. Without this
+    /// the shell only answers what it is asked.
+    pub fn start(self: &Arc<Shell>) {
+        if self.files.get().is_some() {
+            return;
+        }
+        match serve_files(self.clone()) {
+            Ok(base) => {
+                let _ = self.files.set(base);
+            }
+            Err(e) => eprintln!("downloads cannot be played: {e}"),
+        }
+        let shell = self.clone();
+        std::thread::spawn(move || {
+            let tick = std::env::var("FOOLSCAP_TICK_MS").ok().and_then(|t| t.parse().ok()).unwrap_or(30_000);
+            loop {
+                shell.fetch_due();
+                shell.fetch_wholes();
+                shell.run_downloads();
+                shell.cut_clips();
+                let mut work = shell.work();
+                if !work.nudged {
+                    work = shell.wake.wait_timeout(work, Duration::from_millis(tick)).unwrap_or_else(|e| e.into_inner()).0;
+                }
+                work.nudged = false;
+            }
+        });
+    }
+
+    fn work(&self) -> MutexGuard<'_, Work> {
+        self.work.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn changed(&self) {
+        self.work().changed += 1;
+    }
+
+    fn downloads(&self) -> PathBuf {
+        self.dir.join("downloads")
+    }
+
+    /// Where one of the downloaded files is, if it is there.
+    fn path_of(&self, name: Option<&str>) -> Option<String> {
+        let path = self.downloads().join(name?);
+        path.is_file().then(|| path.display().to_string())
+    }
+
+    fn library(&self) -> MutexGuard<'_, Library> {
+        // A panic elsewhere leaves the data as the last transaction left it.
+        self.library.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn call(&self, command: &str, args: &Value) -> Reply {
+        let reply = self.answer(command, args);
+        if reply.is_ok() && !LOOKS.contains(&command) {
+            self.work().nudged = true;
+            self.wake.notify_all();
+        }
+        reply
+    }
+
+    fn answer(&self, command: &str, args: &Value) -> Reply {
+        match command {
+            "overview" => self.overview(),
+            "entries" => self.entries(args),
+            "entry" => self.entry(text(args, "key")?),
+            "follow" => self.follow(text(args, "address")?, text(args, "shelf")?),
+            "refresh" => self.refresh(text(args, "feed")?),
+            "unfollow" => self.change(|l| l.unsubscribe(text(args, "feed")?).map_err(|e| e.0)),
+            "move" => self.change(|l| plain(l.move_feed(text(args, "feed")?, text(args, "shelf")?))),
+            "done" => self.change(|l| plain(l.finish(text(args, "key")?))),
+            "new" => self.change(|l| plain(l.mark_new(text(args, "key")?))),
+            "position" => {
+                let seconds = args["seconds"].as_f64().ok_or("the interface did not say where")?;
+                self.change(|l| plain(l.set_position(text(args, "key")?, seconds)))
+            }
+            "keep" => self.change(|l| plain(l.keep(text(args, "key")?, text(args, "shelf")?))),
+            "unkeep" => self.change(|l| plain(l.unkeep(text(args, "key")?))),
+            "whole" => self.whole(text(args, "key")?),
+            "whole_remove" => self.change(|l| plain(l.drop_whole(text(args, "key")?))),
+            "feed_whole" => {
+                let whole = args["value"].as_bool().ok_or("the interface did not say yes or no")?;
+                self.change(|l| plain(l.set_feed_whole(text(args, "feed")?, whole)))
+            }
+            "clips" => {
+                let library = self.library();
+                let clips: Vec<Value> = plain(library.clips())?.iter().map(|c| self.clip_line(&library, c)).collect();
+                let headings: Vec<Value> =
+                    plain(library.headings())?.into_iter().map(|(name, count)| json!({ "name": name, "count": count })).collect();
+                Ok(json!({ "clips": clips, "headings": headings }))
+            }
+            "clip_keep" => {
+                let key = text(args, "key")?;
+                let note = args["note"].as_str().unwrap_or("");
+                let headings = names(&args["headings"]);
+                let mut library = self.library();
+                let id = match args["passage"].as_str() {
+                    Some(passage) => plain(library.clip_passage(key, passage, note, &headings))?,
+                    None => {
+                        let (from, to) = (number(args, "from")?, number(args, "to")?);
+                        plain(library.clip_sound(key, from, to, note, &headings))?
+                    }
+                };
+                Ok(json!({ "id": id }))
+            }
+            "clip_note" => self.change(|l| plain(l.set_clip_note(text(args, "id")?, text(args, "note")?))),
+            "clip_headings" => self.change(|l| plain(l.set_clip_headings(text(args, "id")?, &names(&args["headings"])))),
+            "clip_trim" => self.change(|l| plain(l.trim_clip(text(args, "id")?, number(args, "from")?, number(args, "to")?))),
+            "clip_remove" => {
+                let file = plain(self.library().remove_clip(text(args, "id")?))?;
+                if let Some(file) = file {
+                    let _ = std::fs::remove_file(self.downloads().join(file));
+                }
+                Ok(Value::Null)
+            }
+            // Up next: the line of what is to play, in your own order.
+            "line" => {
+                let waiting = plain(self.library().up_next())?;
+                let left: f64 = waiting.iter().map(|e| (e.seconds.unwrap_or(0) as f64 - e.position).max(0.0)).sum();
+                Ok(json!({ "entries": waiting.iter().map(line).collect::<Vec<_>>(), "seconds": left }))
+            }
+            "line_next" => self.change(|l| l.line_up(text(args, "key")?, false).map_err(|e| e.0)),
+            "line_last" => self.change(|l| l.line_up(text(args, "key")?, true).map_err(|e| e.0)),
+            "line_remove" => self.change(|l| plain(l.line_remove(text(args, "key")?))),
+            "line_order" => self.change(|l| plain(l.line_order(&names(&args["keys"])))),
+            "line_clear" => self.change(|l| plain(l.line_clear())),
+            "pin" => self.change(|l| plain(l.pin(text(args, "key")?, true))),
+            "unpin" => self.change(|l| plain(l.pin(text(args, "key")?, false))),
+            "shelf_add" => {
+                let shelf = plain(self.library().add_shelf(text(args, "name")?))?;
+                Ok(json!({ "id": shelf.id }))
+            }
+            "shelf_set" => self.change(|l| {
+                plain(l.set_shelf(text(args, "shelf")?, text(args, "setting")?, text(args, "value")?))
+            }),
+            "shelf_remove" => self.change(|l| plain(l.remove_shelf(text(args, "shelf")?))),
+            "import" => {
+                let added = plain(opml::import(&mut self.library(), text(args, "text")?, text(args, "shelf")?))?;
+                Ok(json!({ "added": added }))
+            }
+            "covers" => self.covers(args),
+            "download" => self.change(|l| plain(l.ask_download(text(args, "key")?))),
+            "download_remove" => self.download_remove(text(args, "key")?),
+            "status" => self.status(),
+            "device" => self.device(),
+            "device_set" => {
+                self.change(|l| plain(l.set_device_setting(text(args, "setting")?, text(args, "value")?)))
+            }
+            "export" => Ok(json!({ "text": plain(opml::export(&self.library()))? })),
+            other => Err(format!("the app does not know how to \"{other}\"")),
+        }
+    }
+
+    /// A clip as the interface is told of it. Its sound plays from its own
+    /// file once it has one, and from the episode until then.
+    fn clip_line(&self, library: &Library, c: &foolscap_core::library::Clip) -> Value {
+        let source = library.entry(&c.entry).ok();
+        let base = self.files.get();
+        let own = c.file.is_some();
+        let address = if !c.is_sound() {
+            None
+        } else if let (true, Some(base)) = (own, base) {
+            Some(format!("{base}{}/clip", c.id))
+        } else {
+            source.as_ref().and_then(|e| match (e.downloaded, base) {
+                (true, Some(base)) => Some(format!("{base}{}", e.key)),
+                _ => e.audio.clone(),
+            })
+        };
+        json!({
+            "id": c.id, "entry": c.entry, "feed": c.feed, "title": c.title, "feedTitle": c.feed_title,
+            "link": c.link, "from": c.from, "to": c.to, "passage": c.passage, "note": c.note,
+            "headings": c.headings, "made": c.made, "sound": c.is_sound(),
+            "own": own, "audioAddress": address, "entryHere": source.is_some(),
+            "audioFile": if !c.is_sound() { None } else if own { self.path_of(c.file.as_deref()) } else {
+                source.as_ref().filter(|e| e.downloaded).and_then(|e| self.path_of(library.download_file(&e.key).ok().flatten().as_deref()))
+            },
+        })
+    }
+
+    /// Cut the audio for clips that have none of their own yet, from
+    /// episodes that are on this device (SPEC.md §5).
+    fn cut_clips(&self) {
+        let Ok(waiting) = self.library().clips_to_cut() else { return };
+        for (clip, episode) in waiting {
+            let cut = episode
+                .ends_with(".mp3")
+                .then(|| std::fs::read(self.downloads().join(&episode)).ok())
+                .flatten()
+                .and_then(|bytes| foolscap_core::cut::mp3(&bytes, clip.from, clip.to));
+            let name = format!("clip-{}.mp3", clip.id);
+            let _ = match cut {
+                Some(bytes) if std::fs::write(self.downloads().join(&name), &bytes).is_ok() => {
+                    self.library().note_clip_cut(&clip, &name, bytes.len() as u64)
+                }
+                // Not a kind that can be cut this way: it goes on playing
+                // from the episode, which is kept for it.
+                _ => self.library().note_clip_cut(&clip, "", 0),
+            };
+            self.changed();
+        }
+    }
+
+    fn change(&self, work: impl FnOnce(&mut Library) -> Result<(), String>) -> Reply {
+        work(&mut self.library())?;
+        Ok(Value::Null)
+    }
+
+    /// The shelves, what each holds, and how many things on it are new.
+    fn overview(&self) -> Reply {
+        let library = self.library();
+        let feeds = plain(library.feeds())?;
+        let mut shelves = Vec::new();
+        for shelf in plain(library.shelves())? {
+            let entries = plain(library.entries(Scope::Shelf(&shelf.id), true))?;
+            let waiting = |feed: Option<&str>| {
+                entries.iter().filter(|e| !e.done && !e.before && feed.is_none_or(|f| e.feed == f && !e.kept)).count()
+            };
+            let on_shelf: Vec<Value> = feeds
+                .iter()
+                .filter(|f| f.shelf == shelf.id)
+                .map(|f| {
+                    json!({
+                        "id": f.id, "title": f.title, "address": f.address, "site": f.site,
+                        "about": f.description.as_deref().map(about), "author": f.author,
+                        "cover": f.cover, "whole": f.whole,
+                        "problem": f.problem, "fetched": f.fetched,
+                        "waiting": waiting(Some(&f.id)),
+                    })
+                })
+                .collect();
+            shelves.push(json!({
+                "id": shelf.id, "name": shelf.name, "settings": settings(&shelf),
+                "waiting": waiting(None), "total": entries.len(), "feeds": on_shelf,
+            }));
+        }
+        Ok(json!({ "shelves": shelves }))
+    }
+
+    /// What is on a shelf or in a feed, by the shelf's rules.
+    fn entries(&self, args: &Value) -> Reply {
+        let library = self.library();
+        let everything = args["everything"].as_bool().unwrap_or(false);
+        let (heading, shelf, entries) = match (args["feed"].as_str(), args["shelf"].as_str()) {
+            (Some(feed), _) => {
+                let feed = plain(library.feed(feed))?;
+                let shelf = plain(library.shelf(&feed.shelf))?;
+                (feed.title.clone(), shelf, plain(library.entries(Scope::Feed(&feed.id), everything))?)
+            }
+            (None, Some(shelf)) => {
+                let shelf = plain(library.shelf(shelf))?;
+                (shelf.name.clone(), shelf.clone(), plain(library.entries(Scope::Shelf(&shelf.id), everything))?)
+            }
+            _ => return Err("the interface did not say which shelf or feed".into()),
+        };
+        let limit = args["limit"].as_u64().unwrap_or(200) as usize;
+        Ok(json!({
+            "heading": heading,
+            "shelf": { "id": shelf.id, "name": shelf.name, "settings": settings(&shelf) },
+            "total": entries.len(),
+            "entries": entries.iter().take(limit).map(line).collect::<Vec<_>>(),
+        }))
+    }
+
+    /// One entry in full, with its words made safe to show and what its
+    /// shelf says about playing it.
+    fn entry(&self, key: &str) -> Reply {
+        let library = self.library();
+        let e = plain(library.entry(key))?;
+        let shelf = plain(library.shelf(&e.shelf))?;
+        let body = e.whole.as_deref().or(e.content.as_deref()).or(e.summary.as_deref()).unwrap_or("");
+        let mut out = line(&e);
+        out["feedWhole"] = json!(library.feed(&e.feed).is_ok_and(|f| f.whole));
+        out["link"] = json!(e.link);
+        // Downloaded audio is played from this device.
+        let local = match (e.downloaded, self.files.get()) {
+            (true, Some(base)) => Some(format!("{base}{}", e.key)),
+            _ => None,
+        };
+        out["audioAddress"] = json!(local.or(e.audio.clone()));
+        // The same file by its place on this device, for the phone's player,
+        // which reads it itself and so plays on when the app has gone.
+        if e.downloaded {
+            out["audioFile"] = json!(self.path_of(plain(library.download_file(&e.key))?.as_deref()));
+        }
+        // An article's pictures held here, by the address each came from,
+        // so the page can show them without asking their sites.
+        let mut held = serde_json::Map::new();
+        if let (true, None, Some(base)) = (e.downloaded, &e.audio, self.files.get()) {
+            for (n, (address, _)) in plain(library.pictures(&e.key))?.into_iter().enumerate() {
+                held.insert(address, json!(format!("{base}{}/{n}", e.key)));
+            }
+        }
+        out["picturesHeld"] = Value::Object(held);
+        // What has been kept from this, oldest place first.
+        let mut kept: Vec<_> = plain(library.clips())?.into_iter().filter(|c| c.entry == e.key).collect();
+        kept.sort_by(|a, b| a.from.total_cmp(&b.from).then(a.made.cmp(&b.made)));
+        out["clips"] = kept.iter().map(|c| self.clip_line(&library, c)).collect();
+        out["html"] = json!(safe_html(body, e.link.as_deref()));
+        out["start"] = json!(plain(library.start_position(&e.key))?);
+        out["shelfName"] = json!(shelf.name);
+        out["settings"] = settings(&shelf);
+        out["goesWhenFinished"] = json!(shelf.finished != Finished::Stays);
+        Ok(out)
+    }
+
+    /// Follow the feed at or behind an address. The fetching is done with
+    /// the library let go.
+    fn follow(&self, address: &str, shelf: &str) -> Reply {
+        let shelf = plain(self.library().shelf(shelf))?;
+        let (address, parsed, page) = plain(net::find(address))?;
+        let mut library = self.library();
+        let id = plain(library.subscribe(&address, &shelf.id))?;
+        let new = plain(library.store_fetched(&id, &parsed, page.etag.as_deref(), page.modified.as_deref()))?;
+        let feed = plain(library.feed(&id))?;
+        drop(library);
+        self.fetch_cover(&id);
+        Ok(json!({ "feed": id, "title": feed.title, "shelf": feed.shelf, "new": new }))
+    }
+
+    fn refresh(&self, feed: &str) -> Reply {
+        let (id, (address, etag, modified)) = {
+            let library = self.library();
+            let feed = plain(library.feed(feed))?;
+            let details = plain(library.fetch_details(&feed.id))?;
+            (feed.id, details)
+        };
+        let outcome = net::fetch(&address, etag.as_deref(), modified.as_deref());
+        let new = plain(net::keep(&mut self.library(), &id, outcome))?;
+        self.fetch_cover(&id);
+        Ok(json!({ "new": new }))
+    }
+
+    // ---- Behind the scenes ---------------------------------------------
+
+    /// Look again at every feed not looked at within the time this device
+    /// is set to wait.
+    fn fetch_due(&self) {
+        let (every, feeds) = {
+            let library = self.library();
+            let Ok(minutes) = library.device_setting("fetch-every") else { return };
+            (Duration::from_secs_f64(minutes * 60.0), library.feeds().unwrap_or_default())
+        };
+        if every.is_zero() {
+            return;
+        }
+        let now = foolscap_core::now();
+        let mut any = false;
+        for feed in feeds {
+            let stale = feed.fetched.is_none_or(|at| (now - at) as f64 >= every.as_secs_f64());
+            let lately = self.work().tried.get(&feed.id).is_some_and(|at| at.elapsed() < every);
+            if !stale || lately {
+                continue;
+            }
+            self.work().tried.insert(feed.id.clone(), Instant::now());
+            let _ = self.refresh(&feed.id);
+            any = true;
+        }
+        if any {
+            self.changed();
+        }
+    }
+
+    /// Fetch one article whole from its site, now, because it was asked for.
+    fn whole(&self, key: &str) -> Reply {
+        let (key, link) = {
+            let library = self.library();
+            let e = plain(library.entry(key))?;
+            (e.key, e.link.ok_or("that has no page of its own to fetch")?)
+        };
+        match net::whole(&link) {
+            Ok(article) => {
+                plain(self.library().store_whole(&key, &article))?;
+                Ok(Value::Null)
+            }
+            Err(e) => {
+                let _ = self.library().note_whole_failed(&key);
+                Err(e.0)
+            }
+        }
+    }
+
+    /// Fetch whole the new articles of feeds set so, a few at a time.
+    fn fetch_wholes(&self) {
+        let Ok(wanted) = self.library().wholes_wanted() else { return };
+        for (key, link) in wanted {
+            let _ = match net::whole(&link) {
+                Ok(article) => self.library().store_whole(&key, &article),
+                Err(_) => self.library().note_whole_failed(&key),
+            };
+            self.changed();
+        }
+    }
+
+    /// Remove what the shelves say should go, then download what they ask
+    /// for, one at a time, while there is room.
+    fn run_downloads(&self) {
+        loop {
+            let Ok(plan) = self.library().download_plan() else { return };
+            for held in &plan.remove {
+                self.remove_file(held);
+            }
+            let Some(want) = plan.fetch.first() else {
+                self.work().no_room = false;
+                return;
+            };
+            // Room: what is spare goes first, oldest first.
+            let (space, mut used) = {
+                let library = self.library();
+                let megabytes = library.device_setting("download-space").unwrap_or(0.0);
+                ((megabytes * 1_000_000.0) as u64, library.downloads_held().map_or(0, |(_, bytes)| bytes))
+            };
+            for held in &plan.spare {
+                if used < space {
+                    break;
+                }
+                if self.remove_file(held) {
+                    used = used.saturating_sub(held.bytes);
+                }
+            }
+            if used >= space {
+                let mut work = self.work();
+                if !work.no_room {
+                    work.no_room = true;
+                    work.changed += 1;
+                }
+                return;
+            }
+
+            let Some(address) = &want.address else {
+                self.fetch_article(&want.key, want.pictures);
+                continue;
+            };
+            let name = format!("{}.{}", want.key, ending(address, want.kind.as_deref()));
+            {
+                let mut work = self.work();
+                work.no_room = false;
+                work.stop = None;
+                work.downloading = Some((want.key.clone(), 0, None));
+                work.changed += 1;
+            }
+            let outcome = net::download(address, &self.downloads().join(&name), &mut |got, expected| {
+                let mut work = self.work();
+                work.downloading = Some((want.key.clone(), got, expected));
+                work.stop.as_deref() != Some(want.key.as_str())
+            });
+            let stopped = self.work().stop.take().as_deref() == Some(want.key.as_str());
+            {
+                let mut library = self.library();
+                let _ = match (&outcome, stopped) {
+                    (Ok(_), true) => {
+                        // Removed by hand just as it finished.
+                        let _ = std::fs::remove_file(self.downloads().join(&name));
+                        Ok(())
+                    }
+                    (Ok(bytes), false) => library.note_download(&want.key, &name, *bytes),
+                    (Err(_), true) => Ok(()),
+                    (Err(e), false) => library.note_download_failed(&want.key, &e.0),
+                };
+            }
+            let mut work = self.work();
+            work.downloading = None;
+            work.changed += 1;
+        }
+    }
+
+    /// Bring an article onto this device, all of it: the whole of its
+    /// words where the feed gave only an opening, and its pictures. Each
+    /// site is asked once, ahead of time, and not again.
+    fn fetch_article(&self, key: &str, with_pictures: bool) {
+        {
+            let mut work = self.work();
+            work.downloading = Some((key.to_string(), 0, None));
+            work.changed += 1;
+        }
+        let mut unreachable = false;
+        let Some(mut e) = self.library().entry(key).ok() else {
+            let _ = self.library().note_download_failed(key, "it is no longer there");
+            return self.done_downloading();
+        };
+        // An opening only? Fetch its page, and keep what is picked out if
+        // there is plainly more of it.
+        let given = word_count(e.content.as_deref().or(e.summary.as_deref()).unwrap_or(""));
+        if let (None, Some(link), true) = (&e.whole, &e.link, given < AN_OPENING) {
+            match net::whole(link) {
+                Ok(article) if word_count(&article) >= given * 2 => {
+                    if self.library().store_whole(key, &article).is_ok() {
+                        e.whole = Some(article);
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => unreachable = net::unreachable(&e),
+            }
+        }
+        let words = e.whole.as_deref().or(e.content.as_deref()).or(e.summary.as_deref()).unwrap_or("");
+        let html = safe_html(words, e.link.as_deref());
+        let mut pictures = Vec::new();
+        let mut total = 0u64;
+        let addresses = if with_pictures { picture_addresses(&html) } else { Vec::new() };
+        for address in addresses.into_iter().take(MOST_PICTURES) {
+            let page = match net::get(&address, None, None) {
+                Ok(Some(page)) => page,
+                Ok(None) => continue,
+                Err(e) => {
+                    unreachable |= net::unreachable(&e);
+                    continue;
+                }
+            };
+            // Only what is truly a picture is kept, under an ending that says which kind.
+            let Some(ending) = picture_ending(&page.body) else { continue };
+            let name = format!("{key}-{}.{ending}", pictures.len());
+            if std::fs::write(self.downloads().join(&name), &page.body).is_err() {
+                continue;
+            }
+            total += page.body.len() as u64;
+            pictures.push((address, name));
+            self.work().downloading = Some((key.to_string(), total, None));
+        }
+        // Nothing came and something could not be reached: most likely no
+        // connection. Say so and try again later, not call it done.
+        let _ = if unreachable && pictures.is_empty() && e.whole.is_none() {
+            self.library().note_download_failed(key, "its site could not be reached")
+        } else {
+            self.library().note_pictures(key, &pictures, total)
+        };
+        self.done_downloading();
+    }
+
+    fn done_downloading(&self) {
+        let mut work = self.work();
+        work.downloading = None;
+        work.changed += 1;
+    }
+
+    /// Remove a download's files, unless it is being played. Says whether
+    /// it went.
+    fn remove_file(&self, held: &foolscap_core::library::Held) -> bool {
+        if self.work().served.get(&held.key).is_some_and(|at| at.elapsed() < IN_USE) {
+            return false;
+        }
+        for file in &held.files {
+            let _ = std::fs::remove_file(self.downloads().join(file));
+        }
+        let gone = self.library().note_download_removed(&held.key).is_ok();
+        self.changed();
+        gone
+    }
+
+    /// Take a download off this device because the person said so.
+    fn download_remove(&self, key: &str) -> Reply {
+        let (key, files) = {
+            let mut library = self.library();
+            let key = plain(library.entry(key))?.key;
+            let files = plain(library.refuse_download(&key))?;
+            (key, files)
+        };
+        {
+            let mut work = self.work();
+            if work.downloading.as_ref().is_some_and(|(k, ..)| *k == key) {
+                work.stop = Some(key.clone());
+            }
+            work.served.remove(&key);
+        }
+        for file in files {
+            let _ = std::fs::remove_file(self.downloads().join(file));
+        }
+        Ok(Value::Null)
+    }
+
+    /// What the work behind the scenes is doing.
+    fn status(&self) -> Reply {
+        let work = self.work();
+        Ok(json!({
+            "changed": work.changed,
+            "downloading": work.downloading.as_ref().map(|(key, got, of)| json!({ "key": key, "got": got, "of": of })),
+            "noRoom": work.no_room,
+        }))
+    }
+
+    /// This device's own settings, and what its downloads take.
+    fn device(&self) -> Reply {
+        let library = self.library();
+        let mut settings = serde_json::Map::new();
+        for (name, ..) in foolscap_core::library::DEVICE_SETTINGS {
+            settings.insert(name.to_string(), json!(plain(library.device_setting(name))?));
+        }
+        let (count, bytes) = plain(library.downloads_held())?;
+        Ok(json!({ "settings": settings, "downloads": { "count": count, "bytes": bytes } }))
+    }
+
+    /// Fetch a feed's cover if it wants one, with the library let go. A
+    /// cover that cannot be had is not a failure worth telling anyone.
+    fn fetch_cover(&self, feed: &str) {
+        let Ok(Some(wanted)) = self.library().cover_wanted(feed) else { return };
+        let found = net::cover(wanted.image.as_deref(), wanted.site.as_deref(), &wanted.address);
+        let _ = self.library().store_cover(feed, wanted.image.as_deref(), found.as_ref().map(|(p, _)| p.as_slice()));
+    }
+
+    /// The covers of the feeds asked for, each as a picture the page can
+    /// show without fetching anything.
+    fn covers(&self, args: &Value) -> Reply {
+        let library = self.library();
+        let mut out = serde_json::Map::new();
+        for id in args["feeds"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            if let Some(picture) = plain(library.cover(id))? {
+                let encoded = base64::engine::general_purpose::STANDARD.encode(picture);
+                out.insert(id.to_string(), json!(format!("data:image/png;base64,{encoded}")));
+            }
+        }
+        Ok(Value::Object(out))
+    }
+}
+
+fn settings(shelf: &Shelf) -> Value {
+    serde_json::to_value(shelf).unwrap_or(Value::Null)
+}
+
+/// What a feed says about itself, as plain words of a sensible length.
+fn about(description: &str) -> String {
+    let words = feed::plain_text(description);
+    let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    match words.char_indices().nth(600) {
+        Some((at, _)) => format!("{}…", words[..at].trim_end()),
+        None => words,
+    }
+}
+
+/// An entry as a line in a list.
+fn line(e: &Entry) -> Value {
+    json!({
+        "key": e.key, "title": e.title, "feed": e.feed, "feedTitle": e.feed_title,
+        "shelf": e.shelf, "kept": e.kept, "published": e.published,
+        "audio": e.audio.is_some(), "seconds": e.seconds,
+        "whole": e.has_whole, "downloaded": e.downloaded, "asked": e.asked, "pinned": e.pinned,
+        "done": e.done, "before": e.before, "position": e.position, "times": e.times, "lastFinished": e.last_finished,
+    })
+}
+
+/// The ending for a downloaded file: the address's own if it is one a
+/// player knows, else by the kind the feed gave.
+fn ending(address: &str, kind: Option<&str>) -> &'static str {
+    const KNOWN: [&str; 7] = ["mp3", "m4a", "ogg", "opus", "aac", "wav", "flac"];
+    let path = address.split(['?', '#']).next().unwrap_or("").to_lowercase();
+    if let Some(found) = KNOWN.iter().find(|k| path.ends_with(&format!(".{k}"))) {
+        return found;
+    }
+    match kind.unwrap_or("") {
+        k if k.contains("mp4") || k.contains("m4a") => "m4a",
+        k if k.contains("ogg") => "ogg",
+        k if k.contains("opus") => "opus",
+        k if k.contains("wav") => "wav",
+        k if k.contains("flac") => "flac",
+        k if k.contains("aac") => "aac",
+        _ => "mp3",
+    }
+}
+
+/// Fewer words than this from a feed may be only the opening of an article.
+const AN_OPENING: usize = 250;
+
+/// How many words are in some HTML, leaving its tags out.
+fn word_count(html: &str) -> usize {
+    let mut text = String::with_capacity(html.len());
+    let mut inside = false;
+    for c in html.chars() {
+        match c {
+            '<' => inside = true,
+            '>' => {
+                inside = false;
+                text.push(' ');
+            }
+            c if !inside => text.push(c),
+            _ => {}
+        }
+    }
+    text.split_whitespace().count()
+}
+
+/// At most this many pictures are kept for one article.
+const MOST_PICTURES: usize = 60;
+
+/// The addresses of the pictures in an article's words, once made safe:
+/// each once, in the order they come.
+fn picture_addresses(safe: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = safe;
+    while let Some(at) = rest.find("<img") {
+        rest = &rest[at + 4..];
+        let tag = &rest[..rest.find('>').unwrap_or(rest.len())];
+        // The cleaner writes every attribute the same way: name="value".
+        let Some(start) = tag.find(" src=\"") else { continue };
+        let value = &tag[start + 6..];
+        let address = value[..value.find('"').unwrap_or(value.len())].replace("&amp;", "&");
+        if (address.starts_with("https://") || address.starts_with("http://")) && !out.contains(&address) {
+            out.push(address);
+        }
+    }
+    out
+}
+
+/// The file ending for a picture, told from what it holds and not from
+/// what it is called. `None` if it is not a picture a page can show.
+fn picture_ending(bytes: &[u8]) -> Option<&'static str> {
+    match bytes {
+        [0x89, b'P', b'N', b'G', ..] => Some("png"),
+        [0xff, 0xd8, 0xff, ..] => Some("jpg"),
+        [b'G', b'I', b'F', b'8', ..] => Some("gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("webp"),
+        [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', ..] => Some("avif"),
+        _ => None,
+    }
+}
+
+fn kind_of(file: &str) -> &'static str {
+    match file.rsplit('.').next().unwrap_or("") {
+        "png" => "image/png",
+        "jpg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "avif" => "image/avif",
+        "m4a" => "audio/mp4",
+        "ogg" | "opus" => "audio/ogg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "aac" => "audio/aac",
+        _ => "audio/mpeg",
+    }
+}
+
+/// Hand downloaded audio to the player. The page's player takes an
+/// address, so the files are served on this machine only (the loopback
+/// address), on a port picked afresh each time, under a path that has to
+/// be known: a long random word made at start. Only downloads are served,
+/// looked up by their entry, never a path from the request.
+fn serve_files(shell: Arc<Shell>) -> std::io::Result<String> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let word = format!("{}{}", foolscap_core::random_id(), foolscap_core::random_id());
+    let base = format!("http://127.0.0.1:{}/{word}/", listener.local_addr()?.port());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let (shell, word) = (shell.clone(), word.clone());
+            std::thread::spawn(move || {
+                let _ = serve_file(stream, &shell, &word);
+            });
+        }
+    });
+    Ok(base)
+}
+
+fn serve_file(mut stream: TcpStream, shell: &Shell, word: &str) -> std::io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_secs(20)))?;
+    let mut reader = BufReader::new(stream.try_clone()?);
+    let mut request = String::new();
+    reader.read_line(&mut request)?;
+    let mut range = None;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line)? == 0 || line.trim().is_empty() {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("range") {
+                range = Some(value.trim().to_string());
+            }
+        }
+    }
+    let mut parts = request.split_whitespace();
+    let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+    let refuse = |stream: &mut TcpStream| {
+        stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    };
+    // The entry, and for one of an article's pictures, which.
+    let named = path.strip_prefix('/').and_then(|p| p.strip_prefix(word)).and_then(|p| p.strip_prefix('/'));
+    let wants_clip = named.is_some_and(|n| n.ends_with("/clip"));
+    let (key, which) = match named.and_then(|n| n.split_once('/')) {
+        Some((key, n)) => (Some(key), n.parse::<usize>().ok()),
+        None => (named, None),
+    };
+    let wants_picture = named.is_some_and(|n| n.contains('/'));
+    let Some(key) = key.filter(|k| !k.is_empty() && k.bytes().all(|b| b.is_ascii_alphanumeric())) else {
+        return refuse(&mut stream);
+    };
+    if method != "GET" && method != "HEAD" {
+        return refuse(&mut stream);
+    }
+    let name = match (wants_picture, which) {
+        _ if wants_clip => shell.library().clip(key).ok().and_then(|c| c.file),
+        (true, Some(n)) => shell.library().pictures(key).ok().and_then(|p| p.into_iter().nth(n)).map(|(_, file)| file),
+        (true, None) => None,
+        (false, _) => shell.library().download_file(key).ok().flatten(),
+    };
+    let Some(name) = name else {
+        return refuse(&mut stream);
+    };
+    let Ok(mut file) = std::fs::File::open(shell.downloads().join(&name)) else {
+        return refuse(&mut stream);
+    };
+    shell.work().served.insert(key.to_string(), Instant::now());
+    let length = file.metadata()?.len();
+    let last = length.saturating_sub(1);
+    // Players ask for part of a file when seeking.
+    let wanted = range.as_deref().and_then(|r| r.strip_prefix("bytes=")).and_then(|r| {
+        let (from, to) = r.split_once('-')?;
+        let from: u64 = from.trim().parse().ok()?;
+        let to: u64 = to.trim().parse().unwrap_or(last).min(last);
+        (from <= to).then_some((from, to))
+    });
+    let (status, from, to, extra) = match wanted {
+        Some((from, to)) => ("206 Partial Content", from, to, format!("Content-Range: bytes {from}-{to}/{length}\r\n")),
+        None => ("200 OK", 0, last, String::new()),
+    };
+    let count = if length == 0 { 0 } else { to - from + 1 };
+    write!(
+        stream,
+        "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: {count}\r\nAccept-Ranges: bytes\r\n{extra}Connection: close\r\n\r\n",
+        kind_of(&name)
+    )?;
+    if method == "GET" && count > 0 {
+        file.seek(SeekFrom::Start(from))?;
+        std::io::copy(&mut file.take(count), &mut stream)?;
+    }
+    Ok(())
+}
+
+/// A feed's HTML with everything that could act removed: scripts, styles,
+/// forms, frames and event handlers go; words, links and pictures stay.
+/// Addresses given relative to the entry's page are made whole.
+pub fn safe_html(html: &str, page: Option<&str>) -> String {
+    let mut cleaner = ammonia::Builder::default();
+    if let Some(base) = page.and_then(|p| ammonia::Url::parse(p).ok()) {
+        cleaner.url_relative(ammonia::UrlRelative::RewriteWithBase(base));
+    }
+    cleaner.clean(html).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{picture_addresses, picture_ending, safe_html, word_count};
+
+    #[test]
+    fn an_articles_pictures_are_found_in_its_words() {
+        let safe = safe_html(
+            r#"<p>One <img src="/a.png?x=1&amp;y=2" alt="src=&quot;no&quot;"> two <img src="https://cdn.example.net/b.jpg">
+               <img src="/a.png?x=1&amp;y=2"> <img alt="none"> <img src="data:image/png;base64,AAAA"></p>"#,
+            Some("https://blog.example.net/posts/one"),
+        );
+        assert_eq!(
+            picture_addresses(&safe),
+            ["https://blog.example.net/a.png?x=1&y=2", "https://cdn.example.net/b.jpg"]
+        );
+        assert_eq!(picture_ending(b"\x89PNG\r\n\x1a\n...."), Some("png"));
+        assert_eq!(picture_ending(b"\xff\xd8\xff\xe0...."), Some("jpg"));
+        assert_eq!(picture_ending(b"<svg onload=steal()>"), None);
+        assert_eq!(picture_ending(b"<html>Not found</html>"), None);
+        assert_eq!(word_count("<p>One two<br>three</p><img alt=\"not these words\">"), 3);
+    }
+
+    #[test]
+    fn what_could_act_is_removed_and_the_words_stay() {
+        let dirty = r#"<p onclick="steal()">Hello <b>there</b></p><script>steal()</script>
+            <img src="/pic.png" onerror="steal()"><a href="javascript:steal()">x</a>
+            <iframe src="https://evil.example"></iframe><style>p{display:none}</style>
+            <a href="next">next</a>"#;
+        let clean = safe_html(dirty, Some("https://blog.example.net/posts/one"));
+        assert!(clean.contains("<p>Hello <b>there</b></p>"));
+        assert!(clean.contains(r#"src="https://blog.example.net/pic.png""#));
+        assert!(clean.contains(r#"href="https://blog.example.net/posts/next""#));
+        for gone in ["script", "steal", "iframe", "onclick", "onerror", "javascript", "style"] {
+            assert!(!clean.contains(gone), "{gone} survived: {clean}");
+        }
+    }
+}

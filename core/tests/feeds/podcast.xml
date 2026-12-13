@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Arabic in Ten Minutes</title>
+    <link>https://example.org/arabic</link>
+    <description>Short lessons.</description>
+    <atom:link xmlns:atom="http://www.w3.org/2005/Atom" href="https://example.org/arabic/feed.xml" rel="self" type="application/rss+xml"/>
+    <itunes:image href="https://example.org/arabic/cover.jpg"/>
+    <item>
+      <title>Lesson 3: At the market</title>
+      <guid isPermaLink="false">lesson-3</guid>
+      <pubDate>Wed, 09 Dec 2026 08:00:00 GMT</pubDate>
+      <link>https://example.org/arabic/3</link>
+      <description>&lt;p&gt;Buying &amp;amp; selling.&lt;/p&gt;&lt;p&gt;Numbers to twenty.&lt;/p&gt;</description>
+      <enclosure url="http://media.example.org/arabic/3.mp3?src=feed" length="4800000" type="audio/mpeg"/>
+      <itunes:duration>10:05</itunes:duration>
+    </item>
+    <item>
+      <title>Lesson 2: Greetings</title>
+      <guid isPermaLink="false">lesson-2</guid>
+      <pubDate>Wed, 02 Dec 2026 08:00:00 GMT</pubDate>
+      <enclosure url="http://media.example.org/arabic/2.mp3" length="4500000" type="audio/mpeg"/>
+      <itunes:duration>562</itunes:duration>
+    </item>
+    <item>
+      <title>Lesson 1: The alphabet</title>
+      <guid isPermaLink="false">lesson-1</guid>
+      <pubDate>Wed, 25 Nov 2026 08:00:00 GMT</pubDate>
+      <enclosure url="http://media.example.org/arabic/1.mp3" length="5000000" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

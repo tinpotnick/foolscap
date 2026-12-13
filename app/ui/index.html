@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foolscap</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-pane="shelves" data-hue="clay">
+<div id="shade" hidden></div>
+<section id="home" aria-label="Your shelves">
+  <header>
+    <button id="menu" class="round" aria-label="Menu" aria-expanded="false" aria-controls="shelves"></button>
+    <h1>Foolscap</h1>
+    <button id="home-follow" class="round" aria-label="Follow something"></button>
+  </header>
+  <div id="home-shelves"></div>
+</section>
+<aside id="shelves" aria-label="Shelves">
+  <header>
+    <img class="mark" src="icon.svg" alt="">
+    <h1>Foolscap</h1>
+  </header>
+  <nav id="shelf-list"></nav>
+  <footer>
+    <button id="follow" class="primary">Follow…</button>
+    <button id="more" class="round" aria-label="More" aria-expanded="false" aria-controls="more-menu"></button>
+    <div id="more-menu" class="menu" hidden>
+      <button id="fetch">Fetch new</button>
+      <button id="add-shelf">New shelf</button>
+      <button id="import">Import…</button>
+      <button id="export">Export</button>
+      <button id="device">Fetching and downloads…</button>
+    </div>
+    <input id="import-file" type="file" accept=".opml,.xml,text/xml,application/xml" hidden>
+  </footer>
+</aside>
+
+<main id="list" aria-label="Entries">
+  <header>
+    <button class="back" data-to="shelves">Shelves</button>
+    <div id="about-art"></div>
+    <div class="heading">
+      <h2 id="list-heading" dir="auto"></h2>
+      <p id="list-sub" dir="auto"></p>
+    </div>
+    <div id="list-tools"></div>
+  </header>
+  <div id="about" hidden></div>
+  <p id="list-note" class="note"></p>
+  <ol id="entries"></ol>
+</main>
+
+<article id="entry" aria-label="Entry">
+  <button class="back" data-to="list">Back</button>
+  <div id="entry-body"><p class="note">Choose something to read or hear.</p></div>
+</article>
+
+<footer id="player" hidden aria-label="Player">
+  <div id="full-head" class="full-only">
+    <button id="full-close" class="round" aria-label="Make the player small"></button>
+    <span id="full-from"></span>
+    <button id="full-swap" class="round"></button>
+  </div>
+  <div class="now" id="expand" role="button" tabindex="0" aria-label="Open the player">
+    <span id="now-art"></span>
+    <div>
+      <strong id="now-title" dir="auto"></strong>
+      <span id="now-feed" dir="auto"></span>
+    </div>
+  </div>
+  <div id="now-notes" class="full-only" dir="auto"></div>
+  <div class="controls">
+    <button id="skip-back" class="round" aria-label="Skip back"></button>
+    <button id="play" class="round big" aria-label="Play"></button>
+    <button id="skip-forward" class="round" aria-label="Skip forward"></button>
+  </div>
+  <div class="scrub">
+    <span id="time-at">0:00</span>
+    <input id="bar" type="range" min="0" max="1000" value="0" aria-label="Position">
+    <span id="time-left">0:00</span>
+  </div>
+  <div class="extras">
+    <select id="speed" aria-label="Speed"></select>
+    <button id="slower" class="working-only">Slower</button>
+    <button id="faster" class="working-only">Faster</button>
+    <select id="sleep" class="full-only" aria-label="Sleep"></select>
+    <button id="notes-toggle" class="plain-only" aria-pressed="false">Notes</button>
+    <button id="loop-from" title="Repeat a stretch: mark where it starts">Repeat from here</button>
+    <button id="loop-to" hidden>to here</button>
+    <button id="loop-clear" hidden>Stop repeating</button>
+    <button id="clip-keep" hidden title="Keep the stretch being repeated in the scrapbook">Keep this bit</button>
+    <button id="line-open" hidden title="What is lined up to play after this">Up next</button>
+    <button id="clip-quick" title="Keep the last 30 seconds in the scrapbook, to trim or note later">Keep the last 30 s</button>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+</footer>
+
+<button id="keep-passage" hidden>Keep</button>
+<div id="row-menu" class="menu" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="notice" role="status" hidden></div>
+<script src="phone-audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

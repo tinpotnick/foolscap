@@ -1,0 +1,37 @@
+[package]
+name = "foolscap-app"
+version = "0.1.0"
+description = "Foolscap"
+edition = "2021"
+license = "MIT"
+
+[lib]
+name = "foolscap_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+foolscap-shell = { path = "../../shell" }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+
+[profile.dev]
+debug = 0
+strip = true
+opt-level = 1
+
+# Development builds are used for trying the app, so they should feel like
+# it: the libraries (the database above all) are built for speed, and only
+# this project's own code is left quick to rebuild.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

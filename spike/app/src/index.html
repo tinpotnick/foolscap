@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foolscap spike</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<h1>Playback spike</h1>
+<label>Address of an episode
+  <input id="url" value="http://open.live.bbc.co.uk/mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download-rss/proto/http/vpid/p0pmffqz.mp3">
+</label>
+<button id="load">Load and play</button>
+
+<p id="title"></p>
+<p id="clock">–</p>
+<input id="bar" type="range" min="0" max="1000" value="0">
+<div class="row">
+  <button id="back">−10s</button>
+  <button id="toggle">Play</button>
+  <button id="fwd">+30s</button>
+</div>
+<div class="row">
+  <label>Speed
+    <select id="speed">
+      <option>0.6</option><option>0.8</option><option selected>1</option>
+      <option>1.2</option><option>1.5</option><option>2</option><option>3</option>
+    </select>
+  </label>
+</div>
+<div class="row">
+  <button id="markA">Repeat from here</button>
+  <button id="markB">to here</button>
+  <button id="clear">Stop repeating</button>
+</div>
+<p id="loop"></p>
+<p id="status"></p>
+<script src="main.js"></script>
+</body>
+</html>

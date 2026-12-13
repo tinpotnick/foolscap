@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foolscap: three looks and eight icons</title>
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<header class="desk">
+  <div>
+    <h1>Foolscap: three looks</h1>
+    <p>Made-up feeds and words. Each look is shown as the desktop window and as a phone. Switch what is going on, and the theme, for all of them at once.</p>
+  </div>
+  <nav>
+    <div class="seg" id="scene" role="group" aria-label="What is going on">
+      <button data-scene="reading">Reading</button>
+      <button data-scene="listening">Listening</button>
+      <button data-scene="studying">Studying</button>
+    </div>
+    <div class="seg" id="theme" role="group" aria-label="Theme">
+      <button data-theme="light">Light</button>
+      <button data-theme="dark">Dark</button>
+    </div>
+  </nav>
+</header>
+<main>
+  <section class="look">
+    <div class="about"><h2>A. Page</h2><p>Set like a good book. Serif titles, wide margins, almost no boxes. No covers in the list: the words lead. The red margin line is the only colour.</p></div>
+    <div class="bench"><div class="win" data-dir="a"></div><div class="phone" data-dir="a"></div></div>
+  </section>
+  <section class="look">
+    <div class="about"><h2>B. Shelf</h2><p>Covers and colour. Each shelf has its own colour, which tints its screens. Rounder and softer, with the player as an object you can pick out at a glance.</p></div>
+    <div class="bench"><div class="win" data-dir="b"></div><div class="phone" data-dir="b"></div></div>
+  </section>
+  <section class="look">
+    <div class="about"><h2>C. Desk</h2><p>A tool for every day. Cooler, tighter, more on screen at once, with the ruling-line blue as its colour. Built for the keyboard on a computer.</p></div>
+    <div class="bench"><div class="win" data-dir="c"></div><div class="phone" data-dir="c"></div></div>
+  </section>
+  <section class="look icons">
+    <div class="about"><h2>Icons</h2><p>Eight ideas, each shown as a desktop icon, as Android crops it to a circle, and small. The first four came with the first mock-ups; five to eight are a second round, drawn to sit with look B. The last row is the shelf again, drawn as books.</p></div>
+    <div class="icon-bench" id="icons"></div>
+  </section>
+</main>
+<script src="mock.js"></script>
+</body>
+</html>

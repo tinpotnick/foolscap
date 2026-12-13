@@ -1,0 +1,10 @@
+[package]
+name = "foolscap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Foolscap on the command line"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+foolscap-core = { path = "../core" }

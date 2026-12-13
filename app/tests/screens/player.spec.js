@@ -1,0 +1,270 @@
+// Playing: the shelf's speed and skips, where it stopped, finishing, and
+// repeating a stretch. The recording is a 20 second tone the bridge serves.
+import { test, expect, playing } from './helpers.js';
+
+const row = (page, title) => page.locator('#entries li', { hasText: title });
+
+test('an episode plays at its shelf speed and remembers where it stopped', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect(page.locator('#player')).toBeVisible();
+  await expect(page.locator('#now-title')).toHaveText('Lesson 1: The alphabet');
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(1);
+  expect((await playing(page)).rate).toBe(0.8);
+  await expect(page.locator('#speed')).toHaveValue('0.8');
+
+  await page.locator('#skip-forward').click(); // Study skips 10 forward
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(11);
+  await page.locator('#skip-back').click(); // and 5 back
+  expect((await playing(page)).at).toBeLessThan(11);
+
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const stopped = (await playing(page)).at;
+  await expect.poll(async () => (await device.entries({ shelf: 'study' }))[0].position).toBeCloseTo(stopped, 0);
+  await expect(row(page, 'Lesson 1').locator('.progress')).toBeVisible();
+
+  // Closed and opened again, it offers to carry on from there.
+  await page.reload();
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').click();
+  await expect(page.locator('#entry-body .actions .primary')).toContainText('Play from 0:0');
+  await page.locator('#entry-body .actions .primary').click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(stopped);
+});
+
+test('changing the speed in the player changes it for the shelf', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.locator('#speed').selectOption('1.5');
+  await expect.poll(async () => (await playing(page)).rate).toBe(1.5);
+  await expect.poll(async () => (await device.call('overview')).shelves.find((s) => s.id === 'keep').settings.speed).toBe(1.5);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('on News a finished episode goes; on Study it stays, is counted, and plays again', async ({ page, device }) => {
+  const feed = await device.follow(device.podcast);
+  await page.goto(device.url);
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect(row(page, 'Lesson 3')).toHaveCount(0);
+  await expect(page.locator('#shelf-list .shelf .count')).toHaveText('2');
+  expect((await playing(page)).paused).toBe(true);
+
+  await device.call('move', { feed, shelf: 'study' });
+  await page.reload();
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await expect(row(page, 'Lesson 3')).toHaveClass(/done/);
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  expect((await playing(page)).at, 'a finished one starts from the beginning').toBeLessThan(5);
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect(row(page, 'Lesson 3').locator('.meta')).toContainText('heard twice');
+  // Study repeats the same one.
+  await expect.poll(async () => { const p = await playing(page); return !p.paused && p.at < 5; }).toBe(true);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('a stretch can be repeated', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 2').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(1);
+  await page.getByRole('button', { name: 'Repeat from here' }).click();
+  const from = (await playing(page)).at;
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'to here' }).click();
+  const to = (await playing(page)).at + 1.6;
+  await expect(page.locator('#loop-clear')).toContainText('Repeating');
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(500);
+    const at = (await playing(page)).at;
+    expect(at).toBeGreaterThanOrEqual(from - 0.3);
+    expect(at).toBeLessThan(to);
+  }
+  await page.locator('#loop-clear').click();
+  await expect(page.getByRole('button', { name: 'Repeat from here' })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('the keyboard plays, pauses and skips', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.locator('#list-heading').click();
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await playing(page)).paused).toBe(true);
+  const at = (await playing(page)).at;
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(at + 5);
+  await page.keyboard.press('j');
+  await expect(page.locator('#entry-body h2')).toHaveText('Lesson 3: At the market');
+});
+
+test('the player offers one thing at a time for repeating a stretch', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  // Nothing from the feed's history is greyed where things stay.
+  await expect(page.locator('#entries li.done')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Play Lesson 1/ }).click();
+  await expect(page.getByRole('button', { name: 'Repeat from here' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'to here' })).toBeHidden();
+  await expect(page.locator('#loop-clear')).toBeHidden();
+  await page.getByRole('button', { name: 'Repeat from here' }).click();
+  await expect(page.getByRole('button', { name: 'Repeat from here' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'to here' })).toBeVisible();
+  await expect(page.locator('#loop-clear')).toHaveText('Cancel');
+});
+
+test('the player opens full: the cover on Keep, with the notes a press away', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await expect(page.locator('#full-head')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
+  await expect(page.locator('#full-from')).toHaveText('Playing from Keep');
+  // It fills the window, the cover is large, and it is still playing.
+  const box = await page.locator('#player').boundingBox();
+  expect(box.width).toBe(page.viewportSize().width);
+  expect(box.height).toBe(page.viewportSize().height);
+  expect((await page.locator('#now-art .art').boundingBox()).width).toBeGreaterThan(150);
+  expect((await playing(page)).paused).toBe(false);
+  await expect(page.locator('#now-notes')).toBeHidden();
+  await expect(page.locator('#slower')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
+  await expect(page.locator('#now-notes')).toHaveText('Notes for lesson 3.');
+  await expect(page.locator('#now-art')).toBeHidden();
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
+  await expect(page.locator('#now-art')).toBeVisible();
+
+  // The same controls as the small player, not a second set.
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  expect((await playing(page)).paused).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('body')).not.toHaveAttribute('data-full');
+  await expect(page.locator('#entries')).toBeVisible();
+  expect((await page.locator('#player').boundingBox()).height).toBeLessThan(200);
+});
+
+test('on Study the player opens for working: notes on screen, slower and faster, the repeat marked', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto(device.url);
+  await page.locator('#home .bar', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.5);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'working');
+  await expect(page.locator('#now-notes')).toHaveText('Notes for lesson 1.');
+  await expect(page.locator('#notes-toggle')).toBeHidden();
+  // The phone's way back closes the player and stays on the list.
+  await page.goBack();
+  await expect(page.locator('body')).not.toHaveAttribute('data-full');
+  await expect(page.locator('#list')).toBeVisible();
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'working');
+  // Nothing spills off a phone's screen.
+  expect(await page.evaluate(() => document.getElementById('player').scrollWidth <= window.innerWidth)).toBe(true);
+  for (const id of ['play', 'bar', 'speed', 'slower', 'loop-from']) {
+    const b = await page.locator(`#${id}`).boundingBox();
+    expect(b.y + b.height, id).toBeLessThanOrEqual(780);
+  }
+
+  await page.getByRole('button', { name: 'Slower' }).click();
+  await expect.poll(async () => (await playing(page)).rate).toBe(0.7);
+  await expect(page.locator('#speed')).toHaveValue('0.7');
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await page.getByRole('button', { name: 'Faster' }).click();
+  await expect.poll(async () => (await playing(page)).rate).toBe(0.9);
+  await expect.poll(async () => (await device.call('overview')).shelves.find((s) => s.id === 'study').settings.speed).toBe(0.9);
+
+  // A stretch to repeat is marked on the line.
+  await page.getByRole('button', { name: 'Repeat from here' }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'to here' }).click();
+  await expect(page.locator('#loop-clear')).toContainText('Repeating');
+  const band = await page.locator('#bar').evaluate((el) => [parseFloat(el.style.getPropertyValue('--from')), parseFloat(el.style.getPropertyValue('--to'))]);
+  expect(band[1]).toBeGreaterThan(band[0]);
+
+  // Swapped to the cover, it stays that way for the shelf.
+  await page.getByRole('button', { name: 'Show the cover, not the notes' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
+  await page.getByRole('button', { name: 'Make the player small' }).click();
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('the skip buttons say how far they go on this shelf', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect(page.locator('#skip-back .n')).toHaveText('5');
+  await expect(page.locator('#skip-forward .n')).toHaveText('10');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('sleep stops the playing after a while, and says how long is left', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  const sleep = page.getByLabel('Sleep');
+  await expect(sleep.locator('option:checked')).toHaveText('Sleep');
+
+  await sleep.selectOption('15');
+  await expect(sleep.locator('option:checked')).toHaveText(/^Stops in 14:5\d$/);
+  expect((await playing(page)).paused).toBe(false);
+  // Changed to do not stop: it plays on, as loud as before.
+  await sleep.selectOption('');
+  await expect(sleep.locator('option:checked')).toHaveText('Sleep');
+
+  // Set again, and the quarter of an hour passes.
+  await sleep.selectOption('15');
+  await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 15 * 60000 - 3000; });
+  await expect(sleep.locator('option:checked')).toHaveText(/^Stops in 0:0[0-3]$/);
+  await expect.poll(() => page.evaluate(() => document.getElementById('audio').volume)).toBeLessThan(0.6);
+  await expect.poll(async () => (await playing(page)).paused, { timeout: 8000 }).toBe(true);
+  // It is forgotten once it has stopped, the sound is back, and the place was kept.
+  await expect(sleep.locator('option:checked')).toHaveText('Sleep');
+  expect(await page.evaluate(() => document.getElementById('audio').volume)).toBe(1);
+  await expect.poll(async () => (await device.entries({ shelf: 'keep' })).find((e) => e.title.startsWith('Lesson 3')).position).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.waitForTimeout(600);
+  expect((await playing(page)).paused).toBe(false);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+});
+
+test('sleep at the end of this episode stops there, even where the shelf plays it again', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study'); // Study plays an episode again when it ends
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await page.getByLabel('Sleep').selectOption('end');
+  await expect(page.getByLabel('Sleep').locator('option:checked')).toHaveText('Stops at the end');
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect.poll(async () => (await playing(page)).ended, { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(800);
+  expect((await playing(page)).paused).toBe(true);
+  await expect(page.getByLabel('Sleep').locator('option:checked')).toHaveText('Sleep');
+});

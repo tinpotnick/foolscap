@@ -1,0 +1,2018 @@
+// The Foolscap interface. It draws what the shell tells it and asks the
+// shell to make every change; it keeps nothing of its own but what is on
+// the screen and where the player has got to.
+
+const tauri = window.__TAURI__;
+
+async function call(command, args = {}) {
+  if (tauri) return tauri.core.invoke('call', { command, args });
+  // Development bridge (shell/examples/bridge.rs).
+  const reply = await (await fetch('/call', { method: 'POST', body: JSON.stringify({ command, args }) })).json();
+  if ('error' in reply) throw reply.error;
+  return reply.ok;
+}
+
+const $ = (id) => document.getElementById(id);
+
+/// Development: say something on the terminal the app was started from.
+const note = (words) => { if (tauri) tauri.core.invoke('note', { words }).catch(() => {}); };
+
+/// Make an element: h('button', { class: 'x', onclick: f }, 'words', child).
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value === false || value == null) continue;
+    if (name.startsWith('on')) el.addEventListener(name.slice(2), value);
+    else if (name === 'class') el.className = value;
+    else if (name in el && name !== 'list') el[name] = value;
+    else el.setAttribute(name, value === true ? '' : value);
+  }
+  el.append(...children.filter((c) => c != null && c !== false));
+  return el;
+}
+
+// Icons are drawn as lines, except the few that read better filled.
+const ICONS = {
+  play: ['<path d="M8 5.2v13.6a.7.7 0 0 0 1.06.6l11.1-6.8a.7.7 0 0 0 0-1.2L9.06 4.6A.7.7 0 0 0 8 5.2Z"/>', true],
+  pause: ['<rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/>', true],
+  back: ['<path d="M11 6.5 7 3.5v6Z" fill="currentColor"/><path d="M7.5 6.6A7.5 7.5 0 1 1 4.6 12.6"/>'],
+  forward: ['<path d="M13 6.5l4-3v6Z" fill="currentColor"/><path d="M16.5 6.6A7.5 7.5 0 1 0 19.4 12.6"/>'],
+  plus: ['<path d="M12 5v14M5 12h14"/>'],
+  menu: ['<path d="M4 7h16M4 12h16M4 17h16"/>'],
+  more: ['<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', true],
+  sliders: ['<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
+  check: ['<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  out: ['<path d="M14 5h5v5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>'],
+  loop: ['<path d="M17 3.5 20 6.5l-3 3M20 6.5H8a4 4 0 0 0-4 4v1M7 20.5l-3-3 3-3M4 17.5h12a4 4 0 0 0 4-4v-1"/>'],
+  down1: ['<path d="M5 9l7 7 7-7"/>'],
+  swap: ['<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M5 15h14M5 19h9"/>'],
+  chevron: ['<path d="M15 5l-7 7 7 7"/>'],
+  pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.5l3-3.3Z"/><path d="M12 14v6"/>'],
+  page: ['<path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/>'],
+  clip: ['<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 20 17M8.6 15.6 20 7"/>'],
+  line: ['<path d="M4 6h11M4 12h11M4 18h7"/><path d="M17 14l4 3-4 3z" fill="currentColor"/>'],
+  up: ['<path d="M6 14l6-6 6 6"/>'],
+  downward: ['<path d="M6 10l6 6 6-6"/>'],
+  cross: ['<path d="M6 6l12 12M18 6L6 18"/>'],
+  down: ['<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/>'],
+  held: ['<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M12 7.5v8m0 0 3.2-3.2M12 15.5l-3.2-3.2" stroke="var(--card)"/>'],
+};
+function icon(name) {
+  const [shape, filled] = ICONS[name];
+  const holder = document.createElement('template');
+  holder.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${filled ? 'currentColor' : 'none'}" stroke="${filled ? 'none' : 'currentColor'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+  return holder.content.firstChild;
+}
+
+// ---- Colours and covers -------------------------------------------------
+
+// A shelf's colour tints the page while you are on it. The three shelves
+// every device starts with have theirs; others take the next in turn.
+const HUES = { news: 'clay', keep: 'plum', study: 'moss' };
+const SPARE_HUES = ['sea', 'gold', 'rose', 'clay', 'plum', 'moss'];
+const SCRAP_HUE = 'gold';
+function hueOf(shelfId) {
+  if (HUES[shelfId]) return HUES[shelfId];
+  const others = state.overview.shelves.filter((s) => !HUES[s.id]).map((s) => s.id);
+  return SPARE_HUES[Math.max(0, others.indexOf(shelfId)) % SPARE_HUES.length];
+}
+
+// Covers are kept by the shell and handed over once as pictures, so
+// showing one asks nobody for anything.
+const covers = new Map(); // feed id -> { tag, picture }
+async function loadCovers() {
+  const wanted = allFeeds().filter((f) => f.cover && covers.get(f.id)?.tag !== f.cover);
+  if (!wanted.length) return false;
+  const found = await call('covers', { feeds: wanted.map((f) => f.id) });
+  for (const f of wanted) {
+    if (!found[f.id]) continue;
+    // One picture held once and pointed at by every row that shows it,
+    // rather than a copy of its bytes in each.
+    const bytes = Uint8Array.from(atob(found[f.id].split(',')[1]), (c) => c.charCodeAt(0));
+    const old = covers.get(f.id);
+    if (old) URL.revokeObjectURL(old.picture);
+    covers.set(f.id, { tag: f.cover, picture: URL.createObjectURL(new Blob([bytes], { type: 'image/png' })) });
+  }
+  return true;
+}
+
+/// A feed's cover, or its initials on a colour of its own.
+function art(feedId, title, size = '') {
+  const have = covers.get(feedId);
+  if (have) return h('span', { class: `art has ${size}`, 'aria-hidden': 'true' }, h('img', { src: have.picture, alt: '' }));
+  const name = String(title ?? '').trim();
+  const words = name.split(/\s+/).filter((w) => /\p{L}|\p{N}/u.test(w));
+  const first = (w) => [...w].find((c) => /\p{L}|\p{N}/u.test(c)) ?? '';
+  const letters = (words.length > 1 ? first(words[0]) + first(words[1]) : [...(words[0] ?? '')].slice(0, 1).join('')).toUpperCase();
+  let sum = 0;
+  for (const c of name) sum = (sum * 31 + c.codePointAt(0)) % 360;
+  const el = h('span', { class: `art ${size}`, 'aria-hidden': 'true' }, letters);
+  el.style.setProperty('--tint', String(sum));
+  return el;
+}
+
+// ---- Words -------------------------------------------------------------
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function day(seconds) {
+  if (seconds == null) return '';
+  const d = new Date(seconds * 1000);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (now - d < 300 * 86400000) return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function clock(seconds) {
+  if (!isFinite(seconds) || seconds < 0) seconds = 0;
+  const s = Math.floor(seconds);
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const two = (n) => String(n).padStart(2, '0');
+  return hours ? `${hours}:${two(minutes)}:${two(s % 60)}` : `${minutes}:${two(s % 60)}`;
+}
+function length(seconds) {
+  if (seconds == null) return '';
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  return seconds >= 60 ? `${Math.round(seconds / 60)} min` : `${seconds}s`;
+}
+const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+let noticeTimer;
+function notice(words, stay = false) {
+  $('notice').textContent = words;
+  $('notice').hidden = false;
+  clearTimeout(noticeTimer);
+  if (!stay) noticeTimer = setTimeout(() => ($('notice').hidden = true), 5000);
+}
+const trouble = (e) => notice(String(e?.message ?? e));
+
+// ---- What is on the screen ---------------------------------------------
+
+const state = {
+  overview: { shelves: [] },
+  view: { shelf: 'news' }, // or { feed: id }
+  everything: false, // show finished things where they go away
+  limit: 200,
+  list: null,
+  open: null, // the entry in the reading pane
+  clip: null, // or the clip in it
+  scrap: { clips: [], headings: [] }, // the scrapbook
+  line: { entries: [], seconds: 0 }, // up next
+};
+
+// On a phone the app is drawn under the phone's own bars. The Android
+// app says how deep they are; elsewhere the page is told by itself.
+window.foolscapSafe = (top, bottom) => {
+  document.documentElement.style.setProperty('--safe-top', `${top}px`);
+  document.documentElement.style.setProperty('--safe-bottom', `${bottom}px`);
+};
+if (window.FoolscapDevice) window.foolscapSafe(window.FoolscapDevice.top(), window.FoolscapDevice.bottom());
+
+// The phone's own way back, asked by the Android app. Says whether
+// there was anything to step out of.
+window.foolscapBack = () => {
+  const open = document.querySelector('dialog[open]');
+  if (open) {
+    closeDialog();
+    return true;
+  }
+  if (deep === 0 && !over) return false;
+  history.back();
+  return true;
+};
+
+// Which pane a narrow window shows. Each step in (shelves, a list, an
+// entry) is also a step in the window's history, so that a phone's own
+// way back goes one step out and leaves the app only from the first
+// screen. The full player and the side menu are a step each while open.
+const DEPTH = { shelves: 0, list: 1, entry: 2 };
+let deep = 0; // how many steps in the history holds
+let over = false; // whether its last step is the player or the menu, open
+history.replaceState({ deep: 0, pane: 'shelves' }, '');
+function pane(name) {
+  document.body.dataset.pane = name;
+  const to = DEPTH[name];
+  if (over) {
+    over = false;
+    if (to <= deep) {
+      history.go(to - deep - 1);
+      deep = to;
+      return;
+    }
+    deep += 1;
+    history.replaceState({ deep, pane: deep === to ? name : 'list' }, '');
+  }
+  while (deep < to) {
+    deep += 1;
+    history.pushState({ deep, pane: deep === to ? name : 'list' }, '');
+  }
+  if (deep > to) {
+    history.go(to - deep);
+    deep = to;
+  }
+}
+function overOpened() {
+  if (over) return;
+  over = true;
+  history.pushState({ deep, pane: document.body.dataset.pane, over: true }, '');
+}
+function overClosed() {
+  if (!over) return;
+  over = false;
+  history.back();
+}
+window.addEventListener('popstate', (ev) => {
+  deep = ev.state?.deep ?? 0;
+  over = Boolean(ev.state?.over);
+  if (!over) {
+    drawSideMenu(false);
+    if (document.body.dataset.full) shutFull();
+  }
+  document.body.dataset.pane = ev.state?.pane ?? 'shelves';
+});
+for (const b of document.querySelectorAll('.back')) {
+  b.prepend(icon('chevron'));
+  b.onclick = () => pane(b.dataset.to);
+}
+
+async function loadOverview() {
+  [state.overview, state.scrap, state.line] = await Promise.all([call('overview'), call('clips'), call('line')]);
+  if (player.entry) drawPlayer();
+  drawShelves();
+  if (state.list) drawList();
+  if (await loadCovers()) {
+    drawShelves();
+    if (state.list) drawList();
+    if (state.open) drawEntry();
+    drawPlayer();
+  }
+}
+
+function drawShelves() {
+  const nav = $('shelf-list');
+  nav.replaceChildren();
+  for (const shelf of state.overview.shelves) {
+    const counted = shelf.settings['count-new'];
+    nav.append(
+      h('button', { class: 'shelf', 'data-hue': hueOf(shelf.id), 'aria-current': state.view.shelf === shelf.id, onclick: () => show({ shelf: shelf.id }) },
+        h('span', { class: 'dot' }),
+        h('span', { dir: 'auto' }, shelf.name),
+        counted && shelf.waiting ? h('span', { class: 'count' }, String(shelf.waiting)) : null),
+    );
+    for (const feed of shelf.feeds) {
+      nav.append(
+        h('button', {
+          class: `feed${feed.problem ? ' trouble' : ''}`,
+          title: feed.problem ? `Last fetch failed: ${feed.problem}` : feed.title,
+          'aria-current': state.view.feed === feed.id,
+          onclick: () => show({ feed: feed.id }),
+        },
+          art(feed.id, feed.title, 'tiny'),
+          h('span', { dir: 'auto' }, feed.title),
+          counted && feed.waiting ? h('span', { class: 'count' }, String(feed.waiting)) : null),
+      );
+    }
+  }
+  drawHome();
+  // What has been cut out and kept, from every shelf.
+  nav.append(h('button', { class: 'scrap', 'data-hue': SCRAP_HUE, 'aria-current': Boolean(state.view.scrapbook), onclick: () => show({ scrapbook: true, heading: null }) },
+    icon('clip'), h('span', {}, 'Scrapbook'),
+    state.scrap.clips.length ? h('span', { class: 'count' }, String(state.scrap.clips.length)) : null));
+  const feed = state.view.feed && allFeeds().find((f) => f.id === state.view.feed);
+  document.body.dataset.hue = state.view.scrapbook ? SCRAP_HUE : hueOf(feed ? feed.shelf : state.view.shelf ?? 'news');
+  document.body.dataset.view = state.view.scrapbook ? 'scrapbook' : state.view.feed ? 'feed' : 'shelf';
+}
+
+// The first screen in a narrow window: each shelf a wide bar saying what
+// is waiting, the covers of its feeds beneath it. The side menu holds
+// the same things as a list, for those who would sooner have that.
+function drawHome() {
+  const home = $('home-shelves');
+  const bar = (hue, name, says, view) => h('button', { class: 'bar', 'data-hue': hue, onclick: () => show(view) },
+    h('span', { class: 'name' }, h('b', { dir: 'auto' }, name), h('span', {}, says)), icon('chevron'));
+  const parts = [];
+  for (const shelf of state.overview.shelves) {
+    const counted = shelf.settings['count-new'];
+    const feeds = shelf.feeds.length === 1 ? '1 feed' : `${shelf.feeds.length} feeds`;
+    const says = !shelf.feeds.length ? 'Nothing on this shelf yet' : !counted ? feeds : shelf.waiting ? `${shelf.waiting} waiting` : 'Nothing new';
+    parts.push(bar(hueOf(shelf.id), shelf.name, says, { shelf: shelf.id }));
+    if (!shelf.feeds.length) continue;
+    parts.push(h('div', { class: 'covers', 'data-hue': hueOf(shelf.id) }, ...shelf.feeds.map((feed) => h('button', {
+      class: 'cover',
+      'aria-label': counted && feed.waiting ? `${feed.title}, ${feed.waiting} waiting` : feed.title,
+      onclick: () => show({ feed: feed.id }),
+    },
+      art(feed.id, feed.title),
+      counted && feed.waiting ? h('span', { class: 'count' }, String(feed.waiting)) : null,
+      h('span', { class: 'title', dir: 'auto' }, feed.title)))));
+  }
+  const kept = state.scrap.clips.length;
+  parts.push(bar(SCRAP_HUE, 'Scrapbook', kept ? `${kept} kept` : 'What you cut out and keep', { scrapbook: true, heading: null }));
+  home.replaceChildren(...parts);
+}
+
+function drawSideMenu(open) {
+  if (open) document.body.dataset.menu = '';
+  else delete document.body.dataset.menu;
+  $('menu').setAttribute('aria-expanded', String(open));
+  $('shade').hidden = !open;
+}
+function sideMenu(open) {
+  drawSideMenu(open);
+  if (open) overOpened();
+  else overClosed();
+}
+$('menu').append(icon('menu'));
+$('menu').onclick = () => sideMenu(true);
+$('shade').onclick = () => sideMenu(false);
+$('home-follow').append(icon('plus'));
+$('home-follow').onclick = () => $('follow').click();
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && 'menu' in document.body.dataset) sideMenu(false); });
+
+const allFeeds = () => state.overview.shelves.flatMap((s) => s.feeds.map((f) => ({ ...f, shelf: s.id })));
+
+async function show(view) {
+  drawSideMenu(false); // the step it took in the history becomes the list's
+  state.view = view;
+  state.everything = false;
+  state.limit = 200;
+  drawShelves();
+  await loadList();
+  pane('list');
+}
+
+async function loadList() {
+  if (state.view.scrapbook) {
+    state.scrap = await call('clips');
+    return drawList();
+  }
+  try {
+    state.list = await call('entries', { ...state.view, everything: state.everything, limit: state.limit });
+  } catch (e) {
+    // The shelf or feed has gone, perhaps removed on another device.
+    state.view = { shelf: 'news' };
+    state.list = await call('entries', { shelf: 'news', limit: state.limit });
+  }
+  drawList();
+}
+
+// ---- The scrapbook (SPEC.md §5): one stream, newest first --------------
+
+const clipTitle = (c) => (c.sound ? c.note || `A bit of ${c.title}` : c.passage);
+
+function clipsShown() {
+  const heading = state.view.heading ?? null;
+  return state.scrap.clips.filter((c) => (heading === null ? true : heading === '' ? !c.headings.length : c.headings.includes(heading)));
+}
+
+function drawScrapbook() {
+  const { clips, headings } = state.scrap;
+  // A heading that has gone, with its last clip, falls back to everything.
+  if (state.view.heading && !headings.some((x) => x.name === state.view.heading)) state.view.heading = null;
+  const shown = clipsShown();
+  $('list-heading').textContent = 'Scrapbook';
+  $('list-sub').textContent = clips.length ? `${clips.length} kept` : '';
+  $('list-tools').replaceChildren();
+  $('about-art').replaceChildren();
+  $('list-note').textContent = '';
+  document.querySelector('#list > .toggle')?.remove();
+  const chip = (label, count, value) => h('button', {
+    class: 'chip',
+    'aria-pressed': String((state.view.heading ?? null) === value),
+    onclick: () => { state.view = { scrapbook: true, heading: value }; drawList(); },
+  }, h('span', { dir: 'auto' }, label), h('i', {}, String(count)));
+  const bare = clips.filter((c) => !c.headings.length).length;
+  const sound = shown.filter((c) => c.sound && c.audioAddress);
+  const about = $('about');
+  about.replaceChildren(...[
+    headings.length ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Headings' },
+      chip('Everything', clips.length, null),
+      ...headings.map((x) => chip(x.name, x.count, x.name)),
+      bare ? chip('No heading', bare, '') : null) : null,
+    sound.length > 1 ? h('div', { class: 'tools' }, h('button', { class: 'primary', title: 'One after another, then round again', onclick: () => playClip(sound[0], sound) },
+      icon('play'), `Play these ${sound.length}`)) : null,
+  ].filter(Boolean));
+  about.hidden = !about.children.length;
+  const list = $('entries');
+  list.replaceChildren();
+  if (!clips.length) {
+    list.append(h('p', { class: 'note' }, 'Nothing is kept yet. While something plays, press Keep the last 30 s. In an article, select some words and press Keep.'));
+  }
+  for (const c of shown) list.append(clipRow(c));
+}
+
+function clipRow(c, inEntry = false) {
+  const playingThis = player.clip?.id === c.id;
+  const on = playingThis && !audio.paused;
+  const meta = h('span', { class: 'meta', dir: 'auto' },
+    [inEntry ? null : c.title, c.sound ? `${clock(c.from)} to ${clock(c.to)}` : null, inEntry ? null : day(c.made)].filter(Boolean).join(' · '));
+  for (const heading of c.headings) meta.append(' ', h('b', { dir: 'auto' }, heading));
+  return h('li', {
+    class: `clip${c.sound ? '' : ' passage'}`,
+    tabIndex: 0,
+    'data-clip': c.id,
+    'aria-current': state.clip?.id === c.id,
+    onclick: () => openClip(c.id),
+    onkeydown: (ev) => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) openClip(c.id); },
+  },
+    inEntry ? null : art(c.feed, c.feedTitle),
+    h('div', { class: 'what' },
+      h('span', { class: 'title', dir: 'auto' }, clipTitle(c)),
+      !c.sound && c.note ? h('span', { class: 'mine', dir: 'auto' }, c.note) : null,
+      meta),
+    c.sound ? h('button', {
+      class: `round play${on ? ' on' : ''}`,
+      'aria-label': on ? `Pause clip ${clipTitle(c)}` : `Play clip ${clipTitle(c)}`,
+      onclick: (ev) => { ev.stopPropagation(); playingThis ? toggle() : playClip(c); },
+    }, icon(on ? 'pause' : 'play')) : null,
+  );
+}
+
+function openClip(id) {
+  const clip = state.scrap.clips.find((c) => c.id === id);
+  if (!clip) return;
+  state.clip = clip;
+  state.open = null;
+  state.entryMenu = null;
+  drawEntry();
+  drawList();
+  pane('entry');
+}
+
+// After anything about clips changes: the scrapbook, the clip or entry
+// that is open, and the player's line.
+async function refreshClips() {
+  state.scrap = await call('clips');
+  if (state.clip) state.clip = state.scrap.clips.find((c) => c.id === state.clip.id) ?? null;
+  if (state.open) state.open = await call('entry', { key: state.open.key }).catch(() => state.open);
+  if (player.entry && !player.entry.clip) {
+    player.entry.clips = state.scrap.clips.filter((c) => c.entry === player.entry.key);
+    player.bands = null;
+  }
+  drawShelves();
+  drawList();
+  drawEntry();
+  drawPlayer();
+}
+
+/// The headings to put something under: those in use, pressed or not, and
+/// a box for a new one. `chosen` is changed in place; `changed` is told.
+function headingPicker(chosen, changed = () => {}) {
+  const box = h('div', { class: 'chips headings', role: 'group', 'aria-label': 'Headings' });
+  const draw = () => {
+    const all = [...new Set([...state.scrap.headings.map((x) => x.name), ...chosen])];
+    const add = h('input', { type: 'text', 'aria-label': 'A new heading', placeholder: all.length ? 'Another heading' : 'A heading, if you like', size: 14 });
+    const take = () => {
+      const name = add.value.trim().replace(/\s+/g, ' ');
+      if (!name) return false;
+      if (!chosen.some((x) => x.toLowerCase() === name.toLowerCase())) chosen.push(name);
+      draw();
+      changed();
+      box.querySelector('input').focus();
+      return true;
+    };
+    // Enter in the box adds the heading; it does not send the whole form.
+    add.onkeydown = (ev) => { if (ev.key === 'Enter' && add.value.trim()) { ev.preventDefault(); take(); } };
+    add.onblur = () => { take(); };
+    box.replaceChildren(
+      ...all.map((name) => h('button', {
+        type: 'button', class: 'chip', dir: 'auto', 'aria-pressed': String(chosen.includes(name)),
+        onclick: () => {
+          if (chosen.includes(name)) chosen.splice(chosen.indexOf(name), 1);
+          else chosen.push(name);
+          draw();
+          changed();
+        },
+      }, name)),
+      add);
+  };
+  draw();
+  return box;
+}
+
+function drawClip() {
+  const c = state.clip;
+  const body = $('entry-body');
+  const playingThis = player.clip?.id === c.id;
+  const on = playingThis && !audio.paused;
+  const save = async (command, args) => {
+    try {
+      await call(command, { id: c.id, ...args });
+      await refreshClips();
+    } catch (err) {
+      trouble(err);
+    }
+  };
+  const note = h('textarea', { 'aria-label': 'Your note', rows: 3, dir: 'auto', placeholder: 'A note of your own', onchange: () => save('clip_note', { note: note.value }) }, c.note);
+  const chosen = [...c.headings];
+  const nudge = (label, from, to) => h('button', { type: 'button', class: 'round small', 'aria-label': label, onclick: () => save('clip_trim', { from: c.from + from, to: c.to + to }) }, label.includes('earlier') ? '−' : '+');
+  const parts = [
+    h('p', { class: 'meta' }, art(c.feed, c.feedTitle, 'tiny'), h('strong', { dir: 'auto' }, c.feedTitle), h('span', {}, `kept ${day(c.made).replace('Today', 'today').replace('Yesterday', 'yesterday')}`)),
+    h('h2', { dir: 'auto' }, c.sound ? c.note || `A bit of ${c.title}` : c.title),
+    c.sound ? h('p', { class: 'state plain' }, h('span', {}, `${clock(c.to - c.from)} long`),
+      h('span', {}, c.own ? 'Stands alone, and plays without the episode' : c.audioAddress ? 'Plays from the episode, which is kept for it' : 'The episode it plays from is not to be had')) : null,
+    h('div', { class: 'actions' },
+      c.sound ? h('button', { class: 'primary', disabled: !c.audioAddress, onclick: () => (playingThis ? toggle() : playClip(c)) }, icon(on ? 'pause' : 'play'), on ? 'Pause' : 'Play') : null,
+      c.entryHere ? h('button', { title: 'Open what this was cut from, at this place', onclick: () => goToSource(c) }, icon('out'), 'Go there') : null,
+      h('button', { class: 'quiet', onclick: () => removeClip(c) }, 'Take out of the scrapbook')),
+    c.sound ? null : h('blockquote', { class: 'kept', dir: 'auto' }, c.passage),
+    h('label', { class: 'field' }, h('span', {}, 'Your note'), note),
+    h('div', { class: 'field' }, h('span', {}, 'Under'), headingPicker(chosen, () => save('clip_headings', { headings: chosen }))),
+    c.sound ? h('div', { class: 'field' }, h('span', {}, 'Cut from'),
+      h('div', { class: 'trim' },
+        h('span', { class: 'end' }, nudge('Start a second earlier', -1, 0), h('b', {}, clock(c.from)), nudge('Start a second later', 1, 0)),
+        h('span', { dir: 'auto' }, c.title),
+        h('span', { class: 'end' }, nudge('End a second earlier', 0, -1), h('b', {}, clock(c.to)), nudge('End a second later', 0, 1)))) : null,
+  ];
+  const same = body.dataset.key === `clip:${c.id}`;
+  const place = $('entry').scrollTop;
+  const typing = same && document.activeElement?.closest?.('#entry-body .headings input');
+  body.dataset.key = `clip:${c.id}`;
+  body.replaceChildren(...parts.filter(Boolean));
+  $('entry').scrollTop = same ? place : 0;
+  if (typing) body.querySelector('.headings input')?.focus();
+}
+
+async function goToSource(c) {
+  await show(allFeeds().some((f) => f.id === c.feed) ? { feed: c.feed } : { shelf: 'news' });
+  await openEntry(c.entry);
+  if (c.sound) await play(c.entry, c.from);
+}
+
+function removeClip(c) {
+  dialog(h('form', {
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      closeDialog();
+      try {
+        await call('clip_remove', { id: c.id });
+        if (player.clip?.id === c.id) audio.pause();
+        state.clip = null;
+        await refreshClips();
+        pane('list');
+      } catch (err) {
+        trouble(err);
+      }
+    },
+  },
+    h('h3', {}, 'Take this out of the scrapbook?'),
+    h('p', { class: 'note' }, c.sound ? 'Its note goes with it, and its own audio if it has any. The episode it came from is not touched.' : 'Its note goes with it. The article it came from is not touched.'),
+    h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'Leave it'), h('button', { class: 'primary', type: 'submit' }, 'Take it out'))));
+}
+
+/// Ask for a note and headings, then keep a clip. `what` shows what is
+/// being kept; `args` gives the rest of what the shell needs when asked.
+function keepDialog(heading, what, args) {
+  const note = h('input', { type: 'text', dir: 'auto', placeholder: 'If you like' });
+  const chosen = [];
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  dialog(h('form', {
+    class: 'keeping',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      try {
+        await call('clip_keep', { ...args(), note: note.value, headings: chosen });
+        closeDialog();
+        notice('Kept in the scrapbook.');
+        await refreshClips();
+      } catch (err) {
+        problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+      }
+    },
+  },
+    h('h3', {}, heading),
+    what,
+    h('label', { class: 'wide' }, 'A note', note),
+    h('div', { class: 'wide' }, h('span', {}, 'Under'), headingPicker(chosen)),
+    problem,
+    h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Keep'))));
+  note.focus();
+}
+
+// Keeping a passage: select the words, and Keep is offered beside them.
+function passageChosen() {
+  const sel = document.getSelection();
+  if (!state.open || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const words = document.querySelector('#entry-body .words');
+  if (!words || !words.contains(sel.anchorNode) || !words.contains(sel.focusNode)) return null;
+  const text = sel.toString().replace(/\s+/g, ' ').trim();
+  return text.length >= 2 ? { text, box: sel.getRangeAt(0).getBoundingClientRect() } : null;
+}
+document.addEventListener('selectionchange', () => {
+  const chosen = passageChosen();
+  const button = $('keep-passage');
+  button.hidden = !chosen;
+  if (!chosen) return;
+  button.style.top = `${Math.max(8, chosen.box.top - 46)}px`;
+  button.style.left = `${Math.min(window.innerWidth - 110, Math.max(8, chosen.box.left + chosen.box.width / 2 - 45))}px`;
+});
+$('keep-passage').prepend(icon('clip'));
+// Pressing it must not lose the selection it is about.
+$('keep-passage').onmousedown = (ev) => ev.preventDefault();
+$('keep-passage').onclick = () => {
+  const chosen = passageChosen();
+  const e = state.open;
+  if (!chosen || !e) return;
+  document.getSelection().removeAllRanges();
+  keepDialog('Keep this passage', h('blockquote', { class: 'kept', dir: 'auto' }, chosen.text), () => ({ key: e.key, passage: chosen.text }));
+};
+
+/// Mark in an article a passage that was kept from it. Spaces in the page
+/// are not the spaces in the passage, so both are read with runs of space
+/// as one. A passage that cannot be found again is simply not marked.
+function markPassage(root, passage) {
+  const at = []; // for each letter of the page read that way: its text node and place in it
+  let text = '';
+  let space = true;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const s = node.nodeValue;
+    for (let k = 0; k < s.length; k++) {
+      const blank = /\s/.test(s[k]);
+      if (blank && space) continue;
+      space = blank;
+      text += blank ? ' ' : s[k];
+      at.push([node, k]);
+    }
+  }
+  const start = text.indexOf(passage);
+  if (start < 0) return;
+  const [first, from] = at[start];
+  const [last, to] = at[start + passage.length - 1];
+  const nodes = [...new Set(at.slice(start, start + passage.length).map(([node]) => node))];
+  // Last first, so that splitting one text node does not move the others.
+  for (const node of nodes.reverse()) {
+    const range = document.createRange();
+    range.setStart(node, node === first ? from : 0);
+    range.setEnd(node, node === last ? to + 1 : node.nodeValue.length);
+    if (range.toString().trim()) range.surroundContents(document.createElement('mark'));
+  }
+}
+
+const ORDER_WORDS = { newest: 'newest first', oldest: 'oldest first' };
+
+function drawList() {
+  if (state.view.scrapbook) return drawScrapbook();
+  const { heading, shelf, entries, total } = state.list;
+  $('list-heading').textContent = heading;
+  const tools = $('list-tools');
+  tools.replaceChildren();
+  const goes = shelf.settings.finished !== 'stays';
+  const feed = state.view.feed && allFeeds().find((f) => f.id === state.view.feed);
+  const about = $('about');
+  $('about-art').replaceChildren();
+  if (feed) {
+    // The feed's own page: its cover, what it says about itself, and
+    // where it is kept.
+    $('about-art').append(art(feed.id, feed.title, 'big'));
+    $('list-sub').textContent = feed.author ?? '';
+    const words = feed.about ? h('p', { dir: 'auto', title: 'Show all of it', onclick: () => words.classList.toggle('all') }, feed.about) : null;
+    about.replaceChildren(...[
+      words,
+      h('div', { class: 'tools' },
+        h('select', { 'aria-label': 'Shelf', title: 'The shelf this is on', onchange: (e) => moveFeed(feed, e.target.value) },
+          ...state.overview.shelves.map((s) => h('option', { value: s.id, selected: s.id === feed.shelf }, `On ${s.name}`))),
+        h('select', {
+          'aria-label': 'Articles',
+          title: 'Many feeds carry only the opening of each article. The whole of each can be fetched from the site, which tells the site as visiting it would.',
+          onchange: async (e) => {
+            try {
+              await call('feed_whole', { feed: feed.id, value: e.target.value === 'whole' });
+              await refreshAfterChange(state.open?.key);
+            } catch (err) {
+              trouble(err);
+            }
+          },
+        },
+          h('option', { value: 'feed', selected: !feed.whole }, 'Articles as the feed gives them'),
+          h('option', { value: 'whole', selected: feed.whole }, 'Articles whole, from the site')),
+        feed.site ? h('button', { onclick: () => openLink(feed.site) }, icon('out'), 'Its site') : null,
+        h('button', { class: 'quiet', onclick: () => unfollow(feed) }, 'Stop following')),
+    ].filter(Boolean));
+    about.hidden = false;
+  } else {
+    const waiting = state.overview.shelves.find((x) => x.id === shelf.id)?.waiting ?? 0;
+    const count = goes && !state.everything ? (waiting ? `${waiting} new` : '') : `${total} in all`;
+    $('list-sub').textContent = [count, ORDER_WORDS[shelf.settings.order]].filter(Boolean).join(' · ');
+    about.hidden = true;
+    about.replaceChildren();
+    tools.append(h('button', { class: 'round', 'aria-label': 'Shelf settings', title: 'How this shelf treats things', onclick: () => shelfSettings(shelf) }, icon('sliders')));
+  }
+  $('list-note').textContent = feed?.problem ? `The last fetch failed: ${feed.problem}.` : '';
+  document.querySelector('#list > .toggle')?.remove();
+  if (goes) {
+    $('entries').before(h('button', {
+      class: 'toggle',
+      'aria-pressed': String(state.everything),
+      onclick: async () => { state.everything = !state.everything; await loadList(); },
+    }, state.everything ? 'Hide older and finished' : 'Show older and finished'));
+  }
+
+  const list = $('entries');
+  list.replaceChildren();
+  if (!entries.length) {
+    list.append(h('p', { class: 'note' },
+      allFeeds().length === 0 ? 'Nothing is followed yet. Press Follow and give the address of a podcast or a site.'
+        : goes && !state.everything ? 'Nothing new here.' : 'Nothing here yet.'));
+  }
+  for (const e of entries) list.append(row(e, !feed));
+  if (total > entries.length) {
+    list.append(h('li', { class: 'more', onclick: async () => { state.limit += 300; await loadList(); } },
+      `Show more (${total - entries.length} further)`));
+  }
+}
+
+function row(e, withFeed) {
+  const playingThis = player.entry?.key === e.key;
+  const on = playingThis && !audio.paused;
+  const meta = h('span', { class: 'meta', dir: 'auto' },
+    [withFeed && e.feedTitle, day(e.published), e.audio ? length(e.seconds) : null].filter(Boolean).join(' · '));
+  if (e.times > 1) meta.append(' ', h('b', {}, `${e.audio ? 'heard' : 'read'} ${times(e.times)}`));
+  if (e.kept) meta.append(' ', h('b', {}, 'kept'));
+  if (inLine(e.key)) meta.append(' ', h('b', {}, 'up next'));
+  meta.append(downloadMark(e));
+  if (e.pinned) meta.prepend(h('span', { class: 'pinned', role: 'img', 'aria-label': 'Pinned', title: 'Pinned to the top of its shelf' }, icon('pin')), ' ');
+  const what = h('div', { class: 'what' }, h('span', { class: 'title', dir: 'auto' }, e.title), meta);
+  if (e.audio && !e.done && e.position > 0 && e.seconds) {
+    const bar = h('i');
+    bar.style.width = `${Math.min(100, (e.position / e.seconds) * 100)}%`;
+    what.append(h('span', { class: 'progress' }, bar));
+  }
+  return h('li', {
+    // What was there before the feed was followed is out of the way only
+    // where finished things go; where they stay, it is all to be had.
+    class: [e.done || (e.before && state.list.shelf.settings.finished !== 'stays') ? 'done' : '', e.pinned ? 'pin' : ''].join(' ').trim(),
+    tabIndex: 0,
+    'data-key': e.key,
+    'aria-current': state.open?.key === e.key,
+    onclick: () => openEntry(e.key),
+    onkeydown: (ev) => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) openEntry(e.key); },
+    oncontextmenu: e.audio ? (ev) => rowMenu(ev, e) : null,
+  },
+    withFeed ? art(e.feed, e.feedTitle) : null,
+    what,
+    e.audio ? h('button', {
+      class: `round play${on ? ' on' : ''}`,
+      'aria-label': on ? `Pause ${e.title}` : `Play ${e.title}`,
+      onclick: (ev) => { ev.stopPropagation(); playingThis ? toggle() : play(e.key); },
+    }, icon(on ? 'pause' : 'play')) : h('span', { class: 'unread' }),
+  );
+}
+
+// ---- Downloads ---------------------------------------------------------
+
+// What the work behind the scenes is doing, as last heard.
+const behind = { changed: null, downloading: null, noRoom: false };
+
+const megabytes = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+/// The quiet line under an entry's title: what is so, in words. Pressing it
+/// opens the menu of what can be done about it.
+function stateLine(e, verb) {
+  const coming = downloadWords(e.key);
+  const parts = [];
+  if (e.downloaded) parts.push(h('span', { class: 'here' }, icon('held'), 'On this device'));
+  else if (coming) parts.push(h('span', { 'data-dl-button': e.key }, coming));
+  else if (e.asked) parts.push(h('span', {}, behind.noRoom ? 'No room to download' : 'Waiting to download'));
+  if (state.fetchingWhole === e.key) parts.push(h('span', {}, 'Fetching the whole article'));
+  else if (e.whole) parts.push(h('span', {}, 'Whole article, fetched from its site'));
+  if (e.times) parts.push(h('span', { class: 'heard' }, `${verb} ${times(e.times)}, last ${day(e.lastFinished).replace('Today', 'today')}`));
+  else if (e.done) parts.push(h('span', {}, 'Finished'));
+  if (!parts.length) return null;
+  return h('p', { class: 'state', title: 'What can be done about this', onclick: (ev) => { ev.stopPropagation(); entryMenu(state.entryMenu !== e.key); } }, ...parts);
+}
+
+// ---- Up next (SPEC.md §4.1): a line of your own ------------------------
+
+const inLine = (key) => state.line.entries.some((x) => x.key === key);
+
+async function lineDo(command, args) {
+  try {
+    await call(command, args);
+    await refreshAfterChange(state.open?.key);
+    tellAfter();
+    if ($('dialog').open && $('dialog').querySelector('.line')) openLine();
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+/// The choices about the line for one thing with sound.
+function lineButtons(e) {
+  if (!e.audio) return [];
+  if (inLine(e.key)) return [h('button', { onclick: () => lineDo('line_remove', { key: e.key }) }, icon('cross'), 'Take out of up next')];
+  return [
+    h('button', { onclick: () => lineDo('line_next', { key: e.key }) }, icon('line'), 'Play next'),
+    h('button', { onclick: () => lineDo('line_last', { key: e.key }) }, icon('line'), 'Play last'),
+  ];
+}
+
+// The same choices from a row: the right mouse button, or a long press.
+function rowMenu(ev, e) {
+  ev.preventDefault();
+  const menu = $('row-menu');
+  menu.replaceChildren(h('button', { onclick: () => play(e.key) }, icon('play'), 'Play now'), ...lineButtons(e));
+  menu.hidden = false;
+  menu.style.left = `${Math.max(8, Math.min(ev.clientX, window.innerWidth - 230))}px`;
+  menu.style.top = `${Math.max(8, Math.min(ev.clientY, window.innerHeight - 160))}px`;
+  menu.querySelector('button').focus();
+}
+const shutRowMenu = () => { $('row-menu').hidden = true; };
+document.addEventListener('click', shutRowMenu);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') shutRowMenu(); });
+document.addEventListener('scroll', shutRowMenu, true);
+
+function openLine() {
+  const { entries, seconds } = state.line;
+  const now = player.entry && !player.entry.clip ? player.entry : null;
+  const move = (k, by) => {
+    const keys = entries.map((x) => x.key);
+    keys.splice(k + by, 0, ...keys.splice(k, 1));
+    lineDo('line_order', { keys });
+  };
+  dialog(h('div', { class: 'line' },
+    h('h3', {}, 'Up next'),
+    entries.length
+      ? h('p', { class: 'note' }, `${entries.length} to play${seconds >= 60 ? ` · ${length(Math.round(seconds))}` : ''}`)
+      : h('p', { class: 'note' }, 'Nothing is lined up. Choose Play next or Play last on anything with sound, from its page or by pressing and holding its row.'),
+    h('ol', {}, ...entries.map((e, k) => h('li', {},
+      art(e.feed, e.feedTitle),
+      h('button', { class: 'what', title: 'Play this now', 'aria-label': `Play ${e.title} now`, onclick: () => { closeDialog(); play(e.key); } },
+        h('span', { class: 'title', dir: 'auto' }, e.title),
+        h('span', { class: 'meta', dir: 'auto' }, [e.feedTitle, length(e.seconds)].filter(Boolean).join(' · '))),
+      h('button', { class: 'round small', disabled: k === 0, 'aria-label': `Move ${e.title} up`, onclick: () => move(k, -1) }, icon('up')),
+      h('button', { class: 'round small', disabled: k === entries.length - 1, 'aria-label': `Move ${e.title} down`, onclick: () => move(k, 1) }, icon('downward')),
+      h('button', { class: 'round small', 'aria-label': `Take ${e.title} out`, onclick: () => lineDo('line_remove', { key: e.key }) }, icon('cross'))))),
+    entries.length && now ? h('p', { class: 'note' }, `After these, ${now.shelfName} carries on as it would.`) : null,
+    h('div', { class: 'buttons' },
+      entries.length ? h('button', { type: 'button', onclick: () => lineDo('line_clear', {}) }, 'Clear') : null,
+      h('button', { class: 'primary', type: 'button', onclick: closeDialog }, 'Done'))));
+}
+
+/// What plays when this one ends: the first in the line; with the line
+/// empty, what its shelf says. Nothing, if set to stop at its end.
+function whatFollows(e) {
+  if (!e || e.clip || player.sleep?.end) return null;
+  const lined = state.line.entries.filter((x) => x.key !== e.key);
+  if (lined.length) return { key: lined[0].key, line: lined.map((x) => x.key) };
+  if (e.settings.repeat === 'one') return { again: true };
+  if (e.settings.repeat !== 'shelf') return null;
+  const shelf = state.list?.entries ?? [];
+  const next = shelf[shelf.findIndex((x) => x.key === e.key) + 1];
+  return next?.audio && next.shelf === e.shelf ? { key: next.key, line: [next.key] } : null;
+}
+
+// A phone's player is told what follows ahead of time, so that it goes on
+// with the screen off or the app gone.
+async function tellAfter() {
+  if (!audio.setAfter) return;
+  const follows = whatFollows(player.entry);
+  if (!follows?.key) return audio.setAfter([], Boolean(follows?.again));
+  try {
+    const entries = await Promise.all(follows.line.slice(0, 5).map((key) => call('entry', { key })));
+    audio.setAfter(entries.filter((e) => e.audioAddress).map((e) => ({
+      url: e.audioFile ?? e.audioAddress, key: e.key, title: e.title, artist: e.feedTitle,
+      position: Math.round((e.start ?? 0) * 1000), speed: e.settings.speed,
+      a: e.settings['skip-back'] * 1000, b: e.settings['skip-forward'] * 1000,
+    })), false);
+  } catch (err) {
+    audio.setAfter([], false);
+  }
+}
+
+// The phone's player has gone on to the next by itself: record the one
+// that finished and show the one now playing.
+async function movedOn(from, to) {
+  try {
+    await call('done', { key: from });
+    await call('line_remove', { key: to });
+    audio.forgetLeft?.();
+    player.entry = await call('entry', { key: to });
+    player.clip = player.queue = player.bands = null;
+    player.loopFrom = player.loopTo = null;
+    drawPlayer();
+    await refreshAfterChange(from);
+    tellAfter();
+  } catch (err) {
+    note(`could not follow the player on: ${err}`);
+  }
+}
+
+function entryMenu(open) {
+  state.entryMenu = open ? state.open?.key : null;
+  drawEntry();
+  if (open) $('entry-menu')?.querySelector('button, select')?.focus();
+}
+document.addEventListener('click', (ev) => {
+  if (state.entryMenu && !ev.target.closest('#entry-menu')) entryMenu(false);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && state.entryMenu) entryMenu(false);
+});
+
+function downloadWords(key) {
+  const d = behind.downloading;
+  if (d?.key !== key) return null;
+  return d.of ? `Downloading ${Math.floor((d.got / d.of) * 100)}%` : d.got ? `Downloading ${megabytes(d.got)}` : 'Downloading';
+}
+
+/// The small mark on a row: on this device, coming, or nothing.
+function downloadMark(e) {
+  const coming = downloadWords(e.key);
+  const mark = h('span', { class: 'dl', 'data-dl': e.key });
+  if (e.downloaded) mark.append(h('span', { class: 'held', role: 'img', 'aria-label': 'On this device', title: 'On this device: plays with no connection' }, icon('held')));
+  else if (coming) mark.append(coming.toLowerCase());
+  else if (e.asked) mark.append(behind.noRoom ? 'no room to download' : 'waiting to download');
+  return mark;
+}
+
+/// The button on an entry for its download.
+function downloadButton(e) {
+  const coming = downloadWords(e.key);
+  const ask = (command) => async () => {
+    try {
+      await call(command, { key: e.key });
+      await refreshAfterChange(e.key);
+    } catch (err) {
+      trouble(err);
+    }
+  };
+  if (e.downloaded) return h('button', { 'data-dl-button': e.key, title: e.audio ? 'It is on this device, and plays with no connection' : 'All of it is on this device: its words and its pictures', onclick: ask('download_remove') }, icon('held'), 'Remove download');
+  if (coming || e.asked) return h('button', { 'data-dl-button': e.key, title: 'Stop, and leave it off this device', onclick: ask('download_remove') }, coming ?? (behind.noRoom ? 'No room to download' : 'Waiting to download'));
+  return h('button', {
+    'data-dl-button': e.key,
+    title: e.audio ? 'Keep its audio on this device, to play with no connection' : 'Keep all of it on this device: its pictures, and the whole article where the feed gave only the opening',
+    onclick: ask('download'),
+  }, icon('down'), 'Download');
+}
+
+// Ask now and then what is going on behind the scenes. When something a
+// screen shows has changed (new entries, a download arrived or went),
+// draw again; while a download is under way, move its figures along.
+async function watchBehind() {
+  let now;
+  try {
+    now = await call('status');
+  } catch (err) {
+    return;
+  }
+  const first = behind.changed === null;
+  const moved = now.changed !== behind.changed;
+  Object.assign(behind, now);
+  if (moved && !first) {
+    await refreshAfterChange(state.open?.key);
+  } else if (now.downloading) {
+    const words = downloadWords(now.downloading.key);
+    for (const mark of document.querySelectorAll(`[data-dl="${now.downloading.key}"]`)) mark.textContent = words.toLowerCase();
+    for (const button of document.querySelectorAll(`[data-dl-button="${now.downloading.key}"]`)) button.textContent = words;
+  }
+}
+setInterval(watchBehind, 1500);
+
+// ---- One entry ---------------------------------------------------------
+
+async function openEntry(key) {
+  let e;
+  try {
+    e = await call('entry', { key });
+  } catch (err) {
+    return trouble(err);
+  }
+  state.open = e;
+  state.clip = null;
+  // An article on a shelf where finished things go is finished by being
+  // opened. It stays in the list, greyed, until the list is next loaded.
+  if (!e.audio && !e.done && e.goesWhenFinished) {
+    await call('done', { key });
+    e = state.open = await call('entry', { key });
+    const line = state.list?.entries.find((x) => x.key === key);
+    if (line) Object.assign(line, { done: true, times: e.times });
+    loadOverview();
+  }
+  drawEntry();
+  drawList();
+  pane('entry');
+  // In a feed set to whole articles, one that has not been fetched yet is
+  // fetched on being opened. If there is no connection, the feed's own
+  // words are what is shown.
+  if (e.feedWhole && !e.whole && !e.audio && e.link) getWhole(e, true);
+}
+
+function drawEntry() {
+  if (state.clip) return drawClip();
+  const e = state.open;
+  const body = $('entry-body');
+  if (!e) return body.replaceChildren(h('p', { class: 'note' }, 'Choose something to read or hear.'));
+  const playingThis = player.entry?.key === e.key;
+  const on = playingThis && !audio.paused;
+  const followed = allFeeds().some((f) => f.id === e.feed);
+  const words = h('div', { class: 'words', dir: 'auto' });
+  // Read into a template first: nothing in a template is fetched, so the
+  // pictures can be held back before the words go on the page.
+  const holder = document.createElement('template');
+  holder.innerHTML = e.html; // made safe by the shell (shell/src/lib.rs, safe_html)
+  const pictures = holdPictures(holder.content, e.picturesHeld ?? {});
+  words.append(holder.content);
+  for (const c of e.clips ?? []) if (!c.sound) markPassage(words, c.passage);
+  words.addEventListener('click', (ev) => {
+    const a = ev.target.closest('a[href]');
+    if (!a) return;
+    ev.preventDefault();
+    openLink(a.href);
+  });
+  const picturesBar = pictures ? picturesChoice(e, words, pictures) : null;
+  const verb = e.audio ? 'Heard' : 'Read';
+  const menuOpen = state.entryMenu === e.key;
+  // Parts that do not apply are null, and must not reach the page as words.
+  const parts = [
+    h('p', { class: 'meta' },
+      art(e.feed, e.feedTitle, 'tiny'),
+      followed ? h('button', { dir: 'auto', title: 'Everything from this', onclick: () => show({ feed: e.feed }) }, e.feedTitle)
+        : h('span', { dir: 'auto' }, e.feedTitle),
+      ...[day(e.published), e.audio ? length(e.seconds) : null, `on ${e.shelfName}`].filter(Boolean).map((w) => h('span', {}, w))),
+    h('h2', { dir: 'auto' }, e.title),
+    stateLine(e, verb),
+    h('div', { class: 'actions' },
+      e.audio ? h('button', { class: 'primary', onclick: () => (playingThis ? toggle() : play(e.key)) },
+        icon(on ? 'pause' : 'play'), on ? 'Pause' : e.start > 0 ? `Play from ${clock(e.start)}` : 'Play') : null,
+      h('button', {
+        'aria-pressed': String(e.pinned),
+        title: e.pinned ? 'Let it go back to its place' : 'Keep it at the top of its shelf and on this device while you work on it',
+        onclick: () => setPinned(e, !e.pinned),
+      }, icon('pin'), e.pinned ? 'Unpin' : 'Pin'),
+      h('button', { class: 'round', id: 'entry-more', 'aria-label': 'More for this', 'aria-expanded': String(menuOpen), onclick: (ev) => { ev.stopPropagation(); entryMenu(!menuOpen); } }, icon('more')),
+      // Everything decided less often (SPEC.md §9.3).
+      h('div', { class: 'menu', id: 'entry-menu', hidden: !menuOpen, onclick: (ev) => { if (ev.target.closest('button')) state.entryMenu = null; } },
+        ...lineButtons(e),
+        downloadButton(e),
+        !e.audio && e.link && !e.whole ? wholeButton(e) : null,
+        e.whole && !e.feedWhole ? h('button', { onclick: () => dropWhole(e) }, icon('page'), 'Show what the feed gave') : null,
+        h('button', { onclick: () => setDone(e, !e.done) }, icon('check'), e.done ? 'Mark as new' : 'Mark as finished'),
+        h('select', { 'aria-label': 'Keep on a shelf', onchange: (ev) => { state.entryMenu = null; keep(e, ev.target.value); } },
+          h('option', { value: '', selected: !e.kept }, e.kept ? 'Put back with its feed' : 'Keep on a shelf…'),
+          ...state.overview.shelves.map((s) => h('option', { value: s.id, selected: e.kept && s.id === e.shelf }, e.kept && s.id === e.shelf ? `Kept on ${s.name}` : s.name))),
+        e.link ? h('button', { onclick: () => openLink(e.link) }, icon('out'), 'Open in browser') : null,
+      ),
+    ),
+    e.clips?.length ? h('section', { class: 'kept-from' },
+      h('h3', {}, `Kept from this · ${e.clips.length}`),
+      h('ol', {}, ...e.clips.map((c) => clipRow(c, true)))) : null,
+    picturesBar,
+    words,
+  ];
+  // Drawn again for the same entry (a download arrived, say), the reader
+  // keeps their place and any pictures they chose to see.
+  const same = body.dataset.key === e.key;
+  if (!same) delete body.dataset.shown;
+  const place = $('entry').scrollTop;
+  if (same && body.dataset.shown === e.key && pictures && e.settings.pictures !== 'show') {
+    showPictures(words);
+    parts.splice(parts.indexOf(picturesBar), 1);
+  }
+  body.dataset.key = e.key;
+  body.replaceChildren(...parts.filter(Boolean));
+  $('entry').scrollTop = same ? place : 0;
+}
+
+// Pictures are fetched from their own sites, which tells those sites the
+// article was opened. So they are held back until the shelf, or the person,
+// says to show them.
+const PICTURE_ADDRESSES = ['src', 'srcset', 'poster'];
+
+/// Take the addresses off everything that would fetch. Gives how many
+/// pictures there are.
+function holdPictures(content, onDevice) {
+  for (const el of content.querySelectorAll('img, source, video, audio')) {
+    // A picture kept on this device is shown from here: nobody is asked.
+    const here = el.tagName === 'IMG' && onDevice[el.getAttribute('src')];
+    if (here) {
+      el.setAttribute('src', here);
+      el.removeAttribute('srcset');
+      el.dataset.here = '';
+      continue;
+    }
+    for (const name of PICTURE_ADDRESSES) {
+      if (el.hasAttribute(name)) {
+        el.setAttribute(`data-held-${name}`, el.getAttribute(name));
+        el.removeAttribute(name);
+      }
+    }
+  }
+  return content.querySelectorAll('img:not([data-here])').length;
+}
+
+function showPictures(words) {
+  for (const el of words.querySelectorAll('img, source, video, audio')) {
+    for (const name of PICTURE_ADDRESSES) {
+      const held = el.getAttribute(`data-held-${name}`);
+      if (held != null) {
+        el.setAttribute(name, held);
+        el.removeAttribute(`data-held-${name}`);
+      }
+    }
+  }
+}
+
+/// The line above an article about its pictures: nothing if the shelf shows
+/// them, a question if it asks, a quiet way to see them if it leaves them out.
+function picturesChoice(e, words, count) {
+  const rule = e.settings.pictures;
+  if (rule === 'show') {
+    showPictures(words);
+    return null;
+  }
+  const bar = h('p', { class: 'pictures' });
+  // Remembered for as long as this entry is open, so drawing it again
+  // does not take the pictures away.
+  const these = h('button', { onclick: () => { showPictures(words); bar.remove(); $('entry-body').dataset.shown = e.key; } }, count === 1 ? 'Show it' : 'Show them');
+  const forShelf = (value) => async () => {
+    try {
+      await call('shelf_set', { shelf: e.shelf, setting: 'pictures', value });
+      e.settings.pictures = value;
+      await loadOverview();
+      if (state.list?.shelf.id === e.shelf) state.list.shelf.settings.pictures = value;
+      drawEntry();
+    } catch (err) {
+      trouble(err);
+    }
+  };
+  const many = count === 1 ? 'One picture' : `${count} pictures`;
+  if (rule === 'leave-out') {
+    bar.append(`${many} left out. `, these);
+  } else {
+    bar.append(
+      h('span', {}, `${many} not loaded. Loading pictures tells their sites you opened this.`),
+      these,
+      h('button', { onclick: forShelf('show') }, `Always on ${e.shelfName}`),
+      h('button', { onclick: forShelf('leave-out') }, `Never on ${e.shelfName}`),
+    );
+  }
+  return bar;
+}
+
+function openLink(address) {
+  if (!/^https?:/i.test(address)) return;
+  if (tauri) tauri.core.invoke('open_link', { address }).catch(trouble);
+  else window.open(address, '_blank', 'noopener');
+}
+
+async function refreshAfterChange(key) {
+  await Promise.all([loadOverview(), loadList()]);
+  if (key && state.open?.key === key) {
+    state.open = await call('entry', { key }).catch(() => null);
+    drawEntry();
+  }
+}
+
+async function setDone(e, done) {
+  try {
+    await call(done ? 'done' : 'new', { key: e.key });
+    await refreshAfterChange(e.key);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+/// Fetch the whole of an article from its site.
+function wholeButton(e) {
+  return h('button', {
+    title: 'The feed may carry only the opening. This fetches the article from its site and keeps it here.',
+    onclick: () => getWhole(e, false),
+  }, icon('page'), 'Get the whole article');
+}
+
+async function getWhole(e, quiet) {
+  state.fetchingWhole = e.key;
+  if (state.open?.key === e.key) drawEntry();
+  try {
+    await call('whole', { key: e.key });
+  } catch (err) {
+    if (!quiet) notice(`${String(err).replace(/^./, (c) => c.toUpperCase())}.`);
+  }
+  state.fetchingWhole = null;
+  if (state.open?.key === e.key) {
+    state.open = await call('entry', { key: e.key }).catch(() => state.open);
+    drawEntry();
+  }
+}
+
+async function dropWhole(e) {
+  try {
+    await call('whole_remove', { key: e.key });
+    await refreshAfterChange(e.key);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+async function setPinned(e, pinned) {
+  try {
+    await call(pinned ? 'pin' : 'unpin', { key: e.key });
+    await refreshAfterChange(e.key);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+async function keep(e, shelf) {
+  try {
+    await (shelf ? call('keep', { key: e.key, shelf }) : call('unkeep', { key: e.key }));
+    await refreshAfterChange(e.key);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+// ---- The player --------------------------------------------------------
+
+// The page's own player; on a phone, the phone's (phone-audio.js).
+const audio = window.foolscapAudio ?? $('audio');
+const player = { entry: null, loopFrom: null, loopTo: null, savedAt: 0, wantStart: 0, layouts: new Map(), sleep: null };
+const SPEEDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2, 2.5, 3];
+
+$('skip-back').append(icon('back'), h('span', { class: 'n', 'aria-hidden': 'true' }));
+$('skip-forward').append(icon('forward'), h('span', { class: 'n', 'aria-hidden': 'true' }));
+$('play').append(icon('play'));
+$('loop-from').prepend(icon('loop'));
+$('full-close').append(icon('down1'));
+$('full-swap').append(icon('swap'));
+
+// The player opened full (SPEC.md §9.3): plain, with the cover leading, or
+// working, with the notes on screen, for going over the same thing.
+function layoutFor(e) {
+  if (e.clip) return 'plain';
+  return player.layouts.get(e.shelf) ?? (e.settings.repeat !== 'off' || e.pinned ? 'working' : 'plain');
+}
+
+function openFull() {
+  if (!player.entry || document.body.dataset.full) return;
+  document.body.dataset.full = layoutFor(player.entry);
+  overOpened();
+  drawPlayer();
+  $('full-close').focus();
+}
+
+function shutFull() {
+  delete document.body.dataset.full;
+  delete document.body.dataset.notes;
+  drawPlayer();
+}
+function closeFull() {
+  shutFull();
+  overClosed();
+}
+
+function drawNotes() {
+  const e = player.entry;
+  const notes = $('now-notes');
+  if (notes.dataset.key === e.key) return;
+  notes.dataset.key = e.key;
+  // Made safe by the shell, like any words from a feed; pictures held back.
+  if (e.clip) return notes.replaceChildren(h('p', { dir: 'auto', class: player.clip.note ? '' : 'none' }, player.clip.note || 'No note on this yet.'));
+  const holder = document.createElement('template');
+  holder.innerHTML = e.html ?? '';
+  holdPictures(holder.content, e.picturesHeld ?? {});
+  if (holder.content.textContent.trim()) notes.replaceChildren(holder.content);
+  else notes.replaceChildren(h('p', { class: 'none' }, 'This episode came with no notes.'));
+  notes.scrollTop = 0;
+}
+
+// Sleep: stop by itself after a while, or at the end of this episode. For
+// the one time; not a setting.
+const SLEEP_FADE = 6; // seconds over which the sound falls away
+const SLEEPS = [['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['45', '45 minutes'], ['60', 'An hour'], ['end', 'At the end of this episode']];
+$('sleep').replaceChildren(
+  h('option', { value: '' }, 'Sleep'),
+  h('optgroup', { label: 'Stop playing after' }, ...SLEEPS.map(([value, label]) => h('option', { value }, label))),
+);
+$('sleep').onchange = () => {
+  const value = $('sleep').value;
+  audio.volume = 1;
+  player.sleep = value === '' ? null : value === 'end' ? { end: true } : { at: Date.now() + Number(value) * 60000 };
+  audio.setSleep?.(player.sleep?.at ? Number(value) * 60000 : null);
+  tellAfter();
+  drawSleep();
+};
+
+function drawSleep() {
+  const first = $('sleep').options[0];
+  const sleep = player.sleep;
+  if (!sleep) {
+    first.textContent = 'Sleep';
+    delete $('sleep').dataset.set;
+  } else {
+    first.textContent = 'Do not stop';
+    $('sleep').dataset.set = '';
+  }
+  // While set, the choice itself says how long is left.
+  const chosen = $('sleep').selectedOptions[0];
+  for (const [value, label] of SLEEPS) {
+    const option = $('sleep').querySelector(`option[value="${value}"]`);
+    const left = sleep?.at != null && option === chosen ? Math.max(0, (sleep.at - Date.now()) / 1000) : null;
+    option.textContent = left != null ? `Stops in ${clock(left)}` : sleep?.end && option === chosen ? 'Stops at the end' : label;
+  }
+  $('sleep').title = sleep ? 'Playing will stop by itself' : 'Stop playing by itself after a while';
+}
+
+function sleepNow() {
+  player.sleep = null;
+  $('sleep').value = '';
+  audio.setSleep?.(null);
+  audio.pause();
+  audio.volume = 1;
+  drawSleep();
+}
+
+function watchSleep() {
+  const sleep = player.sleep;
+  if (sleep?.at == null) return;
+  const left = (sleep.at - Date.now()) / 1000;
+  if (left <= 0) return sleepNow();
+  if (!audio.paused) audio.volume = Math.min(1, Math.max(0.05, left / SLEEP_FADE));
+  drawSleep();
+}
+setInterval(watchSleep, 250);
+
+function stepSpeed(by) {
+  const options = [...$('speed').options].map((o) => o.value);
+  const next = options[options.indexOf($('speed').value) + by];
+  if (next == null) return;
+  $('speed').value = next;
+  $('speed').onchange();
+}
+
+async function play(key, at = null) {
+  let e;
+  try {
+    e = await call('entry', { key });
+  } catch (err) {
+    return trouble(err);
+  }
+  if (!e.audioAddress) return;
+  await savePosition();
+  player.entry = e;
+  player.clip = player.queue = player.bands = null;
+  player.loopFrom = player.loopTo = null;
+  player.wantStart = at ?? e.start;
+  audio.src = e.audioAddress;
+  audio.file = e.audioFile ?? null;
+  audio.about = { key: e.key, title: e.title, artist: e.feedTitle, back: e.settings['skip-back'], forward: e.settings['skip-forward'] };
+  if (at ?? e.start) audio.currentTime = at ?? e.start; // a phone's player starts there; the page's own is told again once it has loaded
+  audio.playbackRate = e.settings.speed;
+  $('player').hidden = false;
+  document.body.dataset.playing = '';
+  drawPlayer();
+  // Whatever starts playing leaves the line.
+  if (inLine(e.key)) {
+    await call('line_remove', { key: e.key }).catch(() => {});
+    state.line = await call('line').catch(() => state.line);
+    drawPlayer();
+    if (state.list) drawList();
+  }
+  try {
+    await audio.play();
+    tellAfter();
+  } catch (err) {
+    if (err.name !== 'AbortError') notice('That could not be played. The address may have moved, or you may be offline.');
+  }
+}
+
+/// Play a clip: from its own audio once it has some, and from its place
+/// in the episode until then. With `queue`, the clips play one after
+/// another and round again; alone, a clip plays over and over.
+async function playClip(clip, queue = null) {
+  if (!clip.audioAddress) return notice('The episode this was cut from is not to be had, so it cannot be played.');
+  await savePosition();
+  const speed = player.clipSpeed ?? 1;
+  player.clip = clip;
+  player.queue = queue;
+  player.bands = null;
+  player.entry = {
+    clip: true, key: `clip:${clip.id}`, title: clipTitle(clip), feed: clip.feed, feedTitle: clip.title,
+    shelf: 'scrapbook', shelfName: 'Scrapbook', start: 0,
+    settings: { speed, 'skip-back': 5, 'skip-forward': 5, repeat: 'one' },
+  };
+  player.loopFrom = clip.own ? null : clip.from;
+  player.loopTo = clip.own ? null : clip.to;
+  player.wantStart = clip.own ? 0 : clip.from;
+  audio.src = clip.audioAddress;
+  audio.file = clip.audioFile ?? null;
+  audio.about = { key: '', title: clipTitle(clip), artist: clip.title, back: 5, forward: 5 };
+  if (!clip.own) audio.currentTime = clip.from;
+  audio.playbackRate = speed;
+  $('player').hidden = false;
+  document.body.dataset.playing = '';
+  drawPlayer();
+  try {
+    await audio.play();
+  } catch (err) {
+    if (err.name !== 'AbortError') notice('That could not be played. The address may have moved, or you may be offline.');
+  }
+}
+
+/// A clip has reached its end: the next of those being played, or the
+/// same one again.
+function clipOver() {
+  const { clip, queue } = player;
+  if (queue && queue.length > 1) {
+    const here = queue.findIndex((c) => c.id === clip.id);
+    return playClip(queue[(here + 1) % queue.length], queue);
+  }
+  audio.currentTime = clip.own ? 0 : clip.from;
+  audio.play().catch(() => {});
+}
+
+async function keepLast() {
+  const e = player.entry;
+  if (!e || e.clip) return;
+  const to = audio.currentTime;
+  const from = Math.max(0, to - 30);
+  try {
+    await call('clip_keep', { key: e.key, from, to, note: '', headings: [] });
+    notice(`Kept ${clock(from)} to ${clock(to)} in the scrapbook.`);
+    await refreshClips();
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+/// Keep the stretch being repeated, with its ends moved if need be.
+function keepStretch() {
+  const e = player.entry;
+  if (!e || e.clip || player.loopTo == null) return;
+  const said = h('b', {});
+  const say = () => { said.textContent = `${clock(player.loopFrom)} to ${clock(player.loopTo)} · ${clock(player.loopTo - player.loopFrom)} long`; };
+  const move = (label, from, to) => h('button', {
+    type: 'button', class: 'round small', 'aria-label': label,
+    onclick: () => {
+      const total = audio.duration || Infinity;
+      const next = [Math.max(0, player.loopFrom + from), Math.min(total, player.loopTo + to)];
+      if (next[1] - next[0] < 1) return;
+      [player.loopFrom, player.loopTo] = next;
+      say();
+      drawPlayer();
+    },
+  }, label.includes('earlier') ? '−' : '+');
+  say();
+  keepDialog('Keep this bit',
+    h('div', { class: 'trim' },
+      h('span', { class: 'end' }, move('Start a second earlier', -1, 0), move('Start a second later', 1, 0)),
+      said,
+      h('span', { class: 'end' }, move('End a second earlier', 0, -1), move('End a second later', 0, 1))),
+    () => ({ key: e.key, from: player.loopFrom, to: player.loopTo }));
+}
+
+function toggle() {
+  if (!player.entry) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+
+function skip(seconds) {
+  if (!player.entry) return;
+  audio.currentTime = Math.max(0, Math.min(audio.currentTime + seconds, (audio.duration || Infinity) - 0.25));
+}
+
+// On a phone the player outlives the app. When the app is opened, record
+// where the player says it got to while the app was not there to be told,
+// and if it is still on something, show that as playing.
+async function takeUpPlaying() {
+  if (!audio.adopt) return;
+  try {
+    const left = await audio.left();
+    if (left) {
+      // Those it finished and went on from, then where it is now.
+      for (const key of left.done) await call('done', { key }).catch(() => {});
+      await call('position', { key: left.key, seconds: Math.round(left.seconds * 10) / 10 });
+      if (left.ended) await call('done', { key: left.key });
+      await call('line_remove', { key: left.key }).catch(() => {});
+    }
+    const key = await audio.adopt();
+    if (!key) return left ? loadOverview() : undefined;
+    player.entry = await call('entry', { key });
+    player.clip = player.queue = player.bands = null;
+    player.loopFrom = player.loopTo = null;
+    player.wantStart = 0;
+    $('player').hidden = false;
+    document.body.dataset.playing = '';
+    drawPlayer();
+    if (left) await loadOverview();
+    tellAfter();
+  } catch (err) {
+    note(`could not take up what was playing: ${err}`);
+  }
+}
+
+// A phone's player repeats a stretch itself, so that it still does with
+// the screen off. Clips played in turn are moved on by the page instead.
+const inTurn = () => Boolean(player.clip && player.queue?.length > 1);
+function tellStretch() {
+  if (inTurn()) audio.setStretch?.(null, null);
+  else audio.setStretch?.(player.loopFrom, player.loopTo);
+}
+
+function drawPlayer() {
+  const e = player.entry;
+  if (!e) return;
+  tellStretch();
+  $('now-art').replaceChildren(art(e.feed, e.feedTitle));
+  $('now-title').textContent = e.title;
+  $('now-feed').textContent = `${e.feedTitle} · ${e.shelfName}`;
+  const playing = !audio.paused;
+  $('play').replaceChildren(icon(playing ? 'pause' : 'play'));
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  $('skip-back').querySelector('.n').textContent = e.settings['skip-back'];
+  $('skip-forward').querySelector('.n').textContent = e.settings['skip-forward'];
+  $('skip-back').title = `Back ${e.settings['skip-back']} seconds`;
+  $('skip-forward').title = `Forward ${e.settings['skip-forward']} seconds`;
+  const speed = $('speed');
+  const choices = [...new Set([...SPEEDS, e.settings.speed])].sort((a, b) => a - b);
+  speed.replaceChildren(...choices.map((s) => h('option', { value: s, selected: s === e.settings.speed }, `${s}×`)));
+  speed.title = `The speed for everything on ${e.shelfName}`;
+  const looping = player.loopTo != null;
+  const marking = player.loopFrom != null && !looping;
+  $('loop-from').hidden = looping || marking || Boolean(e.clip);
+  $('loop-to').hidden = !marking || Boolean(e.clip);
+  $('loop-clear').hidden = (!looping && !marking) || Boolean(e.clip);
+  const lined = state.line.entries.filter((x) => x.key !== e.key).length;
+  $('line-open').hidden = Boolean(e.clip) || (!lined && !document.body.dataset.full);
+  $('line-open').lastChild.textContent = lined ? `Up next · ${lined}` : 'Up next';
+  $('clip-keep').hidden = !looping || Boolean(e.clip);
+  $('clip-quick').hidden = looping || marking || Boolean(e.clip);
+  $('loop-clear').textContent = looping ? `Repeating ${clock(player.loopFrom)} to ${clock(player.loopTo)} · stop` : 'Cancel';
+  $('player').dataset.hue = e.clip ? SCRAP_HUE : hueOf(e.shelf);
+  const full = document.body.dataset.full;
+  $('expand').setAttribute('aria-label', full ? 'Playing' : 'Open the player');
+  $('expand').tabIndex = full ? -1 : 0;
+  $('full-from').textContent = `Playing from ${e.shelfName}`;
+  $('full-swap').title = full === 'working' ? 'Show the cover, not the notes' : 'Show the notes, for working through it';
+  $('full-swap').setAttribute('aria-label', $('full-swap').title);
+  $('notes-toggle').setAttribute('aria-pressed', String('notes' in document.body.dataset));
+  $('slower').disabled = speed.selectedIndex <= 0;
+  $('faster').disabled = speed.selectedIndex >= speed.options.length - 1;
+  drawNotes();
+  drawSleep();
+  drawTime();
+}
+
+function drawTime() {
+  const total = audio.duration || player.entry?.seconds || 0;
+  $('time-at').textContent = clock(audio.currentTime);
+  $('time-left').textContent = total ? `−${clock(total - audio.currentTime)}` : '';
+  if (!$('bar').matches(':active')) $('bar').value = total ? Math.round((audio.currentTime / total) * 1000) : 0;
+  $('bar').style.setProperty('--at', `${$('bar').value / 10}%`);
+  // The stretch being repeated, or being marked out.
+  const share = (seconds) => `${total ? Math.min(100, (seconds / total) * 100) : 0}%`;
+  // What has been kept from this, each a band on the line.
+  const bands = `${player.entry?.key}:${total}:${player.entry?.clips?.length ?? 0}`;
+  if (player.bands !== bands) {
+    player.bands = bands;
+    const kept = (player.entry?.clips ?? []).filter((c) => c.sound && total);
+    const band = 'hsl(48 90% 60% / .55)';
+    $('bar').style.setProperty('--clips', kept.length
+      ? kept.map((c) => `linear-gradient(to right, transparent ${share(c.from)}, ${band} ${share(c.from)}, ${band} ${share(c.to)}, transparent ${share(c.to)})`).join(', ')
+      : 'none');
+  }
+  $('bar').style.setProperty('--from', player.loopFrom == null ? '0%' : share(player.loopFrom));
+  $('bar').style.setProperty('--to', player.loopFrom == null ? '0%' : share(player.loopTo ?? Math.max(player.loopFrom, audio.currentTime)));
+}
+
+async function savePosition() {
+  const e = player.entry;
+  if (!e || e.clip || !isFinite(audio.currentTime) || audio.readyState === 0) return;
+  player.savedAt = Date.now();
+  try {
+    await call('position', { key: e.key, seconds: Math.round(audio.currentTime * 10) / 10 });
+  } catch (err) { /* said next time something else fails */ }
+}
+
+audio.addEventListener('loadedmetadata', () => {
+  if (player.wantStart > 0 && player.wantStart < (audio.duration || Infinity) - 1) audio.currentTime = player.wantStart;
+  player.wantStart = 0;
+  // Setting the address resets the speed.
+  if (player.entry) audio.playbackRate = player.entry.settings.speed;
+});
+audio.addEventListener('play', () => { drawPlayer(); drawList(); if (state.open) drawEntry(); });
+audio.addEventListener('pause', async () => {
+  drawPlayer();
+  if (audio.ended) return;
+  await savePosition();
+  await refreshAfterChange(player.entry?.key);
+});
+audio.addEventListener('timeupdate', () => {
+  drawTime();
+  // Where playback has got to is recorded now and then, not continuously.
+  if (!audio.paused && Date.now() - player.savedAt > 60000) savePosition();
+});
+audio.addEventListener('playing', tellStretch);
+audio.addEventListener('moved', (ev) => movedOn(ev.detail.from, ev.detail.to));
+// The phone's player has played the same one again: it was heard once more.
+audio.addEventListener('again', async () => {
+  const e = player.entry;
+  if (!e || e.clip) return;
+  await call('done', { key: e.key }).catch(() => {});
+  audio.forgetLeft?.();
+  await refreshAfterChange(e.key);
+});
+audio.addEventListener('playing', () => note(`playing ${audio.currentSrc} at ${audio.currentTime.toFixed(1)}s, speed ${audio.playbackRate}`));
+audio.addEventListener('error', () => {
+  note(`could not play ${audio.currentSrc}: ${audio.error?.code} ${audio.error?.message ?? ''}`);
+  if (player.entry && audio.src) notice('That could not be played. The address may have moved, or you may be offline.');
+});
+audio.addEventListener('ended', async () => {
+  const e = player.entry;
+  if (!e) return;
+  if (e.clip) return clipOver();
+  try {
+    await call('position', { key: e.key, seconds: audio.duration || 0 });
+    await call('done', { key: e.key });
+  } catch (err) {
+    trouble(err);
+  }
+  // Set to stop at the end of this one: it does, whatever the shelf plays next.
+  const stopHere = player.sleep?.end;
+  state.line = await call('line').catch(() => state.line);
+  const follows = whatFollows(e);
+  if (stopHere) sleepNow();
+  if (follows?.again) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  } else if (follows?.key) {
+    await play(follows.key);
+  }
+  await refreshAfterChange(e.key);
+  drawPlayer();
+});
+
+// Repeating a stretch needs a finer watch than the player's own updates.
+setInterval(() => {
+  if (player.loopTo == null || audio.paused || audio.currentTime < player.loopTo) return;
+  if (audio.setStretch && !inTurn()) return; // the phone's player sees to it
+  if (inTurn()) {
+    player.loopTo = null; // so that this is asked once
+    clipOver();
+  } else {
+    audio.currentTime = player.loopFrom;
+  }
+}, 30);
+
+$('play').onclick = toggle;
+$('skip-back').onclick = () => skip(-(player.entry?.settings['skip-back'] ?? 10));
+$('skip-forward').onclick = () => skip(player.entry?.settings['skip-forward'] ?? 30);
+$('bar').oninput = () => {
+  const total = audio.duration || 0;
+  if (total) audio.currentTime = ($('bar').value / 1000) * total;
+};
+$('speed').onchange = async () => {
+  const e = player.entry;
+  const value = $('speed').value;
+  audio.playbackRate = Number(value);
+  if (e.clip) {
+    // The scrapbook's own speed, for this sitting.
+    player.clipSpeed = e.settings.speed = Number(value);
+    return drawPlayer();
+  }
+  try {
+    await call('shelf_set', { shelf: e.shelf, setting: 'speed', value });
+    e.settings.speed = Number(value);
+    drawPlayer();
+    await loadOverview();
+  } catch (err) {
+    trouble(err);
+  }
+};
+$('loop-from').onclick = () => { player.loopFrom = audio.currentTime; drawPlayer(); };
+$('loop-to').onclick = () => {
+  if (audio.currentTime - player.loopFrom < 0.5) return notice('Let it play a little further first.');
+  player.loopTo = audio.currentTime;
+  audio.currentTime = player.loopFrom;
+  drawPlayer();
+};
+$('loop-clear').onclick = () => { player.loopFrom = player.loopTo = null; drawPlayer(); };
+$('line-open').prepend(icon('line'));
+$('line-open').onclick = openLine;
+$('clip-quick').prepend(icon('clip'));
+$('clip-keep').prepend(icon('clip'));
+$('clip-quick').onclick = keepLast;
+$('clip-keep').onclick = keepStretch;
+$('expand').onclick = openFull;
+$('expand').onkeydown = (ev) => { if (ev.key === 'Enter') openFull(); };
+$('full-close').onclick = closeFull;
+$('full-swap').onclick = () => {
+  const next = document.body.dataset.full === 'working' ? 'plain' : 'working';
+  player.layouts.set(player.entry.shelf, next);
+  document.body.dataset.full = next;
+  delete document.body.dataset.notes;
+  drawPlayer();
+};
+$('notes-toggle').onclick = () => {
+  if ('notes' in document.body.dataset) delete document.body.dataset.notes;
+  else document.body.dataset.notes = '';
+  drawPlayer();
+};
+$('slower').onclick = () => stepSpeed(-1);
+$('faster').onclick = () => stepSpeed(1);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.body.dataset.full && !document.querySelector('dialog[open]')) closeFull(); });
+
+window.addEventListener('pagehide', () => { savePosition(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
+
+// ---- Keys --------------------------------------------------------------
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.target.closest('input, select, textarea, dialog') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const lines = state.list?.entries ?? [];
+  const at = lines.findIndex((x) => x.key === state.open?.key);
+  if (ev.key === ' ' && player.entry) { ev.preventDefault(); toggle(); }
+  else if (ev.key === 'ArrowLeft' && player.entry) skip(-(player.entry.settings['skip-back']));
+  else if (ev.key === 'ArrowRight' && player.entry) skip(player.entry.settings['skip-forward']);
+  else if (ev.key === 'j' && lines[at + 1]) openEntry(lines[at + 1].key);
+  else if (ev.key === 'k' && at > 0) openEntry(lines[at - 1].key);
+  else if (ev.key === 'f' && state.open) setDone(state.open, !state.open.done);
+});
+
+// ---- Following, fetching, shelves --------------------------------------
+
+function dialog(...children) {
+  const d = $('dialog');
+  d.replaceChildren(...children.filter(Boolean));
+  d.showModal();
+  return d;
+}
+const closeDialog = () => $('dialog').close();
+const shelfChoice = (chosen) => h('select', {},
+  ...state.overview.shelves.map((s) => h('option', { value: s.id, selected: s.id === chosen }, s.name)));
+
+$('follow').prepend(icon('plus'));
+$('more').append(icon('more'));
+const moreMenu = (open) => {
+  $('more-menu').hidden = !open;
+  $('more').setAttribute('aria-expanded', String(open));
+};
+$('more').onclick = (ev) => { ev.stopPropagation(); moreMenu($('more-menu').hidden); };
+document.addEventListener('click', () => moreMenu(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') moreMenu(false); });
+
+// This device's own settings: how often to look, and room for downloads.
+const EVERY = { 15: 'every 15 minutes', 30: 'every half hour', 60: 'every hour', 180: 'every 3 hours', 720: 'twice a day', 0: 'only when I press Fetch new' };
+$('device').onclick = async () => {
+  let device;
+  try {
+    device = await call('device');
+  } catch (err) {
+    return trouble(err);
+  }
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const set = async (setting, value) => {
+    problem.textContent = '';
+    try {
+      await call('device_set', { setting, value: String(value) });
+    } catch (err) {
+      problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+    }
+  };
+  const every = device.settings['fetch-every'];
+  const choices = { ...EVERY };
+  if (!(every in choices)) choices[every] = `every ${every} minutes`;
+  const held = device.downloads;
+  dialog(
+    h('h3', {}, 'Fetching and downloads'),
+    h('p', { class: 'note' }, 'These are for this device only. What each shelf downloads, and when it lets go, is in that shelf\'s settings.'),
+    h('label', {}, 'Look for new things', h('select', { onchange: (e) => set('fetch-every', e.target.value) },
+      ...Object.entries(choices).sort((a, b) => (Number(a[0]) || 1e9) - (Number(b[0]) || 1e9)).map(([value, words]) => h('option', { value, selected: Number(value) === every }, words)))),
+    h('label', {}, 'Room for downloads, GB', h('input', { type: 'number', min: 0, max: 4000, step: 0.5, value: device.settings['download-space'] / 1000, onchange: (e) => set('download-space', Number(e.target.value) * 1000) })),
+    h('p', { class: 'note', id: 'held' }, held.count ? `${held.count === 1 ? 'One download' : `${held.count} downloads`} on this device, taking ${megabytes(held.bytes)}.` : 'Nothing is downloaded yet.'),
+    h('p', { class: 'note' }, 'When the room runs out, downloads a shelf no longer asks for go first, oldest first. What you asked for by hand, and what you have not heard, is never removed to make room.'),
+    problem,
+    h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
+  );
+};
+
+$('follow').onclick = () => {
+  const address = h('input', { type: 'text', placeholder: 'example.org, or the address of a feed', required: true, autocapitalize: 'off', spellcheck: false });
+  const shelf = shelfChoice(state.view.shelf ?? 'news');
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const go = h('button', { class: 'primary', type: 'submit' }, 'Follow');
+  dialog(h('form', {
+    method: 'dialog',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      go.disabled = true;
+      problem.textContent = 'Looking…';
+      try {
+        const found = await call('follow', { address: address.value, shelf: shelf.value });
+        closeDialog();
+        notice(`Following ${found.title}.`);
+        await loadOverview();
+        await show({ feed: found.feed });
+      } catch (err) {
+        problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+        go.disabled = false;
+      }
+    },
+  },
+    h('h3', {}, 'Follow a podcast or a site'),
+    h('label', { class: 'wide' }, 'Its address', address),
+    h('label', {}, 'Put it on', shelf),
+    problem,
+    h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'Cancel'), go),
+  ));
+  address.focus();
+};
+
+let fetching = false;
+async function fetchAll(feeds, quiet = false) {
+  if (fetching || !feeds.length) return;
+  fetching = true;
+  $('fetch').disabled = true;
+  let found = 0;
+  let failed = 0;
+  let finished = 0;
+  // A few at a time: quick, without leaning on any one site.
+  const queue = [...feeds];
+  const worker = async () => {
+    for (let feed = queue.shift(); feed; feed = queue.shift()) {
+      try {
+        found += (await call('refresh', { feed: feed.id })).new;
+      } catch (err) {
+        failed += 1;
+      }
+      finished += 1;
+      if (!quiet) notice(`Fetching… ${finished} of ${feeds.length}`, true);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  fetching = false;
+  $('fetch').disabled = false;
+  await refreshAfterChange();
+  const failures = failed ? ` ${failed} could not be fetched; they are marked with a !` : '';
+  if (!quiet || found) notice(`${found ? `${found} new.` : 'Nothing new.'}${failures}`);
+}
+$('fetch').onclick = () => fetchAll(allFeeds());
+
+async function moveFeed(feed, shelf) {
+  try {
+    await call('move', { feed: feed.id, shelf });
+    await refreshAfterChange();
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+function unfollow(feed) {
+  dialog(
+    h('h3', {}, `Stop following ${feed.title}?`),
+    h('p', { class: 'note' }, 'What you have kept from it by hand stays. Everything else from it goes.'),
+    h('div', { class: 'buttons' },
+      h('button', { onclick: closeDialog }, 'Cancel'),
+      h('button', {
+        class: 'primary',
+        onclick: async () => {
+          closeDialog();
+          try {
+            await call('unfollow', { feed: feed.id });
+            await loadOverview();
+            await show({ shelf: feed.shelf });
+          } catch (err) {
+            trouble(err);
+          }
+        },
+      }, 'Stop following')),
+  );
+}
+
+$('add-shelf').onclick = () => {
+  const name = h('input', { type: 'text', required: true });
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  dialog(h('form', {
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      try {
+        const made = await call('shelf_add', { name: name.value });
+        closeDialog();
+        await loadOverview();
+        await show({ shelf: made.id });
+        shelfSettings(state.list.shelf);
+      } catch (err) {
+        problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+      }
+    },
+  },
+    h('h3', {}, 'A new shelf'),
+    h('label', { class: 'wide' }, 'Its name', name),
+    problem,
+    h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Make it')),
+  ));
+  name.focus();
+};
+
+// How a shelf treats what is on it, in the words shown for each choice.
+const SETTINGS = [
+  ['finished', 'When finished', { goes: 'it goes away', 'stays-a-while': 'it stays for a while', stays: 'it stays' }],
+  ['finished-days', '…for how many days', { min: 0, max: 365, step: 1 }],
+  ['order', 'Order', { newest: 'newest first', oldest: 'oldest first' }],
+  ['restart', 'Playing a finished one', { beginning: 'starts from the beginning', 'where-stopped': 'carries on where it stopped' }],
+  ['repeat', 'When one ends', { off: 'stop', one: 'play it again', shelf: 'play the next on the shelf' }],
+  ['speed', 'Speed', { min: 0.25, max: 4, step: 0.05 }],
+  ['skip-back', 'Skip back, seconds', { min: 1, max: 600, step: 1 }],
+  ['skip-forward', 'Skip forward, seconds', { min: 1, max: 600, step: 1 }],
+  ['download', 'Download', { next: 'the next few of each feed', everything: 'everything', 'when-asked': 'only when asked' }],
+  ['download-count', '…how many', { min: 1, max: 100, step: 1 }],
+  ['remove', 'Remove downloads', { 'after-finishing': 'after finishing', 'after-days': 'some days after finishing', never: 'never' }],
+  ['remove-days', '…how many days', { min: 0, max: 365, step: 1 }],
+  ['count-new', 'Count what is new', { true: 'yes, beside the shelf', false: 'no' }],
+  ['pictures', 'Pictures in articles', { ask: 'ask each time', show: 'show them', 'leave-out': 'leave them out' }],
+];
+
+function shelfSettings(shelf) {
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const set = async (setting, value) => {
+    problem.textContent = '';
+    try {
+      await call('shelf_set', { shelf: shelf.id, setting, value: String(value) });
+      if (player.entry?.shelf === shelf.id) {
+        player.entry.settings[setting] = typeof player.entry.settings[setting] === 'number' ? Number(value) : value;
+        if (setting === 'speed') audio.playbackRate = Number(value);
+        drawPlayer();
+      }
+      await refreshAfterChange(state.open?.key);
+    } catch (err) {
+      problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+    }
+  };
+  const rows = SETTINGS.map(([setting, label, choices]) => {
+    const now = shelf.settings[setting];
+    const control = 'min' in choices
+      ? h('input', { type: 'number', ...choices, value: now, onchange: (e) => set(setting, e.target.value) })
+      : h('select', { onchange: (e) => set(setting, e.target.value) },
+        ...Object.entries(choices).map(([value, words]) => h('option', { value, selected: String(now) === value }, words)));
+    return h('label', {}, label, control);
+  });
+  dialog(
+    h('h3', {}, 'How this shelf treats things'),
+    h('label', {}, 'Name', h('input', { type: 'text', value: shelf.name, onchange: (e) => set('name', e.target.value) })),
+    ...rows,
+    problem,
+    h('div', { class: 'buttons' },
+      h('button', {
+        class: 'left',
+        onclick: async () => {
+          try {
+            await call('shelf_remove', { shelf: shelf.id });
+            closeDialog();
+            await loadOverview();
+            await show({ shelf: 'news' });
+          } catch (err) {
+            problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+          }
+        },
+      }, 'Remove this shelf'),
+      h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
+  );
+}
+
+// ---- In and out --------------------------------------------------------
+
+$('import').onclick = () => $('import-file').click();
+$('import-file').onchange = async () => {
+  const file = $('import-file').files[0];
+  $('import-file').value = '';
+  if (!file) return;
+  try {
+    const { added } = await call('import', { text: await file.text(), shelf: state.view.shelf ?? 'news' });
+    await loadOverview();
+    notice(added.length ? `Now following ${added.length} more. Fetching them…` : 'Everything in that file was already followed.');
+    await fetchAll(allFeeds().filter((f) => added.includes(f.id)));
+  } catch (err) {
+    trouble(err);
+  }
+};
+
+$('export').onclick = async () => {
+  try {
+    if (tauri) {
+      notice(`Saved as ${await tauri.core.invoke('export_to_downloads')}.`);
+    } else {
+      const { text } = await call('export');
+      const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/xml' })), download: 'foolscap.opml' });
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+  } catch (err) {
+    trouble(err);
+  }
+};
+
+// ---- Starting ----------------------------------------------------------
+
+(async () => {
+  try {
+    await loadOverview();
+    await loadList();
+    await takeUpPlaying();
+    // Looking for new things, and downloading, go on behind the scenes
+    // (the shell's own work); this only watches for what they bring.
+    watchBehind();
+  } catch (err) {
+    trouble(err);
+  }
+})();

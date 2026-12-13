@@ -1,0 +1,10 @@
+target/
+node_modules/
+.gradle/
+build/
+*.apk
+local.properties
+.idea/
+# stores made with foolscap -C <dir>
+foolscap.db
+foolscap.db-*

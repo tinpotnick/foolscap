@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foolscap: the screens still to build</title>
+<style>
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-wght-normal.woff2) format("woff2"); font-weight: 300 900; }
+* { box-sizing: border-box; }
+html { --desk: #e7e7ea; --desk-ink: #1c1c1f; --desk-soft: #5d5d66; --desk-card: #f4f4f6; background: var(--desk); }
+html[data-theme=dark] { --desk: #0c0c0e; --desk-ink: #ededf0; --desk-soft: #9a9aa5; --desk-card: #17171a; }
+body { margin: 0; font: 15px/1.5 Figtree, system-ui, sans-serif; color: var(--desk-ink); }
+header.desk { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; padding: 2rem 2.5rem 1rem; flex-wrap: wrap; }
+header.desk h1 { margin: 0 0 .3rem; font-size: 1.7rem; }
+header.desk p { margin: 0; color: var(--desk-soft); max-width: 46rem; }
+.seg { display: inline-flex; background: var(--desk-card); border-radius: 99px; padding: 3px; }
+.seg button { font: inherit; border: 0; background: none; color: var(--desk-soft); padding: .35rem .9rem; border-radius: 99px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--desk-ink); color: var(--desk); }
+section.part { padding: 1.5rem 2.5rem 2.5rem; border-top: 1px solid color-mix(in srgb, var(--desk-soft) 25%, transparent); }
+section.part > h2 { font-size: 1.35rem; margin: 0 0 .2rem; }
+section.part > p { margin: 0 0 1.4rem; color: var(--desk-soft); max-width: 52rem; }
+.choice { margin-bottom: 2.4rem; }
+.choice h3 { margin: 0 0 .15rem; font-size: 1.08rem; }
+.choice h3 small { font-weight: 600; font-size: .78rem; background: var(--desk-ink); color: var(--desk); border-radius: 99px; padding: .1rem .6rem; margin-left: .5rem; vertical-align: .1em; }
+.choice > p { margin: 0 0 1rem; color: var(--desk-soft); max-width: 52rem; }
+.pros { display: grid; grid-template-columns: repeat(2, minmax(0, 24rem)); gap: .2rem 2rem; margin: 0 0 1.1rem; padding: 0; list-style: none; font-size: .92rem; }
+.pros li::before { content: "+ "; font-weight: 700; }
+.pros li.con::before { content: "– "; }
+.pros li.con { color: var(--desk-soft); }
+.bench { display: flex; gap: 1.6rem; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { font-size: .85rem; color: var(--desk-soft); margin-top: .5rem; text-align: center; max-width: 300px; }
+
+/* ---- Look B, as in the app ---------------------------------------- */
+.ui { --h: 14; --s: 62%; --l: 45%; }
+.ui[data-hue=plum], .ui [data-hue=plum] { --h: 292; --s: 34%; --l: 45%; }
+.ui[data-hue=moss], .ui [data-hue=moss] { --h: 128; --s: 34%; --l: 33%; }
+.ui[data-hue=clay], .ui [data-hue=clay] { --h: 14; --s: 62%; --l: 45%; }
+.ui[data-hue=sea], .ui [data-hue=sea] { --h: 202; --s: 60%; --l: 37%; }
+.ui, .ui [data-hue] {
+  --bg: hsl(var(--h) 46% 95%); --card: #fff; --ink: hsl(var(--h) 22% 13%); --soft: hsl(var(--h) 10% 40%);
+  --faint: hsl(var(--h) 34% 89%); --acc: hsl(var(--h) var(--s) var(--l)); --on-acc: #fff;
+  --wash: hsl(var(--h) var(--s) var(--l) / .12); --bar: hsl(var(--h) 24% 15%); --bar-ink: #fff;
+  --bar-soft: hsl(var(--h) 20% 74%); --bar-faint: hsl(var(--h) 16% 30%);
+}
+html[data-theme=dark] .ui, html[data-theme=dark] .ui [data-hue] {
+  --bg: hsl(var(--h) 14% 9%); --card: hsl(var(--h) 12% 14%); --ink: hsl(var(--h) 20% 93%); --soft: hsl(var(--h) 10% 66%);
+  --faint: hsl(var(--h) 12% 20%); --acc: hsl(var(--h) calc(var(--s) + 8%) calc(var(--l) + 22%)); --on-acc: hsl(var(--h) 30% 8%);
+  --wash: hsl(var(--h) var(--s) 60% / .16); --bar: hsl(var(--h) 16% 20%); --bar-faint: hsl(var(--h) 12% 32%);
+}
+.ui { background: var(--bg); color: var(--ink); font-size: 13.5px; line-height: 1.4; }
+.ui svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ui svg.solid { fill: currentColor; stroke: none; }
+.phone { width: 300px; height: 630px; border: 8px solid #1b1b1f; border-radius: 36px; overflow: hidden; position: relative; display: flex; flex-direction: column; box-shadow: 0 18px 40px -18px #0008; }
+.phone .scroll { flex: 1; overflow: hidden; padding: 0 14px; }
+.top { display: flex; align-items: center; gap: .5rem; padding: 14px 14px 8px; min-height: 52px; }
+.top h4 { margin: 0; font-size: 1.45rem; font-weight: 750; flex: 1; letter-spacing: -.01em; }
+.top h4.hue { color: var(--acc); }
+.top .mark { width: 26px; height: 26px; border-radius: 7px; background: var(--acc); display: grid; place-items: center; color: #fff; }
+.rb { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); flex: none; }
+.rb.fill { background: var(--acc); color: var(--on-acc); }
+.rb.wash { background: var(--wash); color: var(--acc); }
+.art { border-radius: 9px; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; width: 42px; height: 42px; font-size: 15px; background: hsl(var(--c, 200) 45% 42%); }
+.art.s { width: 30px; height: 30px; font-size: 11px; border-radius: 7px; }
+.art.xl { width: 210px; height: 210px; font-size: 64px; border-radius: 22px; box-shadow: 0 16px 30px -14px #0009; }
+.row { display: flex; gap: .7rem; align-items: center; padding: 9px 10px; background: var(--card); border-radius: 14px; margin-bottom: 7px; }
+.row .what { flex: 1; min-width: 0; }
+.row b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row span.m { color: var(--soft); font-size: .86em; display: flex; gap: .35rem; align-items: center; white-space: nowrap; overflow: hidden; }
+.row span.m svg { width: 1em; height: 1em; color: var(--acc); }
+.row.done b { color: var(--soft); font-weight: 500; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; }
+.cardshelf { background: var(--card); border-radius: 18px; padding: 12px; margin-bottom: 10px; border-left: 6px solid var(--acc); }
+.cardshelf .h { display: flex; align-items: baseline; gap: .5rem; }
+.cardshelf .h b { font-size: 1.2rem; color: var(--acc); flex: 1; }
+.cardshelf .h span { color: var(--soft); font-size: .88em; }
+.cardshelf .covers { display: flex; gap: 6px; margin-top: 9px; }
+.cardshelf .next { margin-top: 8px; color: var(--soft); font-size: .9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plain { display: flex; align-items: center; gap: .7rem; padding: 10px 6px; color: var(--ink); border-bottom: 1px solid var(--faint); }
+.plain > span:not(.art) { margin-left: auto; color: var(--soft); font-size: .88em; }
+.plain svg { color: var(--soft); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+.grid div { display: flex; flex-direction: column; gap: 4px; font-size: .86em; font-weight: 600; line-height: 1.2; }
+.grid .art { width: 100%; height: auto; aspect-ratio: 1; font-size: 24px; border-radius: 14px; }
+.grid small { color: var(--acc); font-weight: 600; font-size: .9em; }
+.find { display: flex; align-items: center; gap: .5rem; background: var(--card); border-radius: 99px; padding: 8px 12px; color: var(--soft); margin: 0 0 12px; }
+.sec { display: flex; align-items: baseline; gap: .5rem; margin: 10px 2px 7px; }
+.sec b { font-size: 1.2rem; color: var(--acc); }
+.sec span { color: var(--soft); font-size: .88em; flex: 1; }
+.sec em { font-style: normal; color: var(--acc); font-weight: 650; font-size: .9em; }
+.bar { display: flex; align-items: center; gap: .6rem; background: var(--acc); color: var(--on-acc); border-radius: 16px; padding: 9px 8px 9px 14px; margin: 12px 0 8px; }
+.bar div { flex: 1; min-width: 0; }
+.bar b { font-size: 1.2rem; display: block; line-height: 1.15; }
+.bar div span { display: block; font-size: .86em; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .rb { background: #fff3; color: inherit; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 4px; }
+.tile { position: relative; }
+.tile .art { width: 100%; height: auto; aspect-ratio: 1; font-size: 26px; border-radius: 14px; }
+.tile i { position: absolute; top: -4px; right: -4px; font-style: normal; background: var(--acc); color: var(--on-acc); border: 2px solid var(--bg); border-radius: 99px; min-width: 20px; text-align: center; font-size: .8em; font-weight: 700; padding: 0 4px; }
+.tile u { position: absolute; left: 6px; bottom: 6px; text-decoration: none; background: #000a; color: #fff; border-radius: 99px; padding: 1px 7px; font-size: .74em; font-weight: 650; display: flex; gap: 3px; align-items: center; }
+.tile u svg { width: .95em; height: .95em; }
+.tile.add .art { background: none; border: 2px dashed var(--faint); color: var(--soft); }
+.about { display: flex; gap: .8rem; margin: 2px 0 10px; }
+.about .art { width: 92px; height: 92px; font-size: 30px; border-radius: 16px; }
+.about b { font-size: 1.15rem; line-height: 1.2; display: block; }
+.about div span { color: var(--soft); font-size: .9em; display: block; margin-top: 2px; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); color: var(--ink); border-radius: 22px 22px 0 0; padding: 10px 14px 14px; z-index: 5; box-shadow: 0 -400px 0 400px #0007; }
+.sheet::before { content: ""; display: block; width: 38px; height: 4px; border-radius: 9px; background: var(--faint); margin: 0 auto 10px; }
+.sheet h6 { margin: 0 0 8px; font-size: 1.1rem; }
+.sheet .field { background: var(--bg); border-radius: 12px; padding: 9px 11px; margin: 8px 0; color: var(--soft); min-height: 38px; }
+.sheet .field b { color: var(--ink); font-weight: 500; }
+.rowb { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rowb .sp { flex: 1; }
+.wave { display: flex; align-items: center; gap: 2px; height: 34px; background: var(--bg); border-radius: 12px; padding: 0 10px; position: relative; }
+.wave i { flex: 1; background: var(--acc); border-radius: 2px; opacity: .8; }
+.wave.dim i { opacity: .28; }
+.wave.dim i.in { opacity: .9; }
+.trim { display: flex; justify-content: space-between; align-items: center; font-size: .88em; color: var(--soft); margin: 6px 0; font-variant-numeric: tabular-nums; }
+.trim span { display: inline-flex; align-items: center; gap: 4px; }
+.nudge { background: var(--bg); border-radius: 99px; padding: 3px 9px; font-weight: 700; color: var(--ink); }
+.quote { border-left: 3px solid var(--acc); padding: 2px 0 2px 10px; margin: 0 0 6px; font-size: 1.02em; line-height: 1.45; }
+.cliprow { background: var(--card); border-radius: 14px; padding: 10px 11px; margin-bottom: 8px; }
+.cliprow .src { display: flex; gap: .45rem; align-items: center; color: var(--soft); font-size: .84em; margin-top: 7px; }
+.cliprow .src .art { width: 18px; height: 18px; font-size: 8px; border-radius: 5px; }
+.cliprow .note { margin: 6px 0 0; font-size: .95em; }
+.cliprow .tag { margin-left: auto; background: var(--wash); color: var(--acc); border-radius: 99px; padding: 0 8px; font-weight: 650; }
+.cliprow .au { display: flex; gap: .6rem; align-items: center; }
+.cliprow .au .wave { flex: 1; height: 30px; }
+.cliprow .au small { color: var(--soft); font-variant-numeric: tabular-nums; }
+mark { background: hsl(48 95% 62% / .6); color: inherit; border-radius: 3px; padding: 1px 0; }
+.bubble { position: absolute; background: var(--bar); color: var(--bar-ink); border-radius: 12px; padding: 5px; display: flex; gap: 2px; z-index: 4; box-shadow: 0 10px 24px -8px #0008; }
+.bubble span { padding: 5px 10px; border-radius: 8px; font-weight: 600; display: flex; gap: .3rem; align-items: center; }
+.bubble span.go { background: hsl(48 90% 60%); color: #2a2200; }
+.toast { position: absolute; left: 14px; right: 14px; bottom: 16px; background: #fff; color: #222; border-radius: 16px; padding: 10px 12px; display: flex; gap: .6rem; align-items: center; z-index: 5; box-shadow: 0 12px 30px -8px #000a; font-weight: 600; }
+.toast small { display: block; font-weight: 500; color: #666; }
+.toast .btn { background: #eee; color: #222; margin-left: auto; }
+.grip { color: var(--soft); opacity: .6; letter-spacing: -2px; font-weight: 800; flex: none; }
+.find.big { padding: 11px 14px; font-size: 1.02em; }
+.who { color: var(--soft); font-size: .84em; display: block; }
+.qr { width: 150px; height: 150px; margin: 6px auto 10px; border-radius: 12px; background:
+  conic-gradient(#111 25%, #fff 0 50%, #111 0 75%, #fff 0) 0 0 / 15px 15px, #fff; border: 8px solid #fff; box-shadow: 0 0 0 1px var(--faint); position: relative; }
+.qr::after { content: ""; position: absolute; inset: 0; background:
+  radial-gradient(#111 30%, #fff 31% 48%, #111 49% 68%, transparent 69%) 0 0 / 45px 45px no-repeat, radial-gradient(#111 30%, #fff 31% 48%, #111 49% 68%, transparent 69%) 100% 0 / 45px 45px no-repeat, radial-gradient(#111 30%, #fff 31% 48%, #111 49% 68%, transparent 69%) 0 100% / 45px 45px no-repeat,
+  linear-gradient(#fff, #fff) 0 0 / 45px 45px no-repeat, linear-gradient(#fff, #fff) 100% 0 / 45px 45px no-repeat, linear-gradient(#fff, #fff) 0 100% / 45px 45px no-repeat; }
+.code { text-align: center; font-size: 1.5rem; font-weight: 800; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+.center { text-align: center; color: var(--soft); margin: 6px 8px; }
+.ok { color: hsl(140 50% 34%); font-weight: 700; display: flex; gap: .4rem; align-items: center; justify-content: center; margin: 10px 0; }
+html[data-theme=dark] .ok { color: hsl(140 50% 62%); }
+.warn { background: hsl(40 90% 60% / .22); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: .94em; }
+.warn code { display: block; background: var(--bar); color: var(--bar-ink); border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: .82em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.set { background: var(--card); border-radius: 16px; padding: 4px 12px; margin-bottom: 10px; }
+.set div { display: flex; align-items: center; gap: .6rem; padding: 9px 0; border-bottom: 1px solid var(--faint); }
+.set div:last-child { border: 0; }
+.set div span { margin-left: auto; color: var(--acc); font-weight: 600; text-align: right; }
+.hello { text-align: center; padding: 26px 10px 8px; }
+.hello h5 { font-size: 1.5rem; margin: 12px 0 6px; }
+.hello p { color: var(--soft); margin: 0 0 14px; }
+.dots { display: flex; gap: 6px; justify-content: center; margin: 12px 0; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.dots i.on { background: var(--acc); }
+.label { font-size: .74em; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); margin: 12px 4px 6px; font-weight: 700; }
+.chips { display: flex; gap: 6px; padding: 0 14px 10px; overflow: hidden; }
+.chip { padding: 5px 12px; border-radius: 99px; background: var(--card); color: var(--soft); white-space: nowrap; font-weight: 600; font-size: .92em; display: flex; gap: .35rem; align-items: center; }
+.chip.on { background: var(--acc); color: var(--on-acc); }
+.chip i { font-style: normal; opacity: .8; font-weight: 500; }
+.mini { margin: 0 9px 9px; background: var(--bar); color: var(--bar-ink); border-radius: 18px; padding: 7px 8px; display: flex; align-items: center; gap: .6rem; position: relative; overflow: hidden; }
+.mini .what { flex: 1; min-width: 0; }
+.mini b, .mini .what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini .what span { color: var(--bar-soft); font-size: .84em; }
+.mini .rb { color: var(--bar-ink); }
+.mini .rb.fill { background: var(--acc); color: var(--on-acc); }
+.mini::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 38%; background: var(--acc); }
+.tabs { display: flex; background: var(--card); border-top: 1px solid var(--faint); padding: 6px 6px 10px; }
+.tabs div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .76em; color: var(--soft); font-weight: 600; position: relative; }
+.tabs div.on { color: var(--acc); }
+.tabs div em { position: absolute; top: -3px; left: 56%; font-style: normal; background: var(--acc); color: var(--on-acc); border-radius: 99px; font-size: .9em; padding: 0 5px; }
+.drawer { position: absolute; inset: 0 60px 0 0; background: var(--card); padding: 16px 14px; box-shadow: 30px 0 0 400px #0006; z-index: 3; }
+.drawer .plain { border: 0; padding: 8px 6px; }
+.drawer .plain.sub { padding-left: 14px; font-size: .95em; }
+
+/* The player, full screen */
+.full { flex: 1; background: linear-gradient(hsl(var(--h) 30% 22%), hsl(var(--h) 24% 11%)); color: #fff; display: flex; flex-direction: column; align-items: center; padding: 10px 18px 16px; --soft: hsl(var(--h) 20% 76%); --bar-faint: hsl(var(--h) 16% 34%); }
+.full .top { width: 100%; padding: 4px 0; }
+.full .top > span:not(.rb) { flex: 1; text-align: center; color: var(--soft); font-size: .9em; }
+.full .rb { color: #fff; }
+.full h5 { margin: 14px 0 2px; font-size: 1.18rem; text-align: center; font-weight: 700; }
+.full p.by { margin: 0; color: var(--soft); }
+.line { width: 100%; margin-top: 14px; }
+.line .track { height: 5px; border-radius: 9px; background: var(--bar-faint); position: relative; }
+.line .track i { position: absolute; inset: 0 62% 0 0; background: hsl(var(--h) 70% 68%); border-radius: 9px; }
+.line .track i::after { content: ""; position: absolute; right: -6px; top: -4px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+.line .track u { position: absolute; top: -3px; bottom: -3px; left: 24%; width: 17%; background: hsl(48 90% 60% / .55); border-radius: 4px; }
+.line .t { display: flex; justify-content: space-between; font-size: .82em; color: var(--soft); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.ctl { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 8px; }
+.ctl .rb { width: 48px; height: 48px; font-size: 1.25rem; }
+.ctl .rb.play { width: 68px; height: 68px; background: #fff; color: hsl(var(--h) 30% 16%); font-size: 1.6rem; }
+.ctl .rb small { position: absolute; font-size: 9px; font-weight: 700; margin-top: 3px; }
+.ctl .rb { position: relative; }
+.pills { display: flex; gap: 7px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+.pill { background: var(--bar-faint); border-radius: 99px; padding: 6px 12px; font-weight: 600; font-size: .9em; display: flex; gap: .35rem; align-items: center; }
+.pill.on { background: hsl(var(--h) 70% 68%); color: hsl(var(--h) 30% 12%); }
+.pill.clip { background: hsl(48 90% 60%); color: #2a2200; }
+.notes { width: 100%; margin-top: 14px; background: hsl(var(--h) 20% 100% / .08); border-radius: 14px; padding: 10px 12px; font-size: .92em; color: hsl(var(--h) 20% 88%); flex: 1; overflow: hidden; }
+.notes b { display: block; font-size: .78em; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); margin-bottom: 4px; }
+.notes .ar { direction: rtl; font-size: 1.25em; line-height: 1.7; color: #fff; }
+
+/* The entry page */
+.entry { padding: 4px 4px 0; }
+.entry .feedline { display: flex; align-items: center; gap: .5rem; color: var(--soft); font-size: .9em; }
+.entry h5 { font-size: 1.32rem; line-height: 1.2; margin: 10px 0 4px; font-weight: 750; letter-spacing: -.01em; }
+.entry p { margin: 0 0 .7em; font-size: 1.02em; line-height: 1.55; }
+.entry .state { color: var(--soft); font-size: .88em; display: flex; gap: .4rem; align-items: flex-start; margin: 2px 0 10px; }
+.entry .state svg { width: 1.05em; height: 1.05em; color: var(--acc); margin-top: .15em; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+.btn { display: inline-flex; align-items: center; gap: .3rem; padding: 6px 10px; border-radius: 99px; background: var(--card); font-weight: 600; font-size: .9em; white-space: nowrap; }
+.btn.fill { background: var(--acc); color: var(--on-acc); }
+.btn.on { background: var(--wash); color: var(--acc); }
+.btn.icon { padding: 6px; width: 34px; height: 34px; justify-content: center; }
+.pic { height: 110px; border-radius: 12px; background: linear-gradient(135deg, hsl(var(--h) 30% 70%), hsl(calc(var(--h) + 40) 30% 55%)); margin-bottom: 10px; }
+.toolbar { display: flex; background: var(--card); border-top: 1px solid var(--faint); padding: 7px 4px 11px; }
+.toolbar div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .74em; color: var(--soft); font-weight: 600; }
+.toolbar div.on { color: var(--acc); }
+.toolbar svg, .tabs svg { width: 21px; height: 21px; }
+.menu { position: absolute; right: 12px; background: var(--card); border-radius: 14px; box-shadow: 0 14px 34px -8px #0007; padding: 6px; z-index: 4; min-width: 205px; }
+.menu div { display: flex; gap: .6rem; align-items: center; padding: 8px 10px; border-radius: 9px; }
+.menu div svg { color: var(--soft); }
+.menu hr { border: 0; border-top: 1px solid var(--faint); margin: 4px 6px; }
+.win { width: 620px; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 40px -18px #0008; padding: 20px 26px 6px; position: relative; height: 340px; }
+.win .entry h5 { font-size: 1.6rem; }
+.win .menu { right: 200px; top: 150px !important; }
+.duo { display: flex; gap: 1.6rem; flex-wrap: wrap; align-items: flex-start; }
+</style>
+</head>
+<body>
+<header class="desk">
+  <div>
+    <h1>Foolscap: the screens still to build</h1>
+    <p>Round one: getting around on a phone, the player when it fills the screen, and what the entry page shows as buttons. Round two: clips and the scrapbook. Round three: up next, finding feeds, devices, the first time, and a shelf’s settings. Round four, at the bottom: finding things, in detail. All in look B, with made-up feeds. Each part has alternatives; the one I would pick is marked.</p>
+  </div>
+  <div class="seg" id="theme" role="group" aria-label="Theme">
+    <button data-theme="light" aria-pressed="true">Light</button><button data-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+const I = {
+  play: ['<path d="M8 5.2v13.6a.7.7 0 0 0 1.06.6l11.1-6.8a.7.7 0 0 0 0-1.2L9.06 4.6A.7.7 0 0 0 8 5.2Z"/>', 1],
+  pause: ['<rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/>', 1],
+  back: ['<path d="M11 6.5 7 3.5v6Z" fill="currentColor"/><path d="M7.5 6.6A7.5 7.5 0 1 1 4.6 12.6"/>'],
+  forward: ['<path d="M13 6.5l4-3v6Z" fill="currentColor"/><path d="M16.5 6.6A7.5 7.5 0 1 0 19.4 12.6"/>'],
+  plus: ['<path d="M12 5v14M5 12h14"/>'],
+  more: ['<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', 1],
+  check: ['<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  out: ['<path d="M14 5h5v5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/>'],
+  loop: ['<path d="M17 3.5 20 6.5l-3 3M20 6.5H8a4 4 0 0 0-4 4v1M7 20.5l-3-3 3-3M4 17.5h12a4 4 0 0 0 4-4v-1"/>'],
+  chevron: ['<path d="M15 5l-7 7 7 7"/>'],
+  down: ['<path d="M12 4v11m0 0 4.500-4.500M12 15l-4.500-4.500M5 19.500h14"/>'],
+  chevright: ['<path d="M9 5l7 7-7 7"/>'],
+  chevdown: ['<path d="M5 9l7 7 7-7"/>'],
+  pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.500l3-3.300Z"/><path d="M12 14v6"/>'],
+  held: ['<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M12 7.500v8m0 0 3.200-3.200M12 15.500l-3.200-3.200" stroke="var(--card)"/>'],
+  list: ['<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.500" cy="7" r="1" fill="currentColor"/><circle cx="4.500" cy="12" r="1" fill="currentColor"/><circle cx="4.500" cy="17" r="1" fill="currentColor"/>'],
+  clip: ['<circle cx="6.500" cy="7" r="2.500"/><circle cx="6.500" cy="17" r="2.500"/><path d="M8.600 8.400 20 17M8.600 15.600 20 7"/>'],
+  book: ['<path d="M6 4h3v16H6zM10.500 4h3v16h-3zM15 6.500l2.900-.8 3.600 13.500-2.900.8z"/>'],
+  search: ['<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>'],
+  menu: ['<path d="M4 7h16M4 12h16M4 17h16"/>'],
+  devices: ['<rect x="3" y="5" width="12" height="9" rx="1.500"/><path d="M6 18h6"/><rect x="16.500" y="9" width="5" height="10" rx="1.200"/>'],
+  moon: ['<path d="M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500Z"/>'],
+  speed: ['<path d="M5 17a8 8 0 1 1 14 0"/><path d="M12 13l3.500-4"/>'],
+  sliders: ['<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
+};
+I.page = ['<path d="M7 3.500h7L18.500 8v11a1.500 1.500 0 0 1-1.500 1.500H7A1.500 1.500 0 0 1 5.500 19V5A1.500 1.500 0 0 1 7 3.500Z"/><path d="M8.500 12h7M8.500 15.500h7M8.500 8.500h3"/>'];
+const i = (n) => `<svg viewBox="0 0 24 24"${I[n][1] ? ' class="solid"' : ''}>${I[n][0].replace(/(\d)00\b/g, '$1')}</svg>`;
+const art = (t, c, size = '') => `<span class="art ${size}" style="--c:${c}">${t}</span>`;
+const F = { lf: ['LF', 24], sw: ['sw', 210], lv: ['LV', 285], ar: ['ع', 140], bn: ['BN', 0], xk: ['xk', 55] };
+const a = (f, size) => art(...F[f], size);
+const row = (f, title, meta, cls = '', right = '') => `<div class="row ${cls}">${a(f)}<div class="what"><b>${title}</b><span class="m">${meta}</span></div>${right}</div>`;
+const held = i('held');
+const NEWS = [
+  row('lf', 'The canal that froze', 'The Long Field · today ' + held, '', '<span class="dot"></span>'),
+  row('sw', 'Notes on small tools', 'Small Web · today ' + held, '', '<span class="dot"></span>'),
+  row('bn', 'Ferry strike enters second week', 'Bay News · yesterday', '', '<span class="dot"></span>'),
+  row('xk', 'Unit conversions', 'xk · yesterday', 'done'),
+  row('lf', 'What the lock-keeper wrote', 'The Long Field · 2 days ago', 'done'),
+  row('bn', 'Council votes on the old bridge', 'Bay News · 3 days ago', 'done'),
+];
+const STUDY = [
+  row('ar', 'Lesson 14: At the market', i('pin') + 'Pinned · 3rd listen · 12 min ' + held, '', '<span class="rb fill">' + i('play') + '</span>'),
+  row('ar', 'Lesson 15: Asking the way', 'Arabic on the Bus · 14 min ' + held, '', '<span class="rb wash">' + i('play') + '</span>'),
+  row('ar', 'Lesson 16: The weather', 'Arabic on the Bus · 11 min ' + held, '', '<span class="rb wash">' + i('play') + '</span>'),
+  row('ar', 'Lesson 17: Family', 'Arabic on the Bus · 13 min', '', '<span class="rb wash">' + i('play') + '</span>'),
+];
+const mini = (hue = 'moss') => `<div class="mini" data-hue="${hue}">${a('ar', 's')}<div class="what"><b>Lesson 14: At the market</b><span>4:31 of 12:02 · 0.8×</span></div><span class="rb">${i('back')}</span><span class="rb fill">${i('pause')}</span></div>`;
+const phone = (hue, inner, caption) => `<figure><div class="phone ui" data-hue="${hue}">${inner}</div><figcaption>${caption}</figcaption></figure>`;
+const head = (title, left = '', right = '', hue = true) => `<div class="top">${left}<h4 class="${hue ? 'hue' : ''}">${title}</h4>${right}</div>`;
+const rb = (n, cls = '') => `<span class="rb ${cls}">${i(n)}</span>`;
+const shelfCard = (hue, name, count, covers, next) => `<div class="cardshelf" data-hue="${hue}"><div class="h"><b>${name}</b><span>${count}</span></div><div class="covers">${covers.map((f) => a(f, 's')).join('')}</div><div class="next">${next}</div></div>`;
+const plain = (icon, text, right = '', cls = '') => `<div class="plain ${cls}">${i(icon)}${text}<span>${right}</span></div>`;
+const feedChips = (on, list) => `<div class="chips">${list.map(([t, n], k) => `<span class="chip ${k === on ? 'on' : ''}">${t}${n ? ` <i>${n}</i>` : ''}</span>`).join('')}</div>`;
+
+// ---- 1. Getting around ------------------------------------------------
+const homeA = head('Foolscap', `<span class="mark">${i('book')}</span>`, rb('search') + rb('plus', 'fill'), false) + `<div class="scroll">
+  ${shelfCard('clay', 'News', '3 new', ['lf', 'sw', 'bn', 'xk'], 'Next: The canal that froze')}
+  ${shelfCard('plum', 'Keep', '41 kept', ['lv'], 'The Long View · 1,129 episodes')}
+  ${shelfCard('moss', 'Study', '1 pinned · 3 ready', ['ar'], 'Lesson 14: At the market, 3rd listen')}
+  ${plain('book', 'Everything you follow', '6')}${plain('list', 'Lists', '2')}${plain('clip', 'Scrapbook', '17 clips')}
+</div>` + mini();
+const followA = head('Following', rb('chevron'), rb('plus', 'fill'), false) + `<div class="scroll"><div class="find">${i('search')}Find a feed or an episode</div><div class="grid">
+  ${[['ar', 'Arabic on the Bus', 'Study', 'moss'], ['bn', 'Bay News', 'News', 'clay'], ['lf', 'The Long Field', 'News', 'clay'], ['lv', 'The Long View', 'Keep', 'plum'], ['sw', 'Small Web', 'News', 'clay'], ['xk', 'xk', 'News', 'clay']]
+    .map(([f, t, sh, hue]) => `<div data-hue="${hue}">${a(f)}${t}<small>${sh}</small></div>`).join('')}
+</div></div>` + mini();
+const tile = (f, n = '', mark = '') => `<div class="tile">${a(f)}${n ? `<i>${n}</i>` : ''}${mark ? `<u>${mark}</u>` : ''}</div>`;
+const sec = (hue, name, what, tiles) => `<div data-hue="${hue}"><div class="bar"><div><b>${name}</b><span>${what}</span></div><span class="rb">${i('chevright')}</span></div><div class="tiles">${tiles}</div></div>`;
+F.hp = ['HP', 320]; F.jz = ['Jz', 260]; F.gr = ['Gr', 170];
+const homeD = head('Foolscap', rb('menu'), rb('search') + rb('more'), false) + `<div class="scroll">
+  ${sec('clay', 'News', '3 new · The canal that froze', tile('lf', 1) + tile('sw', 1) + tile('bn', 1) + tile('xk'))}
+  ${sec('plum', 'Keep', '2 new · 41 kept', tile('lv') + tile('hp') + tile('jz', 2))}
+  ${sec('moss', 'Study', 'Carry on: Lesson 14, 3rd listen', tile('ar', '', i('pin') + 'Lesson 14') + tile('gr') + `<div class="tile add">${art('+', 0)}</div>`)}
+</div>` + mini();
+const menuD = homeD + `<div class="drawer"><div class="plain" style="font-weight:700;font-size:1.1em"><span class="mark" style="width:26px;height:26px;border-radius:7px;background:var(--acc);display:grid;place-items:center;color:#fff;margin:0">${i('book')}</span>Foolscap</div>
+  ${[['clay', 'News', [['lf', 'The Long Field', 1], ['sw', 'Small Web', 1], ['bn', 'Bay News', 1], ['xk', 'xk', '']]], ['plum', 'Keep', [['lv', 'The Long View', ''], ['hp', 'Half Past', ''], ['jz', 'Jazz Notes', 2]]], ['moss', 'Study', [['ar', 'Arabic on the Bus', 3], ['gr', 'Grammar Minutes', '']]]]
+    .map(([hue, name, feeds]) => `<div data-hue="${hue}"><div class="plain" style="color:var(--acc);font-weight:700;padding-bottom:2px"><span class="dot" style="margin:0"></span>${name}</div>${feeds.map(([f, t, n]) => `<div class="plain sub">${a(f, 's')}${t}<span>${n}</span></div>`).join('')}</div>`).join('')}
+  </div>`;
+const feedD = `<div data-hue="plum" style="display:contents">` + head('', rb('chevron'), rb('more')) + `<div class="scroll"><div class="about">${a('lv')}<div><b>The Long View</b><span>Radio Four Corners</span><span>On Keep · 1,129 episodes</span></div></div>
+  <p style="color:var(--soft);margin:0 0 10px">One idea, three people who know it well, forty-five minutes. More…</p>
+  ${[['The Antikythera Mechanism', '17:40 in · 45 min ' + held, 'fill'], ['The Hanseatic League', 'Last week · 46 min', 'wash'], ['Lichen', '2 weeks ago · 44 min', 'wash'], ['The Year Without a Summer', '3 weeks ago · 47 min', 'wash']]
+    .map(([t, m, c]) => row('lv', t, m, '', `<span class="rb ${c}">${i('play')}</span>`)).join('')}</div></div>` + mini();
+const shelfA = head('News', rb('chevron'), rb('sliders')) + feedChips(0, [['All', 3], ['Long Field', 1], ['Small Web', 1], ['Bay News', 1]]) + `<div class="scroll">${NEWS.join('')}</div>` + mini();
+const tabs = (on) => `<div class="tabs">${[['News', 'clay', 3], ['Keep', 'plum'], ['Study', 'moss', 3], ['More']].map(([t, hue, n], k) =>
+  `<div class="${k === on ? 'on' : ''}" ${hue ? `data-hue="${hue}"` : ''}>${i(t === 'More' ? 'more' : 'book')}${t}${n && k !== on ? `<em>${n}</em>` : ''}</div>`).join('')}</div>`;
+const shelfB = head('News', '', rb('search') + rb('plus', 'fill')) + feedChips(0, [['All', 3], ['Long Field', 1], ['Small Web', 1], ['Bay News', 1]]) + `<div class="scroll">${NEWS.slice(0, 5).join('')}</div>` + mini() + tabs(0);
+const studyB = head('Study', '', rb('sliders') + rb('plus', 'fill')) + `<div class="scroll">${STUDY.join('')}</div>` + mini() + tabs(2);
+const moreB = head('More', '', '', false) + `<div class="scroll">${plain('list', 'Lists', '2')}${plain('clip', 'Scrapbook', '17 clips')}${plain('book', 'Shelves', 'add, order')}${plain('devices', 'Devices', '2')}${plain('down', 'Fetching and downloads')}${plain('out', 'Bring in or take out a list of feeds')}</div>` + mini() + tabs(3);
+const shelvesTop = (on) => `<div class="chips" style="padding-top:2px">${[['News', 'clay', 3], ['Keep', 'plum'], ['Study', 'moss', 3], ['Lists'], ['Scrapbook']].map(([t, hue, n], k) =>
+  `<span class="chip ${k === on ? 'on' : ''}" ${hue ? `data-hue="${hue}"` : ''}>${t}${n ? ` <i>${n}</i>` : ''}</span>`).join('')}</div>`;
+const shelfC = head('Foolscap', rb('menu'), rb('search') + rb('plus', 'fill'), false) + shelvesTop(0) + `<div class="scroll">${NEWS.join('')}</div>` + mini();
+const drawerC = shelfC + `<div class="drawer"><div class="label">News</div>${[['lf', 'The Long Field', 1], ['sw', 'Small Web', 1], ['bn', 'Bay News', 1], ['xk', 'xk', '']].map(([f, t, n]) => `<div class="plain sub">${a(f, 's')}${t}<span>${n}</span></div>`).join('')}
+  <div class="label" data-hue="plum">Keep</div><div class="plain sub">${a('lv', 's')}The Long View<span></span></div>
+  <div class="label">Study</div><div class="plain sub">${a('ar', 's')}Arabic on the Bus<span>3</span></div>
+  <div class="label">And</div>${plain('devices', 'Devices and fetching')}</div>`;
+
+// ---- 2. The player ----------------------------------------------------
+const controls = (b, f) => `<div class="ctl"><span class="rb">${i('back')}<small>${b}</small></span><span class="rb play">${i('pause')}</span><span class="rb">${i('forward')}<small>${f}</small></span></div>`;
+const line = (from, to, mark = false) => `<div class="line"><div class="track">${mark ? '<u></u>' : ''}<i></i></div><div class="t"><span>${from}</span><span>${to}</span></div></div>`;
+const fullHead = (shelf) => `<div class="top">${rb('chevdown')}<span>Playing from ${shelf}</span>${rb('more')}</div>`;
+const playerKeep = `<div class="full" data-hue="plum">${fullHead('Keep')}${a('lv', 'xl')}<h5>The Antikythera Mechanism</h5><p class="by">The Long View</p>
+  ${line('17:40', '−28:12')}${controls(15, 30)}
+  <div class="pills"><span class="pill">${i('speed')}1×</span><span class="pill">${i('moon')}Sleep</span><span class="pill">${i('clip')}Clip</span><span class="pill">${i('list')}Notes</span></div></div>`;
+const playerStudyA = `<div class="full" data-hue="moss">${fullHead('Study')}${a('ar', 'xl')}<h5>Lesson 14: At the market</h5><p class="by">Arabic on the Bus</p>
+  ${line('4:31', '−7:31')}${controls(5, 5)}
+  <div class="pills"><span class="pill on">${i('speed')}0.8×</span><span class="pill on">${i('loop')}Repeat one</span><span class="pill">${i('clip')}Clip</span><span class="pill">${i('list')}Notes</span></div></div>`;
+const playerStudyB = `<div class="full" data-hue="moss">${fullHead('Study')}
+  <div style="display:flex;gap:.8rem;align-items:center;width:100%;margin-top:6px">${a('ar')}<div><b style="font-size:1.05rem">Lesson 14: At the market</b><div style="color:var(--soft)">Arabic on the Bus · 3rd listen</div></div></div>
+  <div class="notes"><b>Notes for this lesson</b><div class="ar">بِكَم هذا؟ — هذا بِخَمسة دَراهِم</div>How much is this? This is five dirhams.<br><br><div class="ar">غالٍ جِدًّا!</div>Too expensive.</div>
+  ${line('4:31', '−7:31', true)}
+  <div class="pills" style="margin-top:8px"><span class="pill on">${i('loop')}Repeating 2:52 to 4:55</span><span class="pill">Clear</span></div>
+  ${controls(5, 5)}
+  <div class="pills"><span class="pill on">${i('speed')}0.8×</span><span class="pill">Slower</span><span class="pill">Faster</span><span class="pill clip">${i('clip')}Keep this bit</span></div></div>`;
+
+// ---- 3. The entry page ------------------------------------------------
+const words = `<div class="pic"></div><p>The winter the canal froze, the boats stayed where they were for eleven weeks, and the people who lived on them learned what their neighbours were made of.</p><p>It began on a Tuesday. By Thursday the ice would bear a dog; by the weekend, a child. The lock-keeper wrote the thickness in his book each morning.</p><p>Coal came by sledge. Bread came by whoever was walking that way.</p>`;
+const feedline = `<div class="feedline">${a('lf', 's')}The Long Field · today · 6 min read</div>`;
+const entryNow = `<div class="entry">${feedline}<h5>The canal that froze</h5>
+  <div class="acts"><span class="btn">${i('page')}Get the whole article</span><span class="btn">${i('down')}Download</span><span class="btn">${i('pin')}Pin</span><span class="btn">${i('check')}Mark as not finished</span><span class="btn">Keep on a shelf ▾</span><span class="btn">${i('out')}Open on its site</span><span class="btn">${i('list')}Add to a list</span><span class="btn">${i('clip')}Clip</span></div>`;
+const menuE = (extra = '') => `<div class="menu" style="top:${extra || '136px'}"><div>${i('down')}Remove download</div><div>${i('page')}Show what the feed gave</div><div>${i('check')}Mark as not finished</div><hr><div>${i('book')}Keep on a shelf…</div><div>${i('out')}Open on its site</div></div>`;
+const e1 = (m) => `<div class="entry">${feedline}<h5>The canal that froze</h5><div class="acts"><span class="btn on">${i('pin')}Pinned</span><span class="btn">${i('list')}List</span><span class="btn">${i('clip')}Clip</span><span class="btn icon">${i('more')}</span></div>${words}</div>${m ? menuE() : ''}`;
+const e2 = `<div class="scroll"><div class="entry">${feedline}<h5>The canal that froze</h5>${words}</div></div><div class="toolbar"><div class="on">${i('pin')}Pinned</div><div>${i('list')}List</div><div>${i('clip')}Clip</div><div>${i('held')}Here</div><div>${i('more')}More</div></div>`;
+const state = `<div class="state">${i('held')}On this device, whole article · finished today</div>`;
+const e3 = (m) => `<div class="entry">${feedline}<h5>The canal that froze</h5>${state}<div class="acts"><span class="btn on">${i('pin')}Pinned</span><span class="btn">${i('list')}List</span><span class="btn">${i('clip')}Clip</span><span class="btn icon">${i('more')}</span></div>${words}</div>${m ? menuE('160px') : ''}`;
+const e3ep = `<div class="entry" data-hue="moss"><div class="feedline">${a('ar', 's')}Arabic on the Bus · 12 min</div><h5>Lesson 14: At the market</h5><div class="state">${i('held')}On this device · 3rd listen, 4:31 in</div><div class="acts"><span class="btn fill">${i('play')}Carry on</span><span class="btn on">${i('pin')}Pinned</span><span class="btn">${i('list')}List</span><span class="btn icon">${i('more')}</span></div><p>Buying fruit, asking prices and saying something is too dear. New words: بِكَم، غالٍ، رَخيص.</p></div>`;
+const win = (inner, caption) => `<figure><div class="win ui" data-hue="clay">${inner}</div><figcaption style="max-width:620px">${caption}</figcaption></figure>`;
+
+// ---- 4. Clips and the scrapbook ---------------------------------------
+const bars = (n, from = -1, to = -1) => Array.from({ length: n }, (_, k) => `<i class="${k >= from && k <= to ? 'in' : ''}" style="height:${22 + Math.round(60 * Math.abs(Math.sin(k * 1.7) * Math.cos(k * .6)))}%"></i>`).join('');
+const sheetAudio = playerStudyB + `<div class="sheet" data-hue="moss"><h6>Keep this bit</h6>
+  <div class="wave dim">${bars(44, 14, 27)}</div>
+  <div class="trim"><span><span class="nudge">−</span>2:52<span class="nudge">+</span></span><span>${i('play')} 2:03 long</span><span><span class="nudge">−</span>4:55<span class="nudge">+</span></span></div>
+  <div class="field"><b>Prices, and saying it is too dear</b></div>
+  <div class="rowb"><span class="chip on">Market</span><span class="chip">Greetings</span><span class="chip">+ heading</span><span class="sp"></span><span class="btn fill">${i('check')}Keep</span></div></div>`;
+const quick = `<div class="full" data-hue="plum">${fullHead('Keep')}${a('lv', 'xl')}<h5>The Antikythera Mechanism</h5><p class="by">The Long View</p>
+  ${line('17:40', '−28:12', true)}${controls(15, 30)}
+  <div class="pills"><span class="pill">${i('speed')}1×</span><span class="pill">${i('moon')}Sleep</span><span class="pill clip">${i('clip')}Keep the last 30 s</span></div></div>
+  <div class="toast">${i('check')}<div>Kept: 17:10 to 17:40<small>In the scrapbook. Trim it or add a note any time.</small></div><span class="btn">Note</span></div>`;
+const articleSel = `<div class="scroll" style="padding-top:14px"><div class="entry">${feedline}<h5>The canal that froze</h5>
+  <p>The winter the canal froze, the boats stayed where they were for eleven weeks, and the people who lived on them learned what their neighbours were made of.</p>
+  <p>It began on a Tuesday. By Thursday the ice would bear a dog; by the weekend, a child.</p>
+  <p><mark>A woman who had not spoken to the family on the next mooring for six years carried their water for them when the pump froze, and said nothing about it then or afterwards.</mark></p>
+  <p>When the thaw came it came in a night, with a noise like furniture being moved in a house next door.</p></div></div>
+  <div class="bubble" style="top:262px;left:70px"><span>Copy</span><span class="go">${i('clip')}Keep</span></div>`;
+const sheetText = articleSel.replace(/<div class="bubble".*<\/div>$/s, '') + `<div class="sheet"><h6>Keep this passage</h6>
+  <div class="quote">A woman who had not spoken to the family on the next mooring for six years carried their water for them when the pump froze…</div>
+  <div class="field">Add a note</div>
+  <div class="rowb"><span class="chip">Writing</span><span class="chip">Neighbours</span><span class="chip">+ heading</span><span class="sp"></span><span class="btn fill">${i('check')}Keep</span></div></div>`;
+const clipAudio = (f, feed, note, len, tag) => `<div class="cliprow"><div class="au"><span class="rb fill">${i('play')}</span><div class="wave">${bars(26)}</div><small>${len}</small></div>${note ? `<p class="note">${note}</p>` : ''}<div class="src">${a(f)}${feed}${tag ? `<span class="tag">${tag}</span>` : ''}</div></div>`;
+const clipText = (f, feed, q, note, tag) => `<div class="cliprow"><div class="quote">${q}</div>${note ? `<p class="note">${note}</p>` : ''}<div class="src">${a(f)}${feed}${tag ? `<span class="tag">${tag}</span>` : ''}</div></div>`;
+const CLIPS = [
+  clipAudio('ar', 'Lesson 14 · today', 'Prices, and saying it is too dear', '2:03', 'Market'),
+  clipText('lf', 'The canal that froze · today', 'A woman who had not spoken to the family on the next mooring for six years carried their water…', '', 'Neighbours'),
+  clipAudio('lv', 'The Antikythera Mechanism · yesterday', '', '0:30', ''),
+  clipAudio('ar', 'Lesson 12 · last week', 'بِكَم هذا؟ said three ways', '0:41', 'Market'),
+];
+const scrapStream = head('Scrapbook', rb('chevron'), rb('search'), false) + feedChips(0, [['All', 17], ['Market', 6], ['Neighbours', 2], ['No heading', 5]]) + `<div class="scroll">${CLIPS.join('')}</div>`;
+const scrapMarket = `<div data-hue="moss" style="display:contents">` + head('Scrapbook', rb('chevron'), rb('search'), false) + feedChips(1, [['All', 17], ['Market', 6], ['Neighbours', 2], ['No heading', 5]]) + `<div class="scroll">
+  <div class="row" style="background:var(--acc);color:var(--on-acc)"><span class="rb" style="background:#fff3;color:inherit">${i('play')}</span><div class="what"><b>Play these six</b><span class="m" style="color:inherit;opacity:.9">7 min · one after another, then again</span></div></div>
+  ${CLIPS[0]}${CLIPS[3]}${clipAudio('ar', 'Lesson 9 · 2 weeks ago', 'Numbers to twenty', '1:12', 'Market')}</div></div>`;
+const scrapHeads = head('Scrapbook', rb('chevron'), rb('search') + rb('plus', 'fill'), false) + `<div class="scroll">
+  ${[['moss', 'Market', '6 clips · 7 min', 'Prices, and saying it is too dear'], ['clay', 'Neighbours', '2 passages', 'A woman who had not spoken to the family…'], ['plum', 'Things to look up', '4 clips', 'The gearing for the moon']].map(([hue, n, c, last]) => `<div class="cardshelf" data-hue="${hue}"><div class="h"><b>${n}</b><span>${c}</span></div><div class="next">${last}</div></div>`).join('')}
+  ${plain('clip', 'No heading yet', '5')}${plain('list', 'Everything, newest first', '17')}</div>`;
+const clipOpen = `<div data-hue="moss" style="display:contents">` + head('', rb('chevron'), rb('more')) + `<div class="scroll">
+  <div class="cliprow" style="padding:14px"><div class="wave" style="height:54px">${bars(40)}</div>
+    <div class="trim" style="margin-top:8px"><span>0:48</span><span>2:03</span></div>
+    <div class="ctl" style="margin:0"><span class="rb">${i('back')}</span><span class="rb fill" style="width:56px;height:56px">${i('pause')}</span><span class="rb">${i('loop')}</span></div>
+    <div class="rowb" style="justify-content:center;margin-top:8px"><span class="chip on">${i('loop')}Again and again</span><span class="chip">0.8×</span></div></div>
+  <div class="label">Your note</div><div class="cliprow">Prices, and saying it is too dear. Listen for the stress in غالٍ.</div>
+  <div class="label">Under</div><div class="rowb" style="margin:0 2px 8px"><span class="chip on">Market</span><span class="chip">+ heading</span></div>
+  <div class="label">Cut from</div>${row('ar', 'Lesson 14: At the market', '2:52 to 4:55 · Arabic on the Bus', '', `<span class="btn">Go there</span>`)}</div></div>`;
+const entryClips = `<div class="scroll" style="padding-top:14px"><div class="entry" data-hue="moss"><div class="feedline">${a('ar', 's')}Arabic on the Bus · 12 min</div><h5>Lesson 14: At the market</h5><div class="state">${i('held')}On this device · 3rd listen, 4:31 in</div>
+  <div class="acts"><span class="btn fill">${i('play')}Carry on</span><span class="btn on">${i('pin')}Pinned</span><span class="btn icon">${i('more')}</span></div>
+  <div class="label">Kept from this · 2</div>
+  ${clipAudio('ar', '2:52 to 4:55', 'Prices, and saying it is too dear', '2:03', 'Market')}${clipAudio('ar', '7:10 to 7:38', '', '0:28', '')}
+  <p>Buying fruit, asking prices and saying something is too dear.</p></div></div>`;
+
+// ---- 5 to 9. Round three ----------------------------------------------
+const grip = '<span class="grip">⋮⋮</span>';
+const qrow = (f, title, meta) => `<div class="row">${grip}${a(f)}<div class="what"><b>${title}</b><span class="m">${meta}</span></div></div>`;
+const playerNext = `<div class="full" data-hue="plum">${fullHead('Keep')}${a('lv', 'xl')}<h5>The Antikythera Mechanism</h5><p class="by">The Long View</p>
+  ${line('17:40', '−28:12')}${controls(15, 30)}
+  <div class="pills"><span class="pill">${i('speed')}1×</span><span class="pill">${i('moon')}Sleep</span><span class="pill">${i('clip')}Keep 30 s</span></div>
+  <div class="notes" style="flex:none;margin-top:auto"><b>Up next · 3 · 1 h 12 min</b>${a('ar', 's')} <span style="vertical-align:8px">Lesson 15: Asking the way</span></div></div>`;
+const nextSheet = playerNext + `<div class="sheet"><h6>Up next</h6>
+  ${qrow('ar', 'Lesson 15: Asking the way', 'Arabic on the Bus · 14 min')}${qrow('lv', 'Lichen', 'The Long View · 44 min')}${qrow('jz', 'Blue notes', 'Jazz Notes · 14 min')}
+  <div class="rowb"><span style="color:var(--soft)">After these, Keep carries on as it would.</span><span class="sp"></span><span class="btn">Clear</span></div></div>`;
+const nextMenu = `<div data-hue="plum" style="display:contents">` + head('The Long View', rb('chevron'), rb('more')) + `<div class="scroll">
+  ${[['The Antikythera Mechanism', '17:40 in · 45 min ' + held, 'fill'], ['The Hanseatic League', 'Last week · 46 min', 'wash'], ['Lichen', '2 weeks ago · 44 min · up next', 'wash'], ['The Year Without a Summer', '3 weeks ago · 47 min', 'wash']]
+    .map(([t, m, c]) => row('lv', t, m, '', `<span class="rb ${c}">${i('play')}</span>`)).join('')}</div>
+  <div class="menu" style="top:170px"><div>${i('play')}Play now</div><div>${i('list')}Play next</div><div>${i('list')}Play last</div><hr><div>${i('pin')}Pin</div><div>${i('down')}Download</div></div></div>` + mini('plum');
+const followHome = head('Follow', rb('chevron'), '', false) + `<div class="scroll"><div class="find big">${i('search')}A name, or the address of a site</div>
+  <div class="label">Recommended by what you follow</div>
+  ${row('gr', 'Grammar Minutes', '<span>from Arabic on the Bus</span>', '', '<span class="btn fill">Follow</span>')}
+  ${row('hp', 'Half Past', '<span>from 2 you follow</span>', '', '<span class="btn fill">Follow</span>')}
+  <div class="label">Lists you follow</div>
+  ${plain('list', 'Slow news, kept by Ada', '2 added')}${plain('list', 'Arabic for learners', '31 feeds')}${plain('plus', 'Follow a list by its address')}
+  <div class="label">Or</div>${plain('out', 'Bring in feeds from another app')}</div>`;
+const followSearch = head('Follow', rb('chevron'), '', false) + `<div class="scroll"><div class="find big" style="color:var(--ink)">${i('search')}long view</div>
+  <div class="center" style="text-align:left;margin:0 4px 8px">Looked up in Podcast Index. The search goes to them; nothing else does.</div>
+  ${row('lv', 'The Long View', '<span>you follow it</span>', '', '<span class="btn on">' + i('check') + 'On Keep</span>')}
+  ${row('hp', 'A Longer View', '<span>212 episodes</span>', '', '<span class="btn fill">Follow</span>')}
+  ${row('jz', 'The View From Here', '<span>40 episodes</span>', '', '<span class="btn fill">Follow</span>')}</div>`;
+const listOpen = head('Slow news', rb('chevron'), rb('more'), false) + `<div class="scroll"><div class="center" style="text-align:left;margin:0 4px 10px">A list kept by Ada at ada.example.net. Looked at today. Nothing is followed from it unless you say so.</div>
+  <div class="label">Added since you last looked · 2</div>
+  ${row('bn', 'Bay News', '<span>Daily</span>', '', '<span class="btn fill">Follow</span>')}${row('xk', 'The Weekly Tide', '<span>Weekly</span>', '', '<span class="btn fill">Follow</span>')}
+  <div class="label">The rest · 9</div>
+  ${row('lf', 'The Long Field', '<span>you follow it</span>', '', '<span class="btn on">' + i('check') + 'On News</span>')}${row('sw', 'Small Web', '<span>you follow it</span>', '', '<span class="btn on">' + i('check') + 'On News</span>')}
+  ${row('gr', 'Quiet Economics', '<span>Dropped from the list</span>', 'done', '<span class="btn">Follow</span>')}</div>`;
+const pairShow = `<div class="win ui" data-hue="clay" style="width:420px;height:auto;padding:22px 26px 18px"><h5 style="margin:0 0 4px;font-size:1.25rem">Add a device</h5><p style="margin:0 0 6px;color:var(--soft)">On the other device, open Foolscap, choose Devices, then Add, and point its camera here.</p>
+  <div class="qr"></div><div class="center">No camera? Type this there instead</div><div class="code">4827 1905</div>
+  <div class="center" style="margin-top:10px">Both must be on the same network. This code works once, for ten minutes.</div></div>`;
+const pairDone = head('Devices', rb('chevron'), rb('plus', 'fill'), false) + `<div class="scroll"><div class="ok">${i('check')}Paired with Study computer</div>
+  <div class="center">Bringing over what it has: 3 shelves, 9 feeds, 17 clips…</div>
+  <div class="label">Your devices</div>
+  ${row('lv', 'Study computer', '<span>Met just now</span>', '', '<span class="btn">Meet now</span>').replace(/<span class="art[^>]*>LV<\/span>/, '<span class="rb wash">' + i('devices') + '</span>')}
+  ${plain('devices', 'This phone', 'this one')}
+  <div class="center" style="text-align:left;margin-top:14px">They catch up whenever this app is open and the computer is on. Nothing goes through anyone else.</div></div>`;
+const pairFail = head('Devices', rb('chevron'), rb('plus', 'fill'), false) + `<div class="scroll">
+  <div class="label">Your devices</div>
+  ${row('lv', 'Study computer', '<span>Last met 3 days ago</span>', '', '<span class="btn">Try now</span>').replace(/<span class="art[^>]*>LV<\/span>/, '<span class="rb wash">' + i('devices') + '</span>')}
+  <div class="warn"><b>It could not be reached.</b> Is it switched on, with Foolscap running, on this same network? If it is, its firewall may be turning this phone away. On that computer, run:<code>sudo firewall-cmd --add-port=47800/tcp --permanent</code></div>
+  ${plain('out', 'Or pass the changes over as a file')}</div>`;
+const firstA = head('Foolscap', `<span class="mark">${i('book')}</span>`, '', false) + `<div class="scroll">
+  <div class="bar" data-hue="clay"><div><b>News</b><span>Read or hear it once, then it goes</span></div><span class="rb">${i('chevright')}</span></div>
+  <div class="bar" data-hue="plum"><div><b>Keep</b><span>To come back to. Nothing goes</span></div><span class="rb">${i('chevright')}</span></div>
+  <div class="bar" data-hue="moss"><div><b>Study</b><span>Slower, again and again, in order</span></div><span class="rb">${i('chevright')}</span></div>
+  <div class="center" style="margin:16px 6px 10px">Three shelves to start with. Nothing is on them yet.</div>
+  <div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">${i('plus')}Follow something</div>
+  ${plain('list', 'Start from a list someone keeps', '4 lists')}${plain('out', 'Bring in feeds from another app')}${plain('devices', 'I use Foolscap on another device')}</div>`;
+const firstB1 = `<div class="scroll"><div class="hello">${a('ar', 'xl').replace('ع', i('book')).replace('210px', '110px')}<h5>Shelves, not one long list</h5><p>A shelf says how its things are treated. News goes when you have read it. Keep stays. Study plays slower, again and again.</p></div>
+  <div class="dots"><i class="on"></i><i></i><i></i></div><div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">Next</div><div class="center">Skip</div></div>`;
+const firstB2 = `<div class="scroll"><div class="hello" style="padding-top:14px"><h5>Pick a few to begin</h5><p>From lists people keep. You can change your mind at any time.</p></div>
+  ${row('lf', 'The Long Field', '<span>Slow news</span>', '', '<span class="btn on">' + i('check') + 'News</span>')}${row('lv', 'The Long View', '<span>History, weekly</span>', '', '<span class="btn fill">Follow</span>')}${row('ar', 'Arabic on the Bus', '<span>Lessons</span>', '', '<span class="btn on">' + i('check') + 'Study</span>')}${row('sw', 'Small Web', '<span>A blog</span>', '', '<span class="btn fill">Follow</span>')}
+  <div class="dots"><i></i><i class="on"></i><i></i></div><div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">Next</div></div>`;
+const setGroup = (title, rows) => `<div class="label">${title}</div><div class="set">${rows.map(([k, v]) => `<div>${k}<span>${v}</span></div>`).join('')}</div>`;
+const settingsA = `<div data-hue="moss" style="display:contents">` + head('Study', rb('chevron'), '', true) + `<div class="scroll" style="overflow:hidden">
+  ${setGroup('When something is finished', [['It', 'stays'], ['Order', 'oldest first']])}
+  ${setGroup('Playing', [['Speed', '0.8×'], ['Skip back and forward', '5 s · 10 s'], ['When one ends', 'play it again'], ['A finished one', 'from the beginning']])}
+  ${setGroup('On this device', [['Download', 'the next 3 of each'], ['Remove downloads', 'never']])}
+  ${setGroup('Articles', [['Pictures', 'ask each time']])}</div></div>`;
+const settingsB = `<div data-hue="moss" style="display:contents">` + head('Study', rb('chevron'), '', true) + `<div class="scroll">
+  <div class="label">This shelf is for</div>
+  <div class="rowb" style="margin:0 2px 6px"><span class="chip">Catching up</span><span class="chip">Keeping</span><span class="chip on">Studying</span></div>
+  <div class="center" style="text-align:left;margin:4px 4px 12px">Things stay when finished, oldest first. They play at 0.8×, again when they end, and skip 5 seconds back. The next 3 of each feed are kept on this device.</div>
+  ${plain('sliders', 'Change the details', '11')}${plain('book', 'Name and colour', 'Study · green')}${plain('out', 'Save this shelf as a list')}${plain('more', 'Remove this shelf')}</div></div>`;
+
+// ---- 10. Round four: finding things, in detail --------------------------
+const fbtn = '<span class="btn fill">Follow</span>';
+const box = (text, typed) => `<div class="find big"${typed ? ' style="color:var(--ink)"' : ''}>${i('search')}${text}</div>`;
+const small = (text) => `<div class="center" style="text-align:left;margin:0 4px 10px">${text}</div>`;
+const f10 = (inner) => head('Follow', rb('chevron'), '', false) + `<div class="scroll">${inner}</div>`;
+const askWhere = f10(box('long view', true) + `<div class="set" style="padding:14px 14px 8px"><b style="font-size:1.05em">Search by name?</b>
+  <p style="margin:6px 0 10px;color:var(--soft)">Foolscap has no catalogue of its own. To find something by name it has to ask someone who keeps one. They are sent the words you type and nothing else. Choose who:</p>
+  <div><b>fyyd</b><span>independent, Germany</span></div><div><b>Apple Podcasts</b><span>the largest</span></div><div>Not now<span>use an address</span></div></div>
+  ${small('You can change this, or turn searching off, under More.')}`);
+const results = f10(box('long view', true) + small('Asked of fyyd, just now. ' + '<b style="color:var(--acc)">Change</b>') +
+  row('lv', 'The Long View', '<span>you follow it</span>', '', '<span class="btn on">' + i('check') + 'On Keep</span>') +
+  row('hp', 'A Longer View', '<span>Sam Okoro · weekly</span>', '', fbtn) + row('jz', 'The View From Here', '<span>Hill Radio</span>', '', fbtn) +
+  `<div class="label">Not what you wanted?</div>` + plain('search', 'Ask Apple Podcasts instead') + plain('out', 'Paste the address of its site'));
+const noSearch = f10(box('long view', true) + `<div class="warn"><b>Searching by name is off.</b> Type the address of a site or a feed instead, such as longview.example.org.</div>` + plain('search', 'Turn searching on') +
+  `<div class="label">From your own</div>` + row('lv', 'The Long View', '<span>you follow it · on Keep</span>', '', ''));
+const preview = `<div data-hue="plum" style="display:contents">` + head('', rb('chevron'), '', false) + `<div class="scroll"><div style="display:flex;align-items:center;gap:12px;margin:0 2px 10px">${a('hp', 'l').replace('class="art', 'style="width:72px;height:72px;font-size:26px;border-radius:16px;flex:none" class="art')}<div style="min-width:0"><b style="font-size:1.2em;display:block">A Longer View</b><span class="who">Sam Okoro · longerview.example.org</span><span class="who">212 episodes · about one a week · last on Tuesday</span></div></div>
+  ${small('Conversations about how things came to be the way they are, an hour at a time.')}
+  <div class="set"><div>Put it on<span>Keep ▾</span></div></div>
+  <div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">${i('plus')}Follow</div>
+  <div class="label">Try one first</div>
+  ${[['Why clocks run clockwise', 'Tuesday · 58 min'], ['The shipping container', 'Last week · 61 min'], ['Who decided on Monday?', '2 weeks ago · 55 min']].map(([t, m]) => row('hp', t, m, '', `<span class="rb wash">${i('play')}</span>`)).join('')}
+  ${small('Nothing is kept from a feed you only try.')}</div></div>`;
+const several = f10(box('smallweb.example.net', true) + small('That site offers more than one feed.') +
+  row('sw', 'Small Web', '<span>Every post · about 3 a week</span>', '', fbtn) + row('sw', 'Small Web: Links', '<span>Short links · daily</span>', '', fbtn) + row('sw', 'Small Web Radio', '<span>A podcast · monthly</span>', '', fbtn));
+const notFound = f10(box('townpaper.example.com', true) + `<div class="warn"><b>That site does not offer a feed,</b> or keeps it somewhere unusual. Foolscap looked on its front page and in the usual places.</div>` +
+  plain('out', 'Open the site, to look for "RSS" or "Feed"') + plain('search', 'Search for it by name instead') + small('Some sites have stopped offering feeds. There is nothing to follow there without one.'));
+const recs = f10(box('A name, or the address of a site') + `<div class="label">Recommended by what you follow</div>` +
+  row('gr', 'Grammar Minutes', '<span>Arabic on the Bus</span>', '', fbtn) + row('hp', 'Half Past', '<span>2 of yours recommend it</span>', '', fbtn) + plain('chevright', 'All 9 recommendations') +
+  `<div class="label">Lists you follow</div>` + plain('list', 'Slow news, kept by Ada', '2 added') + plain('plus', 'Follow a list by its address') +
+  `<div class="label">Or</div>` + plain('out', 'Bring in feeds from another app'));
+const recsEmpty = f10(box('A name, or the address of a site') + `<div class="label">Recommended by what you follow</div>` + small('Nothing yet. Feeds can name others they recommend; few do so far. When any of yours does, it shows here.') +
+  `<div class="label">Lists</div>` + small('A list is someone\u2019s own choice of feeds, kept at an address. Follow one and you are told when they add to it.') + plain('list', 'Lists to start from', '4') + plain('plus', 'Follow a list by its address') +
+  `<div class="label">Or</div>` + plain('out', 'Bring in feeds from another app'));
+const sortChip = (name, hue, on) => `<span class="chip${on ? ' on' : ''}" ${on ? `data-hue="${hue}" style="background:hsl(var(--h) var(--s) var(--l));color:#fff"` : ''}>${name}</span>`;
+const sortRow = (f, title, shelf) => `<div class="row">${a(f)}<div class="what"><b>${title}</b><span class="m" style="display:flex;gap:4px;margin-top:4px">${sortChip('News', 'clay', shelf === 'n')}${sortChip('Keep', 'plum', shelf === 'k')}${sortChip('Study', 'moss', shelf === 's')}</span></div></div>`;
+const importSort = head('Bring in', rb('chevron'), '', false) + `<div class="scroll">${small('<b>47 feeds</b> in pocketcasts.opml. 3 you already follow. Say which shelf each goes on; you can move them later.')}
+  <div class="rowb" style="margin:0 2px 10px"><span class="btn">All to News</span><span class="btn">All to Keep</span></div>
+  <div class="label">Our guess · change any</div>
+  ${sortRow('bn', 'Bay News', 'n')}${sortRow('lv', 'The Long View', 'k')}${sortRow('ar', 'Arabic on the Bus', 's')}${sortRow('jz', 'Jazz Notes', 'k')}${sortRow('lf', 'The Long Field', 'n')}</div>
+  <div style="padding:8px 14px 12px"><div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700;margin:0">Bring in 44</div></div>`;
+const importDone = head('Bring in', rb('chevron'), '', false) + `<div class="scroll"><div class="ok">${i('check')}44 feeds brought in</div>
+  <div class="set"><div>News<span>19</span></div><div>Keep<span>22</span></div><div>Study<span>3</span></div></div>
+  <div class="warn"><b>2 could not be fetched.</b> Their addresses may have moved. They are kept, marked, and tried again.</div>
+  ${small('What you had heard in the other app does not come with the file; only what you follow does. Everything already published is shown as before your time, so the shelves do not start with thousands waiting.')}</div>`;
+const whereSet = head('Searching', rb('chevron'), '', false) + `<div class="scroll">${small('Finding something by name means asking someone who keeps a catalogue. They are sent the words you type.')}
+  <div class="set"><div>fyyd<span>${i('check')}</span></div><div>Apple Podcasts<span></span></div><div>Podcast Index<span>needs a key of your own</span></div><div>Do not search by name<span></span></div></div>
+  ${small('Following, fetching and playing never go through any of them: those go straight to each feed\u2019s own address.')}</div>`;
+
+const choice = (title, pick, text, pros, cons, bench) => `<div class="choice"><h3>${title}${pick ? '<small>my pick</small>' : ''}</h3><p>${text}</p>
+  <ul class="pros">${pros.map((p) => `<li>${p}</li>`).join('')}${cons.map((p) => `<li class="con">${p}</li>`).join('')}</ul><div class="bench">${bench}</div></div>`;
+
+document.getElementById('main').innerHTML = `
+<section class="part"><h2>1. Getting around on a phone</h2>
+<p>On the computer the shelves, the list and the entry sit side by side. A phone shows one at a time, so the question is what you see first and how you move between shelves. The small player floats above whatever you are looking at, as now.</p>
+${choice('1A. Shelves first', false, 'The first screen is your shelves, each a card in its own colour saying what is waiting. Tap one to go in; feeds are a row of chips across the top of the shelf. To reach one podcast: tap its cover on the card of its shelf, or open Everything you follow, which is every feed by name with a search box. Lists and the scrapbook sit below the shelves; devices move under the three dots.',
+  ['Says what the app is at a glance: your shelves', 'Any number of shelves', 'Room for what is still to come (lists, scrapbook) without a menu', 'One thumb: tap in, back out'],
+  ['Home is a stopping place, not reading matter', 'A shelf with many feeds shows only its first few covers; the rest are reached by Everything you follow or the search'],
+  phone('clay', homeA, 'Home. The covers on a card are buttons: tap one to go straight to that feed') + phone('clay', shelfA, 'Inside News') + phone('clay', followA, 'Everything you follow, by name, whatever shelf it is on'))}
+${choice('1D. Covers first, in shelves', true, 'Like the grid of tiles you know from Pocket Casts, with one difference: the tiles are grouped under their shelves. The whole first screen is covers. Each shelf is a wide bar in its own colour that says what is waiting: tap it to read or hear everything on the shelf mixed together, newest or next first. Under it are that shelf\u2019s covers: tap one for that feed alone. A number on a tile is what is new; a pinned lesson shows on its cover.',
+  ['One tap to any podcast, by its cover', 'The covers are the look of the app', 'Still shows the shelves, which are the point of it', 'A second way for those who think in names: the list of shelves and feeds from the computer, behind the button at the top left'],
+  ['With many feeds the first screen scrolls a long way; a shelf could fold to two rows with a "show all"', 'Feeds of articles often have dull icons, so News is the plainest part of the screen'],
+  phone('clay', homeD, 'Home: every feed, under its shelf') + phone('clay', menuD, 'The same by name: the button at the top left') + phone('plum', feedD, 'Tap a cover: that feed') + phone('clay', shelfA, 'Tap the News bar: the whole shelf'))}
+${choice('1B. Shelves along the bottom', false, 'The usual phone pattern: a bar along the bottom with a tab for each shelf, and More for the rest. You open straight into a shelf.',
+  ['Fewest taps between shelves', 'Familiar from other apps'],
+  ['Only room for three or four shelves; a fifth has nowhere to go', 'Two bars at the bottom once something is playing', 'Lists and the scrapbook are hidden behind More'],
+  phone('clay', shelfB, 'Opens on News') + phone('moss', studyB, 'Study') + phone('clay', moreB, 'More'))}
+${choice('1C. Shelves across the top', false, 'Shelves are chips across the top and you swipe sideways between them. A menu slides in from the side with every feed.',
+  ['Quick between shelves, any number of them', 'The side menu matches the computer layout'],
+  ['Sideways swipes fight with swiping a row or going back', 'A hidden side menu is where things go to be forgotten', 'No place to see all shelves at once'],
+  phone('clay', shelfC, 'News') + phone('clay', drawerC, 'The side menu'))}
+</section>
+
+<section class="part"><h2>2. The player, filling the screen</h2>
+<p>Tapping the small player opens it full. Listening to a programme and working through a lesson want different things, so the question is whether there is one player or whether it changes on a Study shelf. Clip is shown where it would go; how clips work is the next round.</p>
+${choice('2A. One player everywhere', false, 'The cover leads. Under the controls, the same four things on every shelf: speed, sleep or repeat, clip, notes. The shelf sets how far the skip buttons go.',
+  ['One thing to learn', 'Calm, and looks like a player'],
+  ['Repeating a passage, the heart of studying, is two taps deep', 'The notes with the words in them are hidden while you listen'],
+  phone('plum', playerKeep, 'From Keep') + phone('moss', playerStudyA, 'From Study: same, different settings'))}
+${choice('2B. A working player for study', true, 'Everywhere else the player is as in 2A. On a shelf set to repeat, or for anything pinned, it opens in a working layout: the notes on screen, the passage being repeated marked on the line, slower and faster one tap away. A button in the corner swaps between the two.',
+  ['Built for going over the same minute ten times', 'The words are in front of you as you hear them', 'Still the plain player for everything else'],
+  ['Two layouts to build and keep right', 'Only as good as the notes a feed gives; many give none'],
+  phone('plum', playerKeep, 'From Keep: the plain player') + phone('moss', playerStudyB, 'From Study: the working player'))}
+</section>
+
+<section class="part"><h2>3. The entry page: what is a button</h2>
+<p>This is where the entry page is heading if every new thing becomes a button. Lists and clips are not built yet and it is already crowded.</p>
+<div class="choice"><div class="bench">${phone('clay', `<div class="scroll" style="padding-top:14px">${entryNow}</div></div>`, 'Now, with lists and clips added: eight buttons before the first word')}</div></div>
+${choice('3A. A few buttons and a menu', false, 'Pin, List and Clip stay as buttons. Everything else goes under the three dots.',
+  ['Short and tidy'], ['Nothing says whether it is downloaded or whole without opening the menu'],
+  phone('clay', `<div class="scroll" style="padding-top:14px">${e1(true)}</div>`, 'With the menu open'))}
+${choice('3B. A bar along the bottom', false, 'The words get the whole page. What you can do is a bar of five along the bottom, under your thumb.',
+  ['Nothing between the title and the words', 'Easy to reach'], ['On top of the small player it makes two bars again', 'Does not carry over to the computer, where the page is wide'],
+  phone('clay', e2, 'The bar'))}
+${choice('3C. Say what is so, and ask for little', true, 'Most of today\'s buttons report things the shelf now does by itself: downloaded, whole article, finished. Those become one quiet line under the title. Buttons are kept for what you decide: play, pin, list, clip. The rest is under the three dots, and tapping the quiet line opens the same menu.',
+  ['You can see at a glance that it is here and whole', 'Three or four buttons, the same on phone and computer', 'New things the app does by itself add words to the line, not buttons'],
+  ['Remove download and Mark as not finished take two taps'],
+  phone('clay', `<div class="scroll" style="padding-top:14px">${e3(false)}</div>`, 'An article') + phone('moss', `<div class="scroll" style="padding-top:14px">${e3ep}</div>` + mini(), 'An episode') + win(e3(true), 'On the computer, with the menu open'))}
+</section>`;
+
+document.getElementById('main').insertAdjacentHTML('beforeend', `
+<section class="part"><h2>4. Clips and the scrapbook</h2>
+<p>Round two. A clip is a bit you cut out and keep: a stretch of an episode, or a passage of an article, with a note of your own. They all live in the scrapbook. Four questions: how you make one, what the scrapbook looks like, what a clip looks like opened, and where clips show on the thing they came from.</p>
+${choice('4A. Making a clip from something you are hearing', false, 'Two ways, and I would build both, because they suit different moments. Studying: you have a stretch repeating already, so Keep this bit takes exactly that stretch and asks for a note and a heading. Out walking: one press keeps the last 30 seconds as they are, with nothing to fill in; you tidy it later.',
+  ['The careful way gives exact ends, nudged a second at a time', 'The quick way never makes you stop and type', 'A clip kept quickly can be trimmed afterwards with the same sheet'],
+  ['The quick way guesses the length; 30 seconds may miss the start of a thought. It could be 15, 30 or 60, set once'],
+  phone('moss', sheetAudio, 'Careful: from the stretch being repeated') + phone('plum', quick, 'Quick: one press, and a word to say it is kept'))}
+${choice('4B. Making a clip from something you are reading', false, 'Select the words as you would to copy them. Keep appears beside Copy. The passage is marked in the article from then on.',
+  ['Nothing new to learn: it is selecting text', 'The mark stays, so you can see what you kept when you come back'],
+  ['Selecting text on a phone is fiddly; nothing here makes that better'],
+  phone('clay', articleSel, 'Select, then Keep') + phone('clay', sheetText, 'A note and a heading, both optional'))}
+${choice('4C. The scrapbook: one stream', true, 'Everything you have kept, newest first, sound and words together. Your headings are chips across the top. Under a heading, the clips with sound can be played one after another, which is a study session made of your own cuttings.',
+  ['Works from the first clip, before you have made any headings', 'One place to look; search covers notes, passages and titles', 'A heading is a filter, so a clip can sit under more than one'],
+  ['With hundreds of clips and no headings it is a long scroll'],
+  phone('clay', scrapStream, 'Everything') + phone('moss', scrapMarket, 'Under the heading Market'))}
+${choice('4D. The scrapbook: headings first', false, 'The scrapbook opens on your headings, as cards, the way the first screen opens on your shelves. Everything in one stream is a row at the bottom.',
+  ['Tidy for someone who files things', 'Matches the look of the first screen'],
+  ['Empty and puzzling until you have made headings', 'Most people never file; their clips would all sit under No heading yet'],
+  phone('clay', scrapHeads, 'Headings as cards'))}
+${choice('4E. A clip opened, and clips on what they came from', false, 'Not alternatives: two screens that follow from the rest. A clip opened is a small player of its own that repeats, with your note, its headings and a way back to the place it was cut from. On the episode or article itself, what you kept from it is listed, and on the player\u2019s line each clip is a yellow band.',
+  ['A clip stands alone: it plays even after the episode has left its feed', 'Go there takes you back into the episode at that place, when it is still to be had'],
+  [],
+  phone('moss', clipOpen, 'A clip opened') + phone('moss', entryClips, 'On the episode: what you kept from it'))}
+</section>`);
+
+document.getElementById('main').insertAdjacentHTML('beforeend', `
+<section class="part"><h2>5. Up next</h2>
+<p>Round three. Today, when an episode ends the shelf decides what follows: stop, play it again, or play the next on that shelf. Up next is a line of your own, across shelves: the things you mean to hear, in the order you want them.</p>
+${choice('5A. A line of your own', true, 'Any episode can be told to play next or play last, from its row or its page. The line shows at the foot of the full player and opens as a sheet where you drag things into order. When the line is empty, the shelf\u2019s own rule applies, as now. Playing something by hand does not throw the line away: it plays, and the line carries on after it.',
+  ['Mixes shelves: a lesson, then a programme, then some music', 'Nothing to manage if you never use it', 'Yours, so it follows you to your other devices'],
+  ['One more thing on a row\u2019s menu', 'Two answers to "what plays after this": the line, then the shelf'],
+  phone('plum', playerNext, 'The player says what is next') + phone('plum', nextSheet, 'The line, to put in order') + phone('plum', nextMenu, 'Adding from a row'))}
+${choice('5B. Leave it to the shelf', false, 'No line. A shelf already plays its things in its own order, and that is the queue.',
+  ['Nothing new to learn or build'], ['Cannot mix shelves, or pick three things out of forty'], '')}
+</section>
+
+<section class="part"><h2>6. Finding things to follow</h2>
+<p>One screen, behind Follow. The spec has four ways in and no catalogue of ours: an address, a search by name through somebody\u2019s index, what the feeds you follow recommend, and lists that people keep. A list here is a set of feeds at an address that you follow, not copy: it tells you when its keeper adds or drops something.</p>
+${choice('6. One screen for all four', true, 'The box at the top takes a name or an address and works out which. Under it, with nothing typed: what your own feeds recommend and who recommended it, then the lists you follow. A search says plainly where it was looked up.',
+  ['One box, as people expect', 'The first things offered come from what you already chose, not from us', 'A dropped feed is shown as dropped, not silently removed'],
+  ['Recommendations may be thin: few feeds publish them today', 'A search needs someone\u2019s index. Still to choose: Podcast Index (open), Apple\u2019s, or let the person pick'],
+  phone('clay', followHome, 'Follow, before typing') + phone('clay', followSearch, 'A search by name') + phone('clay', listOpen, 'A list someone keeps'))}
+</section>
+
+<section class="part"><h2>7. Devices</h2>
+<p>Your shelves, what you have heard and your clips are kept in step between your own devices over your home network, with nobody in between. The computer shows a code; the phone reads it. After that they catch up whenever the phone app is open and the computer is on.</p>
+${choice('7. Pairing, and seeing how things stand', true, 'Three moments: showing the code, the moment it works, and the day it does not. The last matters most: it says in plain words what to check, gives the exact command where a firewall is the likely cause, and offers a file as the way round.',
+  ['One camera shot to pair; a typed code where there is no camera', 'Always says when each device was last met', 'Failure is explained, with something to do about it'],
+  ['The firewall command is unavoidable jargon, shown only when it is needed'],
+  `<figure>${pairShow}<figcaption style="max-width:420px">On the computer: the code to read</figcaption></figure>` + phone('clay', pairDone, 'On the phone: paired') + phone('clay', pairFail, 'When it cannot be reached'))}
+</section>
+
+<section class="part"><h2>8. The first time</h2>
+<p>What someone sees before they follow anything. They need to learn one idea, shelves, and get something onto one.</p>
+${choice('8A. Straight in', true, 'No tour. The first screen is the real one: the three shelves, each saying in a line what it is for, and one big button. Starting lists, bringing feeds from another app, and joining a device you already use are one tap each.',
+  ['Nothing to sit through', 'The shelves explain themselves where they live, and still do on day two', 'Someone moving from another app, or adding a second device, is not sent round a tour'],
+  ['Relies on three short lines to carry the idea'],
+  phone('clay', firstA, 'The first screen, empty'))}
+${choice('8B. A short welcome', false, 'Three cards first: what shelves are, pick a few feeds from starting lists, done.',
+  ['Nobody starts with an empty app'], ['People skip tours, and then have learnt nothing', 'Our pick of feeds is in everyone\u2019s face on the first screen'],
+  phone('clay', firstB1, 'Card one') + phone('clay', firstB2, 'Card two'))}
+</section>
+
+<section class="part"><h2>9. A shelf\u2019s settings</h2>
+<p>A shelf now has fourteen settings in one long column. They need an order that makes sense to someone who has not read the spec.</p>
+${choice('9A. In four groups', false, 'The same settings, gathered under what they are about, each shown with its present value. Settings that only matter with another (how many days, how many to download) fold into the line they belong to.',
+  ['Everything is visible and nothing is hidden', 'Fourteen rows become nine'], ['Still a page of switches for someone who just wants a shelf for music'],
+  phone('moss', settingsA, 'Study, grouped'))}
+${choice('9B. What it is for, then the details', true, 'A shelf is first one of three kinds, the same three the app starts with: catching up, keeping, studying. Choosing one sets everything, and a paragraph says what that means in plain words. The grouped page of 9A is behind Change the details, for those who want it.',
+  ['A new shelf is one choice, not fourteen', 'The paragraph is the settings, said as a sentence', 'Both ways in: the quick one and the full one'],
+  ['Once details are changed the shelf is no longer quite any of the three, and has to say so'],
+  phone('moss', settingsB, 'Study: what it is for') + phone('moss', settingsA, 'Behind Change the details'))}
+</section>`);
+
+// Round four, redrawn: lists lead.
+const listRow = (title, by, right) => `<div class="row"><span class="rb wash">${i('list')}</span><div class="what"><b>${title}</b><span class="m">${by}</span></div>${right ? `<span class="m" style="flex:none;color:var(--acc);font-weight:700">${right}</span>` : ''}</div>`;
+const followLists = head('Follow', rb('chevron'), '', false) + `<div class="scroll">${box('A name, or an address')}
+  <div class="label">New in lists you follow</div>
+  ${row('bn', 'Bay News', '<span>added to Slow news, by Ada</span>', '', fbtn)}${row('gr', 'Grammar Minutes', '<span>added to Arabic for learners</span>', '', fbtn)}
+  <div class="label">Your lists</div>
+  ${listRow('Slow news', 'kept by Ada · 11 feeds', '1 new')}${listRow('Arabic for learners', 'kept by a teacher · 31 feeds', '1 new')}${listRow('The open index', 'kept in the open · by subject', '')}
+  ${plain('plus', 'Follow a list by its address')}
+  <div class="label">Recommended by what you follow</div>
+  ${row('hp', 'Half Past', '<span>The Long View recommends it</span>', '', fbtn)}</div>`;
+const searchLocal = f10(box('long view', true) + `<div class="label">In your lists · nobody was asked</div>` +
+  row('lv', 'The Long View', '<span>you follow it · on Keep</span>', '', '<span class="btn on">' + i('check') + 'Keep</span>') +
+  row('hp', 'A Longer View', '<span>in The open index · History</span>', '', fbtn) +
+  `<div class="label">Not there?</div>` + plain('search', 'Ask a catalogue for "long view"', 'fyyd') + plain('out', 'Or type the address of its site') +
+  small('Your lists are kept on this device, so this part works with no connection.'));
+const indexPage = head('The open index', rb('chevron'), rb('more'), false) + `<div class="scroll">${small('A list of lists, kept in the open by the people who use it. Anyone can propose an addition; every change is public. It is one list among yours, and can be removed.')}
+  <div class="label">By subject</div>
+  ${listRow('History', '212 podcasts', '')}${listRow('Languages', '148 podcasts · 9 lists by language', '')}${listRow('Music', '96 podcasts', '')}${listRow('News, slow and otherwise', '77 podcasts and sites', '')}
+  <div class="label">Kept by others, listed here</div>
+  ${listRow('Blogs: Technology', 'ooh.directory · 92 blogs', '')}${listRow('Shows hosted by Northcast', 'kept by the host itself · 3,400', '')}
+  ${plain('plus', 'Propose something for the index')}</div>`;
+const propose = head('Propose', rb('chevron'), '', false) + `<div class="scroll">${small('The open index is a set of plain files that anyone can read and copy. Additions are proposed in public and looked over by volunteers before they go in.')}
+  <div class="set"><div>What<span>A Longer View</span></div><div>Its feed<span>longerview.example.org/feed</span></div><div>Under<span>History ▾</span></div></div>
+  <div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">${i('out')}Open the proposal in your browser</div>
+  ${small('This needs an account where the index is kept. Foolscap fills in the form; it sends nothing itself.')}
+  <div class="label">Or without anyone’s leave</div>${plain('list', 'Keep a list of your own instead')}</div>`;
+const keepList = `<div data-hue="moss" style="display:contents">` + head('Share Study', rb('chevron'), '', true) + `<div class="scroll">${small('A list is one small file naming the feeds on this shelf. Put it anywhere that gives it an address, and anyone can follow it. They are told when you add to it.')}
+  <div class="set"><div>Called<span>Arabic for learners</span></div><div>Kept by<span>your name, if you like</span></div><div>Feeds<span>9 of 9</span></div></div>
+  <div class="find big" style="background:var(--acc);color:var(--on-acc);justify-content:center;font-weight:700">${i('down')}Save the list as a file</div>
+  <div class="label">Where to put it</div>
+  ${plain('out', 'On a site of your own')}${plain('out', 'On a free page host: how to')}${plain('devices', 'Hand the file to someone directly')}
+  ${small('Foolscap cannot hold it for you: there is no Foolscap server. When the shelf changes, save it again to the same place.')}</div></div>`;
+const askOnce = f10(box('long view', true) + `<div class="set" style="padding:14px 14px 8px"><b style="font-size:1.05em">Ask a catalogue?</b>
+  <p style="margin:6px 0 10px;color:var(--soft)">It was not in your lists. A catalogue is a company or group that lists nearly every podcast. It is sent the words you typed and nothing else. Choose who:</p>
+  <div><b>fyyd</b><span>independent, Germany</span></div><div><b>Apple Podcasts</b><span>the largest</span></div><div>Not now<span></span></div></div>
+  ${small('Asked once. Change it, or turn it off, under More.')}`);
+const firstLists = head('Foolscap', `<span class="mark">${i('book')}</span>`, '', false) + `<div class="scroll">
+  <div class="hello" style="padding:8px 6px 0"><h5 style="font-size:1.25rem">Who do you want to hear from?</h5><p>Nobody here ranks or suggests. Start from lists that people keep, or go straight to something you know.</p></div>
+  ${listRow('The open index', 'by subject · kept in the open', '')}${listRow('Blogs, by subject', 'ooh.directory', '')}
+  ${plain('plus', 'I have a list’s address')}${plain('search', 'I know the name of something')}${plain('out', 'Bring in feeds from another app')}${plain('devices', 'I use Foolscap on another device')}</div>`;
+
+document.getElementById('main').insertAdjacentHTML('beforeend', `
+<section class="part"><h2>10. Finding things, in detail</h2>
+<p>Round four, redrawn with lists leading. The point of this app is that people you chose decide what you hear about, not a company’s catalogue. So lists that people keep come first, what your own feeds recommend comes second, and searching a catalogue by name is the last resort, asked for and never offered.</p>
+<p><b>What was checked.</b> No keys: Foolscap has no server and cannot keep a secret. A list is an OPML file at an address, and ooh.directory already publishes each of its subjects that way (Technology: 92 blogs). Podcasts can name others they recommend, and Podnews does. Apple and fyyd answer a search with no key; Podcast Index does not. No hand-kept list of podcasts in that form has been found yet, which is the gap 10.3 is about.</p>
+
+<h3 class="sub">10.1 The Follow screen</h3>
+${choice('10.1. Lists first, search last', true, 'Follow opens on what the lists you follow have added lately, then your lists, then what your feeds recommend. The box at the top looks in your lists first, on the device, asking nobody. Only if the thing is not there does it offer to ask a catalogue, and the first time it does it says what that means and lets the person choose who.',
+  ['What you see first was chosen by people you chose', 'A search of your own lists works with no connection and tells nobody', 'A catalogue is used knowingly, and is replaceable if one closes or starts wanting a key'],
+  ['With no lists followed, the screen is thin: so the first run has to offer some (10.5)', 'Two steps to search a catalogue instead of one'],
+  phone('clay', followLists, 'Follow') + phone('clay', searchLocal, 'A name: your lists first') + phone('clay', askOnce, 'A catalogue, asked for, once'))}
+
+<h3 class="sub">10.2 A list, and before following</h3>
+${choice('10.2. A list says who keeps it; a feed can be tried first', true, 'A list’s page says who keeps it and where, what was added since you last looked, and what was dropped. Anything on it, or anywhere else, opens the same page for a feed not yet followed: what it is, how often it comes out, its latest few to try, and the shelf to put it on.',
+  ['You always know whose choice you are looking at', 'Try before you follow', 'A dropped feed is shown as dropped, not silently removed'],
+  ['One more screen between seeing and following; Follow is on each row too'],
+  phone('clay', listOpen, 'A list someone keeps') + phone('plum', preview, 'Before following') + phone('clay', notFound, 'A site with no feed'))}
+
+<h3 class="sub">10.3 An open index, kept by proposals</h3>
+<p>Your idea: an index held as plain files in a public place, where anyone proposes an addition and volunteers look it over, the way Fedora’s software shop takes in apps. It fits, because it is nothing new to the app: it is a list of lists, followed like any other.</p>
+${choice('10.3. The open index is one list among yours', true, 'It is a catalogue of curated lists only, never of every podcast: a handful of small files. Some point to lists their keepers publish themselves, such as a blog directory or a podcast host; some are kept in the index for keepers with nowhere of their own. The app fetches only the lists you open, and keeps them, so they can be searched offline. Proposing an addition opens a filled-in form in the browser.',
+  ['No server and no key: plain files that can be copied to any host if the first one goes', 'Hosts want to be found: one line in the index points to a list they keep themselves, so the work is theirs', 'It keeps working if Apple or anyone closes their catalogue', 'It is removable, and anyone can start another'],
+  ['Someone has to look over proposals. That is an editor’s job, the very thing this app is wary of; the answer is that it is public, copyable, and only one list', 'It will start small. Every podcast there is would be far too big to hold on a phone (Podcast Index’s own file is 1.9 GB packed)', 'Proposing needs an account where the index is kept'],
+  phone('clay', indexPage, 'The open index') + phone('clay', propose, 'Proposing an addition') + phone('moss', keepList, 'Or keep a list of your own'))}
+
+<h3 class="sub">10.4 Bringing feeds in from another app</h3>
+${choice('10.4. Sort onto shelves as they come in', true, 'Unchanged from the first drawing. Other apps have one long list; Foolscap has shelves, so bringing in is also sorting. The guess is shown and can be changed.',
+  ['Forty feeds do not all land on News', 'Says what does not come across'], ['The guess will sometimes be wrong'],
+  phone('clay', importSort, 'Sorting as they come in') + phone('clay', importDone, 'Afterwards'))}
+
+<h3 class="sub">10.5 The first time, again</h3>
+${choice('10.5. The first screen offers lists, not a tour', true, 'This replaces 8A’s empty first screen, and is the opening you thought might be worth having once finding things was settled. It asks the one question the app is about and offers the ways to answer it.',
+  ['Nobody starts empty, and nobody is handed our pick of shows', 'Teaches lists by using one'], ['Depends on the open index having something in it on day one'],
+  phone('clay', firstLists, 'The first screen'))}
+</section>`);
+
+for (const b of document.querySelectorAll('#theme button')) b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.theme;
+  for (const o of document.querySelectorAll('#theme button')) o.setAttribute('aria-pressed', String(o === b));
+};
+</script>
+</body>
+</html>

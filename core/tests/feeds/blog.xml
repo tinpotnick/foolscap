@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>A Small Blog</title>
+  <link href="https://blog.example.net/"/>
+  <link rel="self" href="https://blog.example.net/atom.xml"/>
+  <id>https://blog.example.net/</id>
+  <updated>2026-12-10T10:00:00Z</updated>
+  <entry>
+    <title>On keeping things</title>
+    <id>https://blog.example.net/keeping</id>
+    <link href="/keeping"/>
+    <published>2026-12-10T10:00:00Z</published>
+    <updated>2026-12-10T10:00:00Z</updated>
+    <content type="html">&lt;p&gt;A scrapbook is a kind of memory.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>First post</title>
+    <id>https://blog.example.net/first</id>
+    <link href="/first"/>
+    <published>2026-11-01T09:00:00Z</published>
+    <updated>2026-11-01T09:00:00Z</updated>
+    <summary>Hello.</summary>
+  </entry>
+</feed>

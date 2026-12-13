@@ -1,0 +1,1053 @@
+# Foolscap — a podcast player and feed reader that is yours
+
+Draft 29, 2026-12-13. Built: the playback spike (§9.1), the core with its
+command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
+of decisions; change it first when behaviour changes.
+
+## 1. The idea
+
+A podcast player and a feed reader in one app, on your phone and your
+computer, with no account and no server.
+
+Three things set it apart from what exists:
+
+1. **It does not assume everything is news.** Other players treat every
+   episode the same way: listen once, done, archived, gone. Foolscap lets
+   each shelf say how its contents are listened to: news to get through, a
+   music show to come back to, an Arabic lesson to hear ten times.
+2. **Nobody in the middle decides what you see.** There is no ranking, no
+   "for you", no chart from one company. You find things through lists
+   that people publish and through what the feeds you already follow
+   recommend.
+3. **You can keep the part that mattered.** A passage of an article or a
+   stretch of audio can be cut out and kept, with a note, in one scrapbook
+   for both.
+
+It has to be a good player and a good reader first. The scrapbook is worth
+nothing in an app that is not pleasant to listen and read in every day.
+
+## 2. Goals and non-goals
+
+Goals:
+
+- Good enough to replace Pocket Casts and a feed reader for daily use.
+- Free and open source (MIT), no account, no subscription, no server of
+  ours or anyone's.
+- A phone and a computer kept in step over the home network.
+- Everything leaves as easily as it came: subscriptions as OPML, clips as
+  ordinary audio and text files.
+
+Non-goals, for now:
+
+- Syncing away from home (the design leaves room, §8.5).
+- Making transcripts on the device. Transcripts a publisher provides are
+  used; none are made.
+- Video.
+- A social network. A shelf or a list can be published as a file (§6.4);
+  that is as far as it goes.
+- iPhone, until Android and the desktop are good.
+
+## 3. Concepts
+
+- **Feed**: something you follow, by its address. A podcast and a blog are
+  both feeds; one feed may carry both words and audio.
+- **Entry**: one thing in a feed, an article or an episode.
+- **Shelf**: where feeds and kept entries live, and how they are treated
+  (§4).
+- **Clip**: a piece you cut out and kept (§5).
+- **List**: someone's published set of feeds, which you can follow as a
+  whole (§6.1).
+- **Device**: one install of the app. Your devices are paired with each
+  other (§8).
+
+## 4. Shelves
+
+A shelf is a name and a handful of settings. Every feed sits on one shelf.
+A single entry can also be put on a shelf by hand, apart from its feed:
+the one episode of a news show worth keeping.
+
+Settings a shelf has:
+
+| Setting | Choices |
+|---|---|
+| When finished | goes away / stays for a while (a number of days, a week unless changed) / stays |
+| Order | newest first / oldest first / as arranged by hand |
+| Starting a finished one | from the beginning / where it stopped |
+| Repeat | off / this one / the shelf |
+| Speed, skip back, skip forward | per shelf, so lessons can be slow with a 5 second skip |
+| Download | the next *n* of each feed / everything / only when asked (§9.4) |
+| Removing downloads | after finishing / *n* days after finishing / never (§9.4) |
+| New entries | counted as unread / not counted |
+| Pictures in articles | ask each time / show them / leave them out (§9.2) |
+
+**Pinning.** Any entry can be pinned. Study is the reason: a lesson is
+worked on over days or weeks, and should not have to be found again each
+time. A pinned entry:
+
+- comes first on its shelf, ahead of the shelf's order (several pinned
+  keep that order among themselves);
+- stays when finished, even where finished things go;
+- is kept on the device, whatever the shelf's download rule, and is not
+  removed while pinned (§9.4).
+
+Unpinned, it goes back to its place and the shelf's rules apply again. A
+pin is yours, not the device's: it is a change like any other and reaches
+your other devices.
+
+Three shelves are made at first run, as starting points that can be
+changed or deleted:
+
+- **News**: newest first, finished goes away, downloads removed after
+  finishing.
+- **Keep**: finished stays, downloads only when asked and never removed,
+  starts from the beginning.
+  For music shows and anything returned to.
+- **Study**: finished stays, slower speed, short skip back, repeat on,
+  the next three lessons of each feed downloaded and never removed.
+  Shows how many times each entry has been heard.
+
+For entries on a shelf where finished things stay, the app shows how many
+times each has been heard and when last.
+
+Study also wants, in the player: repeat a stretch between two points, and
+clip that stretch in one press (§5).
+
+**Open:** whether shelf settings should also apply to articles (a "read
+later and keep" shelf against a "skim and clear" shelf) or whether
+articles need only *goes away / stays*. Lean: the same shelves, with the
+audio-only settings ignored.
+
+### 4.1 Up next
+
+A line of your own, across shelves: the things you mean to hear, in the
+order you want them (decided in §9.3, round three). As built, 2026-12-13:
+
+- Anything with sound can be told to *play next* (the front of the line)
+  or *play last* (its end), from its page's menu, or from its row with
+  the right mouse button or a long press. It is in the line once.
+- When something ends, the first in the line plays, whatever shelf it is
+  on. **With the line empty the shelf's own rule applies**: stop, play it
+  again, or play the next on the shelf. A sleep set to the end of the
+  episode stops there all the same.
+- Playing something by hand does not throw the line away: it plays, and
+  the line carries on after it. Whatever starts playing leaves the line.
+- The player says how many are lined up; pressing that opens the line,
+  where each can be moved up or down, taken out, or played now. Dragging
+  to put in order is not built.
+- The line is yours, so it is one thing recorded as a change
+  (`line/next`, its keys in order) and reaches your other devices. Two
+  devices changing it apart: the later change stands, whole.
+- What is lined up is wanted on the device, as if asked for, and is not
+  let go while it waits.
+- On the phone the player is told what follows, so it goes on down the
+  line, or plays the same one again, with the screen off or the app gone
+  (§9.2a). When the app is next opened it records what finished meanwhile.
+  It is told the first five in the line; the next on a shelf is one step
+  only, until the app is awake to say what follows that.
+
+## 5. Clips
+
+A clip is cut from an entry and then stands alone.
+
+- From an article: the chosen passage, the title, the author, the address
+  and the date, and a note.
+- From audio: the stretch between two points **as its own audio file**,
+  the same details, the place in the episode it came from, the transcript
+  of that stretch if the publisher provided one, and a note.
+
+**Decided: a clip holds its own bytes.** A clip recorded only as "episode
+X from 12:40 to 13:10" does not survive: many shows insert adverts when
+the file is downloaded, so the same episode has different timings on two
+devices and on two days, and feeds drop old episodes. The place in the
+episode is kept as a convenience for jumping back, and is not relied on.
+
+Clips live in the scrapbook: one list across both kinds, searchable, and
+gathered under whatever headings the person makes. An audio clip plays
+and repeats like anything else, so a set of clips can itself be a Study
+session.
+
+**Decided (2026-12-13), from the mock-ups (`design/screens.html`, part 4):**
+
+- **The scrapbook is one stream**: everything kept, newest first, sound
+  and words together. It works from the first clip, before any heading
+  has been made.
+- **Headings work as tags.** A clip can sit under several, or none. They
+  run across the top of the scrapbook and choosing one narrows the
+  stream to it. Under a heading, the clips with sound can be played one
+  after another, and round again.
+- **Two ways to clip what is being heard.** With a stretch repeating,
+  *Keep this bit* takes exactly that stretch, with its ends nudged a
+  second at a time, a note and headings. Or one press keeps the last 30
+  seconds as they are, with nothing to fill in, to be trimmed or noted
+  later. The 30 seconds is a starting point and may become a setting.
+- **Clipping what is being read**: select the words, and *Keep* is
+  offered beside *Copy*. The passage stays marked in the article.
+- **A clip opened** is a small player of its own that repeats, with the
+  note, its headings and a way back to the place it was cut from. An
+  entry lists what was kept from it, and the player's line marks each.
+
+**Decided (2026-12-13): how the audio is cut.** In three steps, so that
+keeping a clip is instant and never waits on the cutting:
+
+1. A clip is saved at once as a marker: the entry, the two points, the
+   note and headings. It plays from the episode's download.
+2. While a clip has no audio of its own, the episode's download is kept
+   on this device whatever the shelf's rule says, as for something
+   pinned (§9.4).
+3. Behind the scenes the stretch is cut into a file of its own: whole
+   frames copied without encoding again where the format allows (MP3),
+   which is exact to a fraction of a second. Once that is done the clip
+   stands alone and the episode may go. For formats that cannot be cut
+   this way the clip stays at step 2; decoding and encoding again is
+   left for later.
+
+**As built (2026-12-13), on the desktop:**
+
+- A clip is a thing of yours (`clip/<id>`), recorded as changes: where
+  it was cut from, with that entry's title and its feed's kept in the
+  clip itself, the two points or the passage, the note, the headings and
+  when it was made. So it reaches other devices, and it outlives the
+  entry leaving its feed. Taking one out is a change too.
+- The scrapbook is a row under the shelves. It shows the one stream, the
+  headings in use across its top with how many are under each, and "no
+  heading" beside them. Under a heading with two or more clips of sound,
+  *Play these* plays them one after another and round again. A clip
+  played by itself plays over and over.
+- In the player, *Keep the last 30 s* is there whenever something plays;
+  once a stretch is repeating it gives way to *Keep this bit*, which asks
+  for a note and headings and lets each end be moved a second at a time.
+- In an article, selecting words brings up *Keep* beside them. What was
+  kept is marked in the article whenever it is opened. A passage that
+  runs across paragraphs is kept, but may not be found again to mark.
+- An entry lists what was kept from it, and the full player's line marks
+  each stretch.
+- A clip opened shows its note, its headings (pressed or not, with a box
+  for a new one) and, for sound, its two ends with a second either way
+  on each. Moving an end means its audio is cut again.
+- The audio is cut by the work behind the scenes (§9.4), from the
+  episode's download, into `downloads/clip-<id>.mp3`. Tried on a real
+  episode: stretches of 30 and 42.5 seconds came out at 30.04 and 42.53,
+  and both decode with no complaint. A clip's first instant may carry a
+  trace of the sound just before it, since frames lean on their
+  neighbours.
+- Playing a clip records nothing against the episode: not where it
+  stopped, and not that it was heard.
+
+Not built: sending a clip's audio to other devices (§7.3; the marker
+reaches them, and each cuts its own if it has the episode), sharing a
+clip, searching the scrapbook, the transcript of a stretch, cutting
+formats other than MP3, and making the quick clip's 30 seconds a setting.
+
+Clips are for the person who made them. Sharing a clip sends the note and
+a link to the entry, and the audio only if they choose; the app does not
+publish other people's audio anywhere.
+
+## 6. Finding things
+
+No ranking and no catalogue of ours. Four ways in.
+
+Following by address: given a site rather than a feed, the app reads the
+page for the feed it names. Where the page names none, it tries the few
+places a feed usually is (`feed/`, `rss`, `atom.xml` and the like), beside
+the page given and then at the top of the site.
+
+### 6.1 Lists
+
+A list is an OPML file at an address: a set of feeds someone chose. The
+difference from every other reader's "import OPML" is that the list is
+**followed, not copied**. The app looks again from time to time and
+shows what the keeper has added or dropped. The person picks what to
+subscribe to from it; nothing is subscribed without being asked.
+
+Lists can point to other lists, so a directory of directories works.
+
+A few well-kept lists are offered at first run so the app is not empty.
+Which ones is an editorial choice of ours, so it is shown as exactly
+that: a short starting set, removable, with others added by address.
+
+**Checked 2026-12-13**, by fetching:
+
+- ooh.directory, a hand-kept directory of blogs, gives each of its
+  categories as an OPML file with no key. Arts gave 15 feeds and
+  Technology 92, each a real feed address. This works as a list to follow
+  today, with nothing asked of its keeper.
+- blogroll.org, theindex.fyi and blogroll.club show their lists as pages
+  only; no OPML was found on their front pages. Following those would
+  mean reading the page for links, or asking their keepers.
+- lists.opml.org did not answer.
+- No hand-kept list of podcasts published as OPML has been found yet.
+
+**The open index (direction agreed 2026-12-13; details open).** We keep
+a catalogue of curated lists only, never of every feed. It is a small
+set of OPML files in a public repository, served as plain files from a
+page host, and followed by the app like any other list.
+
+- The top file names lists. Each is one of two kinds: a pointer to a
+  list its keeper publishes at their own address (ooh.directory's
+  subjects already are), or a list kept as a file in the repository
+  itself, for a keeper with nowhere of their own to put one.
+- Changes are proposed in public against those files and looked over
+  before they go in. A keeper can be made the one who approves changes
+  to their own file.
+- Keepers of directories that are pages only are to be asked to publish
+  OPML. Podcast hosts may be asked to publish the shows they host as a
+  list. None has been asked yet.
+- The app fetches the top file and then only the lists a person opens,
+  and keeps what it fetched, so a name can be looked for there with no
+  connection and nobody asked.
+- It is one removable list among a person's own, and its address can be
+  changed, so a copy kept elsewhere works the same.
+
+The address is the page host's own to begin with, and is to move to a
+domain of the project's keeper, so the index can change host without
+every copy of the app changing. The keeper contacts list keepers by hand
+once the starting set is settled.
+
+**What exists to start from (fetched 2026-12-13).**
+
+- Blogs are well served. ooh.directory has 12 top subjects, each an
+  OPML file (645 feeds in those files; Personal 371, Technology 92), and
+  about 67 narrower subjects under them. Kagi's Small Web publishes one
+  OPML file of 46,523 personal sites: real, but 7 MB and unsorted, so
+  not a list to offer as it stands.
+- Podcasts are not. No hand-kept podcast list by subject was found as
+  OPML. What was found: people's own subscription files on GitHub; two
+  "awesome podcasts" pages there, written as text, mostly about
+  software, last touched in 2022 and 2023 and with no licence stated;
+  and recommendation newsletters (NPR Pod Club, EarBuds, Great Pods,
+  Find That Pod, Hodgepod), which choose by hand but publish letters,
+  not lists.
+- Tuvix, another reader, offers four small OPML files of news sites.
+  They are big newspapers, not a person's choice.
+
+So the podcast lists by subject have to be made: asked of the people who
+already choose by hand, or begun in the index and handed on. The usual
+podcast subjects, for the set to cover, are about nineteen: arts,
+business, comedy, education, fiction, government, history, health, kids
+and family, leisure, music, news, religion, science, society and
+culture, sport, technology, true crime, television and film; with
+languages added, since study is a first use.
+
+Open: who looks over proposals; who keeps each starting podcast list. Not built: the app reads a flat
+OPML file today, and does not yet follow a file that points to others.
+
+### 6.2 What your feeds recommend
+
+Blogs publish blogrolls and podcasts can publish a podroll: the feeds
+they recommend. Foolscap reads these from the feeds already followed and
+shows "recommended by things you follow", with who recommended each. One
+step out only. This is word of mouth, and the only ordering is how many
+of your own feeds point at something.
+
+**Checked 2026-12-13:** the podroll is real and in use. The Podnews feed
+carries one naming three other feeds by address. Four other feeds looked
+at, the BBC's among them, carry none.
+
+**Not checked:** how many feeds carry either. The suspicion is few
+today. It costs little to read them, and an app that shows them gives
+publishers a reason to add them.
+
+### 6.3 An address, or a search
+
+- Paste the address of a site or a feed; the app finds the feed.
+- Search by name. This needs somebody's index, and there is no way round
+  that. It is a lookup, not a feed: results are shown as found, and
+  nothing is ever suggested from it unasked.
+
+**No keys (2026-12-13).** There is no server, so there is nowhere to
+keep a secret; anything built into an open app can be read out of it. So
+nothing here may depend on a key of ours. Asked a plain question with no
+key that day: Apple's podcast search, fyyd and gpodder.net answered;
+Podcast Index refused (it wants a key and a signed request). gpodder's
+answer gave an address the feed had long since left. So search by name
+can be had with no key and nothing of ours in between, from Apple or
+fyyd; Podcast Index only for a person who has a key of their own.
+
+**Proposed, not yet decided** (`design/screens.html`, part 10): the first
+time a name is typed the person is told that searching means sending
+those words to someone who keeps a catalogue, and picks who (fyyd,
+Apple, or not at all). Results always say who was asked. Every way in
+leads to one page for a feed not yet followed, where it can be tried
+and its shelf chosen. Bringing feeds in from another app sorts them
+onto shelves as they come.
+
+There is no catalogue for blogs and news sites that answers without a
+key; those are found by address.
+
+### 6.4 Giving back
+
+Any shelf can be saved as an OPML list, in the form §6.1 follows, to put
+on a site of one's own. That is the whole of the social side for now.
+
+## 7. Data
+
+### 7.1 What is stored
+
+Two kinds, treated differently:
+
+- **Yours**: subscriptions, shelves, what has been read and heard, where
+  playback stopped, clips, notes, followed lists. Small, precious, synced.
+- **Fetched**: feed contents, article text, downloaded episodes, artwork.
+  Large, replaceable, never synced; each device fetches its own.
+
+### 7.2 Changes
+
+As in Top Drawer (its SPEC §4.2, §4.3): devices never send each other
+"the current state". Each records the changes it made as numbered ops,
+and any two devices holding the same ops compute the same state.
+
+```
+Op {
+  device  : DeviceId
+  seq     : uint      // this device's counter, gap-free
+  lamport : uint      // 1 + highest seen anywhere
+  wall    : timestamp // display only
+  body    : ...
+}
+```
+
+**As built.** Every thing (a shelf, a feed, an entry) is a set of named
+fields, and there are two kinds of change:
+
+- `Set { thing, field, value }`: set one field. The write with the
+  highest `(lamport, device)` wins, silently. Following a feed, moving it
+  to a shelf, a shelf's speed, where playback stopped, and putting an
+  entry on a shelf by hand are all this. Removing is setting `deleted`.
+- `Heard { entry }`: one each time an entry is finished. The count shown
+  in §4 is the number of these, so two devices never disagree about it.
+  It also marks the entry finished. Marking as new again is a `Set`, and
+  leaves the count alone.
+
+Where playback stopped is to be written on pause, on closing, and every
+minute or so while playing, not continuously.
+
+Differences from Top Drawer, all simplifications:
+
+- No conflict display. Two devices setting a shelf's speed differently is
+  not worth a question; the later one wins.
+- No signatures on ops. Every device belongs to one person and holds the
+  same key (§8.2).
+
+Points that came out of building it:
+
+- **A feed's id is made from its address**, so two devices that each
+  follow the same address hold one feed, not two. **Open:** feeds that
+  move address.
+- **An entry is known by its feed and the entry's own id from the feed.**
+  **Open:** feeds whose ids are missing or change.
+- **The three starter shelves are not recorded as changes.** They exist
+  on every device under fixed ids, and only what someone alters is
+  recorded. Otherwise a second device's first run would arrive as a set
+  of writes able to undo an alteration made on the first.
+- **An entry put on a shelf by hand carries its details with it** (title,
+  audio address, length), so it survives its feed dropping it and shows
+  on a device that never fetched it.
+
+### 7.3 Clip bytes
+
+A clip's audio is a blob, named by its hash, referred to by the clip's
+ops and sent separately from them (§8.3).
+
+## 8. Keeping devices in step
+
+### 8.1 Why the network, when Top Drawer refused it
+
+Top Drawer's SPEC §9.2 records why it does not sync over the home
+network. Its two deciding reasons do not hold here. Foolscap must have
+the internet permission anyway, to fetch feeds. And the usual case is one
+person with a phone in hand and a computer that is on, not a household
+that is never all in the app at once. That section's closing note
+expects exactly this.
+
+### 8.2 Pairing
+
+The computer shows a QR code holding a fresh 32-byte key, its addresses
+on the network and its port. The phone reads it. From then on both hold
+the key, and everything sent between them is encrypted and authenticated
+with it. Further devices are added the same way from any device already
+paired. Typing a short code is the fallback where there is no camera.
+
+Encryption is kept even on a home network: what someone follows and
+listens to says a good deal about them.
+
+### 8.3 A meeting
+
+**The computer listens; the phone calls.** A phone app cannot listen
+when it is not on the screen, so it is never asked to. The desktop app
+stays in the tray and announces itself on the network. When the phone
+app is opened, and at intervals while it is open, it looks for the
+computer and they swap:
+
+1. Each says what it holds: its highest `seq` for every device.
+2. Each sends the ops the other lacks.
+3. Each asks for clip bytes it lacks, and is sent them.
+
+Nothing is remembered about what was sent before; the first step makes
+that unnecessary, and a meeting cut short is simply repeated.
+
+Two computers work the same way, whichever is found first being called.
+Two phones cannot meet directly and catch up through a computer.
+
+### 8.4 When they cannot find each other
+
+Fedora refuses incoming connections by default, Windows asks a firewall
+question, and guest networks hide devices from each other. So:
+
+- The phone remembers the computer's last address and tries it without
+  waiting to be told.
+- The pairing screen checks the connection there and then, and says in
+  plain words what to do if it fails, with the exact firewall command on
+  Linux.
+- The sync screen always shows when each device was last met.
+
+### 8.5 Room left for later
+
+What is swapped in §8.3 can equally be written to a file. That gives,
+without changing the design: passing a file by message as Top Drawer
+does, or a shared folder kept by something else. Not built in the first
+version.
+
+## 9. Platform
+
+**Decided: Tauri with a Rust core, as Top Drawer.** The same shape:
+`core` (feeds, shelves, ops, merge, sync; no interface), a CLI on top of
+it for testing, and `app` (the Tauri wrapper and a plain interface).
+
+Considered: Flutter, whose background audio support is mature and would
+make §9.1 easier. Against it: a second language and toolchain, a weaker
+Linux desktop, and the loss of a Rust core shared in kind with Top
+Drawer. Tauri stands unless the spike in §9.1 fails.
+
+### 9.1 The risk: playing in the background on Android
+
+Sound played by the app's web page stops soon after the app leaves the
+screen. A player must keep going with the screen off, show controls on
+the lock screen, and answer headphone and car buttons. On Android that
+means a native media service (Media3) written in Kotlin as a Tauri
+plugin, with the interface telling it what to play and being told where
+it has got to.
+
+This was the first thing built, alone, as Top Drawer's file-passing spike
+was (`spike/`, with its results in `spike/README.md`).
+
+**Result, 2026-12-13: it works on the emulator; a real phone has not been
+tried.** Checked by command on Android 16: playing from a real feed with
+the app in the background, the screen off and the device dozing; pause,
+play and skips with the screen off; speed; repeating a stretch; pausing
+for a phone call and resuming after; a notification with controls.
+Nobody has listened to it.
+
+**Decided: the player runs in its own process.** When the app is swiped
+away, Tauri's shutdown brings the app's process down, and a player in the
+same process stops mid-episode. In a process of its own it carries on,
+and the interface finds it still playing when the app is opened again.
+
+What that costs: the player's process cannot call the Rust core. Where
+playback stopped and that an episode finished are things the core must
+record (§7.2), and they will often happen while the app is closed.
+**Open:** the player keeps a small list of its own and hands it over when
+the app is next open, or the core is made loadable in the player's
+process. The same question covers what plays next when an episode ends
+with the app closed.
+
+To pass on a real phone: it sounds right, an hour's playback with the
+screen off, pause and skip from the lock screen and from headphones,
+speed change without the pitch rising, repeat of a stretch, and resuming
+after a phone call. The full list is in `spike/README.md`.
+
+On a computer the web page's own audio is used. **Not checked:** speed
+without pitch change and media keys on Linux.
+
+### 9.2 The desktop app as built
+
+Four layers, as Top Drawer: `core`; `shell` (what the app does short of
+drawing it: one entry point taking a command name and JSON); `app/ui` (a
+plain HTML, CSS and JavaScript interface with no build step); and
+`app/src-tauri` (the window). The same interface runs in a browser against
+a development bridge (`shell/examples/bridge.rs`), which is how the screen
+tests drive it.
+
+What it does: shelves and their feeds down the side with a count of what
+is new; the list by the shelf's rules; a reading pane; a player along the
+bottom. Follow by address, fetch, move a feed, stop following, make and
+change shelves, keep one entry on another shelf, OPML in and out. A narrow
+window shows one pane at a time.
+
+Decisions made in building it:
+
+- **A feed's history is not new.** When a feed is first followed, its
+  newest three entries count as new and the rest are its history. On a
+  shelf where finished things go, history is out of the way with the
+  finished ones ("Show older and finished"); on a shelf where things stay
+  it is all on show. Starting an old entry, or keeping it, brings it into
+  view. Where the line falls is recorded as a change, so devices agree.
+  (Was open question 9.)
+- **An article is finished by being opened**, on a shelf where finished
+  things go. It stays in the list, greyed, until the list is next loaded.
+  On a shelf where things stay it is finished only when marked so.
+- **An episode is finished when it plays to its end.** What happens next
+  is the shelf's "when one ends": stop, play it again, or play the next on
+  the shelf.
+- **The speed control in the player sets the shelf's speed.** There is no
+  separate speed for the moment.
+- **Where playback stopped** is recorded on pause, on closing, and once a
+  minute while playing.
+- **A feed's HTML is never trusted.** The shell strips everything that
+  could act (scripts, styles, frames, forms, event handlers) before the
+  interface sees it, the page's own policy forbids scripts from anywhere
+  but the app, and links open in the person's browser, never in the app.
+- **Pictures are held back until asked for.** Pictures in an article are
+  fetched from their own sites, which tells those sites the article was
+  opened. Each shelf has a setting for them: ask each time (how every
+  shelf starts), show them, or leave them out. When it asks, a line above
+  the article says how many there are and why it is asking, with three
+  answers: show these, always on this shelf, never on this shelf. The
+  last two change the shelf's setting. Where they are left out, a quiet
+  line still offers them for that one article. Nothing is fetched before
+  the answer.
+- The player on a computer is the page's own. **Not checked in the app's
+  window:** that it plays, speed without the pitch changing, and media
+  keys. (It plays in the screen tests, which use a different browser.)
+
+Not built: arranging by hand, clips, lists,
+search, pairing, a tray icon.
+
+### 9.2a The Android app, first stage (2026-12-13)
+
+The same app, core and interface, built for Android with Tauri. The
+Android project is `app/src-tauri/gen/android`; the one file of ours in
+it is `MainActivity.kt`. Build as the spike's README says, from `app/`.
+
+Tried on the emulator (Android 16) by driving the page, with real feeds:
+
+| Check | Result |
+|---|---|
+| Starts, makes its store, shows the first screen clear of the phone's bars | yes |
+| Follows three real feeds; covers arrive | yes |
+| A shelf, a feed's page, an entry, the full player | drawn as in the test browser |
+| Plays an episode from the network | yes |
+| Study downloads its next three; one plays from the device at 0.8× | yes |
+| Keep the last 30 s, and its audio cut behind the scenes | yes |
+| The phone's way back: out of the player, the entry, the list, the menu, a dialog | yes, one step each |
+| Back from the first screen | the app goes behind the others and plays on |
+
+Two things Android needed:
+
+- **The phone's bars.** The app is drawn under the status bar and the
+  gesture bar. The page keeps clear of them; this phone's web view does
+  not yet tell a page how deep they are, so `MainActivity` does.
+- **The way back.** The page keeps the window's history in step with its
+  screens, and `MainActivity` puts the phone's back button to the page
+  (`foolscapBack`). From the first screen the app is put behind the
+  others, not closed: closing a Tauri app brings its process down (§9.1).
+
+**The player** is the spike's (§9.1), brought in the same day: a media
+service in a process of its own (`PlaybackService.kt`), asked through
+`PlayerPlugin.kt`. On the phone the page plays nothing itself.
+`app/ui/phone-audio.js` makes the service look like the page's own audio
+element, so the rest of the interface is the same code on both.
+
+- A downloaded episode or clip is played from its file, not through the
+  app's file server, so it plays on when the app has gone.
+- Repeating a stretch and the sleep timer are done by the service, which
+  keeps time when the page is not being run. Clips played in turn are
+  still moved on by the page.
+- Skip amounts are the shelf's. Next and previous from headphones or a
+  car skip forward and back.
+- **What was heard gets back to the core like this.** While the app is
+  open the page records it, as on the desktop. The service also writes
+  where it has got to in a small file every five seconds and whenever
+  playing stops. When the app is next opened it reads that file once,
+  records the place (and that the episode finished, if it did), and if
+  the service is still on something, shows it as playing.
+- What follows an episode's end is the page's to decide, and it tells
+  the service ahead of time (§4.1), so that it happens with the app gone.
+
+Tried on the emulator, by command, reading what the system reports.
+Nobody listened: the emulator has no sound.
+
+| Check | Result |
+|---|---|
+| Plays from the network; the notification shows title, feed and the episode's picture | yes |
+| Pause, play and next from outside the app; the page follows | yes |
+| A downloaded lesson plays from its file at 0.8× | yes |
+| Repeat a stretch of three seconds, screen off | stayed inside it over six samples |
+| Sleep after four seconds | paused |
+| The app's process ended mid-episode | played on; 7 seconds later 7 seconds further |
+| Paused from outside with the app gone, app opened | shown at the right place, and the place recorded |
+| Two lessons lined up; the one playing ends with the app open | went on to the first in the line; the page followed, and marked the one that ended as heard |
+| The next ends with the app's process ended | went on to the last in the line; on opening, the app recorded the one finished meanwhile and emptied the line |
+| Study, nothing lined up, the app's process ended | played the same lesson again; on opening, heard once more |
+
+**Not done:** anything on a real phone, above all listening (§9.1's
+list); swiping the app away by hand (its process was ended by command
+instead); a release build and signing; fetching and downloading while the
+app is closed; what plays next with the app gone; the name and icon on
+the home screen checked by eye. Plain `http` is allowed throughout, since
+feeds use it and so does the app's own file server.
+
+### 9.3 Look and feel
+
+The first desktop app was styled to prove it worked. It is usable and does
+not look finished. Before it is restyled, three looks are mocked up in
+`design/` (open `design/looks.html`; `design/build.py` rebuilds it), each as
+the desktop window and as a phone, in light and dark, for three moments:
+reading an article, listening to something kept, and studying with a
+stretch on repeat.
+
+- **A. Page.** Set like a good book: serif titles, wide margins, almost no
+  boxes, no covers in the list. The red margin line is the only colour.
+- **B. Shelf.** Covers and colour. Each shelf has its own colour, which
+  tints its screens. The player floats over the page.
+- **C. Desk.** A tool for every day: cooler, tighter, more on screen.
+
+Fixed whichever is chosen: typefaces shipped inside the app; text contrast
+of at least 4.5:1 in both themes; light and dark designed as equals; plain
+CSS with no framework, the same on Android's WebView and the desktop
+webviews; Arabic and other right-to-left text set at a size that reads as
+well as the Latin beside it; the words stay plain.
+
+The same page has four ideas for the app's icon: the margin, the fool's
+cap, play on paper, the letter. The one chosen is made into every size the
+platforms want from one drawing, Android's included.
+
+Decided (2026-12-13): **B, Shelf**. Small and crammed suits people who
+like tools; this is for everyone else. As built:
+
+- **A shelf's colour** tints the page while you are on it. News, Keep and
+  Study have theirs (clay, plum, moss); a shelf you add takes the next of
+  six. The colour is the device's own and is not synced. Choosing one is
+  left for later.
+- **Every feed has a cover.** A podcast names one in its feed. A blog
+  usually does not, so the icon of its site is used: the one it offers for
+  a phone's home screen, else the largest it names, else `favicon.ico`.
+  The cover is fetched once, when the feed is followed or next fetched,
+  shrunk to at most 256 pixels and kept beside what was fetched. It is
+  never synced, and showing it asks nobody for anything, so it does not
+  have the problem pictures in articles have (§9.2). If the feed later
+  names a different picture, that is fetched; if none can be had, it is
+  tried again after a fortnight. A feed with no cover shows its initials
+  on a colour of its own.
+  The page is handed each cover once and holds it as a picture of its
+  own (a `blob:` address), which the page's content policy allows for
+  pictures only.
+- **A list reads no words.** Drawing a shelf reads each entry's title and
+  dates, not its text; the text is read when the entry is opened. A shelf
+  of a thousand episodes is then quick to switch to.
+- **Every feed has a page.** Pressing a feed shows its cover, who makes
+  it, what it says about itself, the shelf it is on, a way to its site,
+  and its entries. An entry names its feed, and that leads to the page.
+- **The player floats** over the bottom of the window, with the cover of
+  what is playing.
+- **The lesser things to do** (fetch new, new shelf, import, export) are
+  under More, so the side of the window holds only shelves, feeds and
+  Follow.
+- On a shelf where finished things stay, a feed's history is shown the
+  same as the rest; it is greyed only where finished things go.
+
+**Round three of the mock-ups, decided 2026-12-13** (`design/screens.html`,
+parts 5 to 9; none of it built yet):
+
+- **Up next** is a line of your own across shelves. Any episode can be
+  told to play next or play last; the line shows at the foot of the full
+  player and opens to be put in order. With the line empty, the shelf's
+  own rule applies. It is yours, so it is recorded as changes.
+- **Finding things** is one screen behind Follow: one box for a name or
+  an address; before anything is typed, what your feeds recommend and the
+  lists you follow. A search says where it was looked up. Which
+  catalogue is asked is in §6.3, and is not Podcast Index: it needs a
+  key, and this app cannot keep one.
+- **Devices**: the code to read, the moment of pairing, and a failure
+  screen that says what to check, gives the firewall command, and offers
+  a file instead.
+- **The first time** there is no tour: the real first screen, each shelf
+  saying in a line what it is for, and one button to follow something.
+  Once finding things works well, a short opening screen that leads into
+  it may be worth having; not before.
+- **A shelf's settings** open on what the shelf is for (catching up,
+  keeping, studying) with a sentence saying what that means; the settings
+  themselves, in four groups, are behind *Change the details*.
+
+**The phone's first screen, as built (2026-12-13).** In a narrow window
+the first screen is every shelf as a wide bar in its colour, saying what
+is waiting, with the covers of its feeds three across beneath it, and the
+scrapbook as a last bar. A bar opens the shelf; a cover opens the feed. A
+button at the top left opens the side menu, which is the same list of
+shelves and feeds the desktop shows down its side, with Follow and More
+at its foot. It opens from the button only, never by swiping from the
+edge, which belongs to the phone's own way back.
+
+Still to do in this look: the phone's own screens (the full-screen player
+in the mock-up), choosing a shelf's colour, and movement between screens.
+
+Decided (2026-12-13): **the icon is a bookshelf**: two books standing and
+two lying in a stack, in four of the shelf colours, on a shelf. It is drawn
+once, in `app/src-tauri/icon-source/` (the whole icon; the foreground and
+background Android layers itself; one colour for Android's themed icons),
+and every size is made from that with
+`npm run tauri icon src-tauri/icon-source/icons.json` in `app/`. The same
+drawing is the mark inside the app. The Android sizes are made already and
+wait in `app/src-tauri/icons/android`; run the command again once the
+Android project exists, so they are copied into it.
+
+**Open:** the name and the mark want checking against registered trade
+marks before anything is published.
+
+**The screens still to build** are being mocked up before they are built,
+in `design/screens.html` (built from `design/screens-src.html`).
+
+**Decided (2026-12-13): on a phone, covers first, in shelves.** The first
+screen is every feed as a large cover, three across, grouped under its
+shelf. Each shelf is a wide bar in its own colour, too big to miss, that
+says what is waiting; tapping it opens the whole shelf, everything on it
+mixed together in the shelf's order. Tapping a cover opens that feed
+alone. A number on a cover is what is new there.
+
+The same shelves and feeds can be reached by name as well: the list that
+sits down the side on the computer opens on a phone from a button at the
+top left of the first screen. More than one way to the same place suits
+different people, and this one is the same list in both places, not a
+second thing to build. It opens from its button only, never by a swipe
+from the edge, which on Android means go back.
+
+**Decided (2026-12-13), to be tried in use: the player opens full, in
+one of two layouts.** Pressing the small player opens it over the whole
+window (the whole screen on a phone); the arrow at its top, or Escape,
+puts it back.
+
+- *Plain*: the cover leads, then the title, the line, the controls and
+  the speed. *Notes* swaps the cover for the episode's notes and back.
+- *Working*, for going over the same thing: the notes are on screen all
+  the time, the stretch being repeated is marked on the line, and
+  *Slower* and *Faster* are one press each.
+
+It opens working where the shelf is set to play things again or the
+episode is pinned, and plain otherwise. A button at its top right swaps
+between the two, and the choice holds for that shelf until the app is
+closed. "Notes" are what the feed gives as the episode's description,
+made safe like any other words from a feed, with pictures held back.
+Many feeds give little; the working layout is only as good as they are.
+Both layouts are the one player, laid out twice: the same controls, not
+two sets. The skip buttons carry the number of seconds the shelf sets
+for them.
+
+*Sleep*, in both layouts, stops the playing by itself: after 5, 15, 30, 45
+or 60 minutes, or at the end of this episode. While it is set it says how
+long is left; choosing "do not stop" clears it. The sound falls away over
+the last few seconds, so it does not stop with a jolt, and where it
+stopped is recorded like any other pause. At the end of an episode it
+stops there even where the shelf would play it again or play the next.
+It is set for the one time and forgotten once it has stopped: it is not a
+setting, and is not synced.
+
+Clips, drawn in the mock-ups, are not built: a clip keeps its own audio
+(§5), and how that audio is cut is still open (§11).
+
+**Decided (2026-12-13): the entry page says what is so, and asks for
+little.** Under the title is one quiet line of what is true of the entry:
+on this device (or downloading, or waiting), the whole article from its
+site, how often it has been read or heard and when. Buttons are kept for
+what the person decides often: play, and pin. Everything else is under
+the three dots, and pressing the quiet line opens the same menu: download
+or remove it, the whole article or what the feed gave, mark as finished
+or new, keep on a shelf, open in the browser. New things the app does by
+itself add words to the line, not buttons. The same on a phone and a
+computer.
+Then clips and the scrapbook, lists and search, devices, first run, and
+grouping the shelf settings.
+
+### 9.4 Working with no connection
+
+**Decided (2026-12-13): the app is for use with no connection.** Looking
+for new things and downloading go on by themselves, by rules, so that
+what you want is already on the device when you sit down with it.
+
+What is on the device:
+
+- **Articles**: what the feed gave of their words, always, from the
+  moment they are fetched. A *downloaded* article is all there: its
+  pictures, and the whole of its words where the feed gave only an
+  opening (§9.5).
+- **Covers**: always (§9.3).
+- **Episodes and whole articles**: by each shelf's two settings.
+
+**Download** says what a shelf brings onto the device by itself:
+
+- *The next few of each feed*: the first *n* not yet finished, in the
+  shelf's own order. On a shelf that is newest first these are the newest;
+  on one that is oldest first they are the next lessons, moving on as each
+  is heard. A feed's history (§7) does not count where finished things go.
+- *Everything.*
+- *Only when asked.*
+
+**One rule for everything on the shelf** (decided 2026-12-13). The
+download rule covers articles as it covers episodes: nobody should have to
+press Download on each article of a shelf that is set to bring things by
+itself. Downloading an article means:
+
+- its pictures are fetched once, each from its own site, kept beside the
+  episodes and shown from the device from then on with no asking. Only
+  true pictures are kept, told by what the file holds and not by its
+  name; drawings in SVG are not. A shelf set to leave pictures out (§9.2)
+  brings none;
+- where the feed gave fewer than 250 words, the article's own page is
+  fetched and the article picked out of it (§9.5). It is kept only if it
+  is at least twice as long as what the feed gave, so a short piece that
+  really is short stays as it was.
+
+This is in keeping with asking before showing pictures. That asking is
+there because a picture loaded as you read tells its site that you read
+it, and when. Pictures brought ahead of time by rule, for everything
+alike, tell the site only that the feed is followed, which fetching the
+feed already told it. On a shelf that downloads only when asked, nothing
+is fetched unasked and articles ask about their pictures as before.
+
+If the connection is down when an article's turn comes, it is tried again
+later, like an episode.
+
+**Removing downloads** says when a shelf lets go: as soon as an episode is
+finished, a number of days after it is finished, or never. Nothing that
+has not been finished is removed by this rule. An article is finished
+by being opened, so "as soon as it is finished" would take its pictures
+away while it was being read: an article's download is kept for a day
+after it is finished instead.
+
+What is pinned (§4) is downloaded whatever its shelf says, and kept while
+it is pinned.
+
+By hand, on any entry: *Download* brings it whatever the shelf says, and
+*Remove download* takes it off and stops the shelf bringing it back.
+Something asked for by hand after it was finished is not removed until it
+is finished again.
+
+Each device has two settings of its own, never synced:
+
+- **Look for new things**: every 15 minutes to twice a day, or only when
+  asked. An hour unless changed.
+- **Room for downloads**: 5 GB unless changed. When it is full, downloads
+  that their shelf no longer asks for go first, oldest first (an episode
+  that was one of "the next three" and no longer is). What was asked for
+  by hand, and what a shelf still asks for, is never removed for room; if
+  that is not enough, downloading stops and the entry says there is no
+  room.
+
+As built:
+
+- The shell does this work itself, apart from the interface: a loop that
+  looks at feeds that are due, removes what should go, and downloads what
+  is wanted one at a time, most wanted first (asked by hand, then shelf by
+  shelf in order). Anything the person does wakes it at once. The
+  interface asks every second or two whether anything has changed and
+  draws again if so, keeping the reader's place.
+- A download that fails is left for an hour. A download is not removed
+  while it is being played.
+- Downloads are files in `downloads` beside the store, named by entry.
+  They belong to the device: which are held is not synced, so a phone and
+  a computer each follow the shelf's rule for themselves.
+- **Playing a download on a computer.** The page's player takes an
+  address, and the webviews do not reliably play audio from an app's own
+  scheme. So the shell serves downloads over HTTP on the loopback address
+  only, on a port chosen afresh at each start, under a long random word
+  made at start; a request without the word gets nothing, and only
+  downloads are served, looked up by entry and never by a path from the
+  request. On Android the player reads the file directly and none of this
+  is used.
+
+Not built yet:
+
+- **Looking and downloading while the app is closed.** On a computer this
+  is the app staying in the tray, which syncing also needs (§8). On
+  Android it is a scheduled job.
+- **Only on wi-fi**, and only while charging: rules for the phone, to come
+  with the Android app.
+- Downloads from the command line.
+
+### 9.5 Whole articles
+
+Many news sites put only a sentence or two of each article in their feed.
+The whole of it is on the site.
+
+- **By hand.** An article has *Get the whole article*. The app fetches the
+  article's own page, picks the article out of it (leaving the site's
+  menus, adverts and footers), and keeps that beside what the feed gave.
+  A line above the words says it is the whole article, fetched from its
+  site, with a way back to what the feed gave.
+- **For a feed.** A feed's page has a setting: *articles as the feed gives
+  them* (how every feed starts) or *articles whole, from the site*. Set to
+  whole, the work behind the scenes (§9.4) fetches each new article as it
+  arrives, a few at a time, so they are there with no connection. What is
+  new means not finished and not part of the feed's history; what is
+  pinned counts too. One that was missed is fetched on being opened. The
+  setting is yours, like the shelf a feed is on: it is a change and
+  reaches your other devices, each of which then fetches for itself.
+- **By the shelf.** A shelf's download rule brings the whole of a short
+  article along with its pictures (§9.4), with nothing set on the feed.
+  The feed's setting is for feeds whose openings are long enough to pass
+  for articles, and for shelves that download only when asked.
+- Fetching a page tells its site, as visiting it would. So nothing is
+  fetched whole unless asked for: by the button, by the feed's setting, or
+  by the shelf's download rule.
+- What is picked out is treated as untrusted, like anything from a feed:
+  it is made safe where it is shown, and its pictures are held back by
+  the shelf's rule (§9.2). Downloading the article (§9.4) keeps the
+  pictures of the whole article.
+- A page with no article to pick out (one that wants signing in to, or is
+  drawn by scripts) is said so, and the feed's own words stay. For a feed
+  set to whole, such an article is left for a day before being tried
+  again.
+- The whole text is kept with what was fetched, and goes if the feed is
+  unfollowed. It is not synced.
+
+The picking out is done by `dom_smoothie`, a port of the reader mode in
+Firefox. Tried on The Guardian, BBC News and NPR, whose feeds carry 20 to
+100 words an article: each came back whole, 300 to 1,100 words.
+
+**Open:** paid articles. Nothing here signs in, so a paid article gives
+only what the site shows a stranger.
+
+## 10. Build plan
+
+1. **Spike**: Android background playback in Tauri (§9.1). Done on the
+   emulator and on a real phone.
+2. **Core and CLI**: fetch and parse feeds of both kinds, shelves and
+   their rules, state as ops. Subscribe, list, mark heard, from the
+   command line. Done: `core/`, `cli/`, and their tests. Not in it yet:
+   arranging a shelf by hand, and fetching an article's full text.
+   Downloading is built (§9.4), in the app and not yet on the command
+   line.
+3. **Desktop app**: subscribe by address, OPML in and out, read, play,
+   shelves. Usable daily for reading. First version built (§9.2).
+4. **Android app**: the same, with downloads and the player from the
+   spike. Usable daily in place of Pocket Casts. Import from Pocket
+   Casts by OPML.
+5. **Pairing and meeting** over the home network (§8).
+6. **Clips and the scrapbook** (§5), then clip bytes over sync.
+7. **Lists and recommendations** (§6.1, §6.2), then search (§6.3).
+
+Steps 6 and 7 are what make it different, and come after 3 to 5 because
+they are worth nothing until the app is used every day.
+
+## 11. Open questions
+
+0. **To do, noted 2026-12-13: playing things in an order of your own
+   choosing.** Pocket Casts has "Up Next", a line of episodes to play one
+   after another, added to from anywhere and put in order by hand. Worth
+   having, and to be drawn with lists and search. It needs a word: "list"
+   is already taken here for a followed set of feeds (§6.1), so this is
+   "up next" or "the line", not a list.
+
+1. Shelf settings for articles (§4).
+2. (Settled: §5, a marker at once, then cut behind the scenes.)
+3. Which search index, and where its key lives (§6.3).
+4. Which lists are offered at first run (§6.1).
+5. Feeds that move or have unreliable entry ids (§7.2).
+6. Article text: show what the feed carries, or fetch the full page and
+   tidy it. Many feeds carry only a summary.
+7. When old ops are thrown away. Positions and heard marks accumulate.
+8. Right-to-left text throughout, since Arabic is a first use.
+9. (Settled: §9.2, a feed's history is not new.)
+10. Sleep earbuds pause the player when they decide the listener is
+    asleep (seen in the spike with Ozlo Sleepbuds). Worth a sleep timer,
+    and an easy way back to where one actually stopped listening.
+11. How the player's process tells the core what happened while the app
+   was closed, and how it learns what to play next (§9.1).

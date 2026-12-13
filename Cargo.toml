@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["core", "cli", "shell"]
+exclude = ["spike", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# Development builds are used for trying the app, so they should feel like
+# it: the libraries (the database above all) are built for speed, and only
+# this project's own code is left quick to rebuild.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev]
+opt-level = 1

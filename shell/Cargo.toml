@@ -1,0 +1,12 @@
+[package]
+name = "foolscap-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "What the Foolscap app does short of drawing it: one entry point taking a command name and JSON"
+
+[dependencies]
+ammonia = "4"
+base64 = "0.22"
+foolscap-core = { path = "../core" }
+serde_json = "1"
