@@ -1850,7 +1850,15 @@ function dialog(...children) {
     ...children.filter(Boolean)));
   if (!d.open) {
     d.show();
-    history.pushState({ deep, pane: document.body.dataset.pane, over, sheet: true }, '');
+    if ('menu' in document.body.dataset) {
+      // Asked for from the side menu: the menu goes, and the page takes
+      // the menu's step, so one step back leaves where the menu was opened.
+      drawSideMenu(false);
+      over = false;
+      history.replaceState({ deep, pane: document.body.dataset.pane, over, sheet: true }, '');
+    } else {
+      history.pushState({ deep, pane: document.body.dataset.pane, over, sheet: true }, '');
+    }
   }
   d.scrollTop = 0;
   // A page that asks for words starts in the box for them; one of settings starts nowhere.
@@ -1921,8 +1929,8 @@ const shelfChoice = (chosen) => h('select', {},
 const NOTHING_OPEN = 'Choose something to read or hear.';
 // Who can be asked for a name (SPEC.md §6.3). Neither wants a key.
 const CATALOGUES = {
-  apple: { name: 'Apple', setting: 'ask-apple', says: 'Apple keeps the largest catalogue of podcasts.' },
-  fyyd: { name: 'fyyd', setting: 'ask-fyyd', says: 'fyyd is an independent podcast directory, kept in Germany. It is asked the same way: the words you typed and nothing else.' },
+  apple: { name: 'Apple', setting: 'ask-apple', short: 'The largest catalogue of podcasts', says: 'Apple keeps the largest catalogue of podcasts.' },
+  fyyd: { name: 'fyyd', setting: 'ask-fyyd', short: 'An independent directory, kept in Germany', says: 'fyyd is an independent podcast directory, kept in Germany. It is asked the same way: the words you typed and nothing else.' },
 };
 
 // Pictures of things not followed yet: asked for only when a row comes
@@ -2336,10 +2344,16 @@ async function drawName({ name: words }, page) {
     offer.replaceChildren(
       h('h4', {}, asked.size ? 'Ask another catalogue' : 'Ask a catalogue'),
       h('p', { class: 'kept' }, asked.size ? CATALOGUES[left[0]].says
-        : 'Apple and fyyd each keep a catalogue of podcasts, and answer without an account. Asking sends the one you choose the words you typed and nothing else. They have podcasts only: a site is found by its address.'),
-      ...left.map((who) => h('div', { class: 'tools' },
-        h('button', { class: 'primary', type: 'button', onclick: () => ask(who) }, `Ask ${CATALOGUES[who].name} this once`),
-        h('button', { type: 'button', onclick: () => always(who, true) }, `Always ask ${CATALOGUES[who].name}`))));
+        : 'Asking sends the one you choose the words you typed and nothing else. They have podcasts only: a site is found by its address.'),
+      // One card for each: who it is, a button to ask now, and under a
+      // rule the standing choice, set apart from the one press.
+      ...left.map((who) => h('div', { class: 'source' },
+        h('div', { class: 'who' },
+          h('span', { class: 'mark', 'aria-hidden': 'true' }, icon('search')),
+          h('span', { class: 'named' }, h('b', {}, CATALOGUES[who].name), h('span', { class: 'says' }, CATALOGUES[who].short)),
+          h('button', { class: 'primary', type: 'button', 'aria-label': `Ask ${CATALOGUES[who].name} this once`, onclick: () => ask(who) }, 'Ask')),
+        h('button', { class: 'every', type: 'button', 'aria-label': `Always ask ${CATALOGUES[who].name}`, 'aria-pressed': 'false', onclick: () => always(who, true) },
+          h('span', {}, 'Ask every time I look for a name'), h('span', { class: 'switch', 'aria-hidden': 'true' })))));
   }
   page(
     h('h2', { dir: 'auto' }, `“${words}”`),

@@ -151,6 +151,10 @@ test('a name is looked for in the lists kept on the device, and Apple is asked o
   await expect(found(page).locator('li .name')).toHaveText(['Arabic in Ten Minutes']);
   await expect(found(page).locator('li .says')).toHaveText('in Short lists · Short lessons for the bus.');
   await expect(found(page).locator('.asked.offer')).toContainText('Asking sends the one you choose the words you typed and nothing else.');
+  // Each a card of its own: who it is, one button to ask now, and the standing choice under it.
+  await expect(found(page).locator('.source b')).toHaveText(['Apple', 'fyyd']);
+  await expect(found(page).locator('.source .primary')).toHaveText(['Ask', 'Ask']);
+  await expect(found(page).locator('.source .every')).toHaveText(['Ask every time I look for a name', 'Ask every time I look for a name']);
   await found(page).getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
   await expect(found(page).locator('li .act')).toHaveText('On News');
   // What was typed is still in its box.

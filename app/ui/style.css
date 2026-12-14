@@ -738,6 +738,21 @@ body[data-playing] #discover { padding-bottom: 6rem; }
 .finding li button.thing:hover { filter: none; }
 .finding li button.thing:hover .name { color: var(--acc); }
 .found .offer .tools { margin-top: .6rem; }
+/* Who can be asked: a card each, in the manner of a settings row. */
+.found .source { margin-top: .75rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+.found .source .who { display: flex; align-items: center; gap: .75rem; padding: .75rem .75rem .75rem 1rem; }
+.found .source .mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: hsl(14 71% 39% / .12); color: hsl(14 71% 39%); }
+.found .source .mark svg { width: 1.2rem; height: 1.2rem; }
+.found .source .named { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.found .source .named b { font-size: .94rem; font-weight: 600; }
+.found .source .named .says { font-size: .75rem; color: var(--muted); }
+.found .source .primary { padding: .4rem 1.1rem; font-size: .82rem; }
+.found .source .every { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; border-radius: 0; border-top: 1px solid var(--rule); background: none; padding: .65rem .75rem .65rem 1rem; font-size: .84rem; font-weight: 500; color: var(--muted); text-align: start; }
+.found .source .every:hover { background: var(--low); filter: none; }
+.switch { position: relative; flex: none; width: 2.5rem; height: 1.4rem; border-radius: 99px; background: var(--recessed); border: 1px solid var(--rule); }
+.switch::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: calc(1.4rem - 6px); height: calc(1.4rem - 6px); border-radius: 50%; background: var(--raised); box-shadow: 0 1px 2px #0003; }
+[aria-pressed=true] > .switch { background: hsl(14 71% 39%); border-color: transparent; }
+[aria-pressed=true] > .switch::after { inset-inline-start: auto; inset-inline-end: 2px; }
 .found .asked > .quiet { margin-top: .6rem; padding-inline: 0; }
 #notice {
   position: fixed;

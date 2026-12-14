@@ -463,3 +463,41 @@ test('a shelf\'s settings are a page, not a box over the screen: the whole scree
   await sheet.getByRole('button', { name: 'Back' }).click();
   await expect(sheet).toBeHidden();
 });
+
+test('on a phone, a page asked for from the side menu takes the menu\'s place', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.setViewportSize({ width: 384, height: 824 });
+  await page.goto(device.url);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.locator('#shelves')).toBeVisible();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'New shelf' }).click();
+  // The menu is gone and the page has the screen, in front of everything.
+  const sheet = page.locator('dialog');
+  await expect(sheet.locator('h3')).toHaveText('A new shelf');
+  await expect(page.locator('#shelves')).toBeHidden();
+  await expect(page.locator('#shade')).toBeHidden();
+  // It can be used: pressing in it does not send it away.
+  await sheet.locator('input[type=text]').click();
+  await expect(sheet).toBeVisible();
+  // One step back leaves the first screen, with no menu and no page.
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#shelves')).toBeHidden();
+  await expect(page.locator('#home')).toBeVisible();
+
+  // And a shelf can be made that way.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'New shelf' }).click();
+  await sheet.locator('input[type=text]').fill('Cooking');
+  await sheet.getByRole('button', { name: 'Make it' }).click();
+  await expect.poll(async () => (await device.call('overview')).shelves.map((s) => s.name)).toContain('Cooking');
+  // A new shelf opens on its settings, to be set up; done, it is there.
+  await expect(sheet.locator('h3')).toHaveText('How this shelf treats things');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#list-heading')).toHaveText('Cooking');
+  await page.goBack();
+  await expect(page.locator('#home')).toBeVisible();
+});

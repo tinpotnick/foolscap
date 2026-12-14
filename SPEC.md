@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 39, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 40, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -486,6 +486,11 @@ being packaged. However it arrives, the address is put in Discover's
 box and looked at as any other is (§6.3, "A look before following"):
 nothing is followed by opening a link. A list's address opens the
 list.
+
+**How the catalogues are offered (changed 2026-12-14, from use).** Not
+a row of four buttons. Each catalogue is a card: who it is in a few
+words, one button, "Ask", and under a rule the standing choice as a
+switch, "Ask every time I look for a name".
 
 ### 6.4 Giving back
 
