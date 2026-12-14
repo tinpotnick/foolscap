@@ -1,6 +1,6 @@
 // Finding things to follow: lists that people keep, and a name looked for
 // in them (SPEC.md §6.1).
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, shortList, PHONE } from './helpers.js';
 
@@ -138,4 +138,29 @@ test('a list is followed by its address, and one that is not a list is refused i
   await page.getByRole('button', { name: 'Follow this list' }).click();
   await expect(page.getByRole('button', { name: 'Stop following this list' })).toBeVisible();
   expect((await device.call('lists')).lists.map((l) => l.title)).toEqual(['Short lists']);
+});
+
+test('a shelf is shared as a list, which someone else can then follow', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await device.follow(device.blog, 'news');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: 'Shelf settings' }).click();
+  await page.getByRole('button', { name: 'Share as a list…' }).click();
+  await expect(page.locator('dialog h3')).toHaveText('Share Study as a list');
+  await expect(page.locator('dialog .note').first()).toContainText('one small file naming the feed on this shelf');
+  await page.getByLabel('Called').fill('Arabic for learners');
+  await page.getByLabel('Kept by').fill('Ada');
+  const saving = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save the list as a file' }).click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe('arabic-for-learners.opml');
+  await expect(page.locator('#notice')).toContainText('Saved a list of one feed');
+
+  // Put where it has an address, it is a list like any other: only that
+  // shelf is on it, with what the feed says of itself.
+  writeFileSync(path.join(device.extra, 'mine.opml'), readFileSync(await saved.path()));
+  const list = await device.call('list_open', { address: `${device.url}extra/mine.opml` });
+  expect([list.title, list.keeper]).toEqual(['Arabic for learners', 'Ada']);
+  expect(list.names.map((n) => [n.title, n.about, n.followed])).toEqual([['Arabic in Ten Minutes', 'Short lessons for the bus.', 'Study']]);
 });

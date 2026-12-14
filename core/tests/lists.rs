@@ -147,3 +147,28 @@ fn a_catalogue_is_too_long_to_be_a_list() {
     let file = opml::read_list(&format!("<opml><body>{many}</body></opml>"), "https://example.org/all.opml").unwrap();
     assert_eq!((file.items.len(), file.more), (2000, 100));
 }
+
+#[test]
+fn a_shelf_is_saved_as_a_list_that_can_be_followed() {
+    let mut library = Library::in_memory().unwrap();
+    let address = "https://example.org/arabic/feed.xml";
+    let id = library.subscribe(address, "study").unwrap();
+    let parsed = foolscap_core::feed::parse(include_bytes!("feeds/podcast.xml"), address).unwrap();
+    library.store_fetched(&id, &parsed, None, None).unwrap();
+    library.subscribe("https://elsewhere.example.net/feed", "news").unwrap();
+
+    let (text, count) = opml::shelf_list(&library, "study", "Arabic for learners", "Ada & co").unwrap();
+    assert_eq!(count, 1);
+    // What was saved reads back as a list, with only that shelf on it.
+    let list = opml::read_list(&text, "https://ada.example.net/arabic.opml").unwrap();
+    assert_eq!((list.title.as_str(), list.keeper.as_deref()), ("Arabic for learners", Some("Ada & co")));
+    assert_eq!(list.items.len(), 1);
+    assert_eq!((list.items[0].title.as_str(), list.items[0].address.as_str()), (parsed.title.as_str(), address));
+    assert!(list.items[0].about.as_deref().is_some_and(|a| !a.is_empty() && a.chars().count() <= 200));
+
+    // With no name given it is called what the shelf is, and names no keeper.
+    let (text, _) = opml::shelf_list(&library, "study", " ", "").unwrap();
+    let list = opml::read_list(&text, "https://ada.example.net/arabic.opml").unwrap();
+    assert_eq!((list.title.as_str(), list.keeper), ("Study", None));
+    assert!(opml::shelf_list(&library, "no-such-shelf", "", "").is_err());
+}

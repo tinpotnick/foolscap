@@ -207,6 +207,48 @@ pub fn export(library: &Library) -> Result<String> {
     Ok(out)
 }
 
+/// One shelf as a list for others to follow (SPEC.md §6.4): what it is
+/// called, who keeps it if they care to say, and each feed with its site
+/// and a sentence of what it says about itself. Gives the file and how
+/// many feeds it names.
+pub fn shelf_list(library: &Library, shelf: &str, title: &str, keeper: &str) -> Result<(String, usize)> {
+    let shelf = library.shelf(shelf)?;
+    let title = if title.trim().is_empty() { shelf.name.as_str() } else { title.trim() };
+    let mut out = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>{}</title>\n",
+        escape(title)
+    );
+    if !keeper.trim().is_empty() {
+        out.push_str(&format!("    <ownerName>{}</ownerName>\n", escape(keeper.trim())));
+    }
+    out.push_str("  </head>\n  <body>\n");
+    let mut count = 0;
+    for f in library.feeds()?.iter().filter(|f| f.shelf == shelf.id) {
+        let about = f.description.as_deref().map(crate::feed::plain_text).map(|t| sentence(&t)).filter(|t| !t.is_empty());
+        out.push_str(&format!(
+            "    <outline type=\"rss\" text=\"{0}\" title=\"{0}\" xmlUrl=\"{1}\"{2}{3}/>\n",
+            escape(&f.title),
+            escape(&f.address),
+            f.site.as_ref().map(|s| format!(" htmlUrl=\"{}\"", escape(s))).unwrap_or_default(),
+            about.map(|a| format!(" description=\"{}\"", escape(&a))).unwrap_or_default(),
+        ));
+        count += 1;
+    }
+    out.push_str("  </body>\n</opml>\n");
+    Ok((out, count))
+}
+
+/// The first sentence of some words, or their opening if it runs long.
+fn sentence(words: &str) -> String {
+    let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let end = words.char_indices().find(|(at, c)| *at >= 30 && matches!(c, '.' | '!' | '?')).map(|(at, c)| at + c.len_utf8());
+    match end {
+        Some(end) if end <= 200 => words[..end].to_string(),
+        _ if words.chars().count() <= 180 => words,
+        _ => format!("{}…", words.chars().take(170).collect::<String>().trim_end()),
+    }
+}
+
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }

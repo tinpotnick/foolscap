@@ -2142,8 +2142,51 @@ function shelfSettings(shelf) {
           }
         },
       }, 'Remove this shelf'),
+      h('button', { type: 'button', onclick: () => shareShelf(shelf) }, 'Share as a list…'),
       h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
   );
+}
+
+/// Save a shelf as a list for others to follow (SPEC.md §6.4).
+function shareShelf(shelf) {
+  const feeds = state.overview.shelves.find((s) => s.id === shelf.id)?.feeds.length ?? 0;
+  const title = h('input', { type: 'text', value: shelf.name, required: true });
+  const keeper = h('input', { type: 'text', placeholder: 'your name, if you like' });
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  dialog(h('form', {
+    class: 'finding',
+    method: 'dialog',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      try {
+        const { text, count } = await call('shelf_list', { shelf: shelf.id, title: title.value, keeper: keeper.value });
+        const name = title.value.trim() || shelf.name;
+        let where = 'your downloads';
+        if (tauri) {
+          where = await tauri.core.invoke('save_list', { name, text });
+        } else {
+          const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/xml' })), download: `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'list'}.opml` });
+          link.click();
+          URL.revokeObjectURL(link.href);
+        }
+        closeDialog();
+        notice(`Saved a list of ${count === 1 ? 'one feed' : `${count} feeds`} as ${where}. Put it anywhere that gives it an address, and anyone can follow it.`);
+      } catch (err) {
+        problem.textContent = sentence(err);
+      }
+    },
+  },
+    h('h3', {}, `Share ${shelf.name} as a list`),
+    h('p', { class: 'note' }, feeds
+      ? `A list is one small file naming the ${feeds === 1 ? 'feed' : `${feeds} feeds`} on this shelf. Put it anywhere that gives it an address, such as a site of your own, and anyone can follow it. Nothing about what you have heard or kept goes in it.`
+      : 'Nothing is followed on this shelf yet, so there is nothing to share.'),
+    h('label', {}, 'Called', title),
+    h('label', {}, 'Kept by', keeper),
+    h('p', { class: 'note' }, 'Foolscap cannot hold the file for you: there is no Foolscap server. When the shelf changes, save it again to the same place.'),
+    problem,
+    h('div', { class: 'buttons' },
+      h('button', { type: 'button', onclick: closeDialog }, 'Cancel'),
+      h('button', { class: 'primary', type: 'submit', disabled: !feeds }, 'Save the list as a file'))));
 }
 
 // ---- In and out --------------------------------------------------------

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 31, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 32, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -363,9 +363,9 @@ Open: who looks over proposals; who keeps each starting podcast list.
   is published at all. Lists kept by others are not carried.
 
 Not built: asking a catalogue for a name (§6.3); a page for a feed not
-yet followed, to try it first; what your feeds recommend (§6.2); saving
-a shelf as a list (§6.4); bringing feeds in with sorting; the first
-screen offering lists. The command line does not know lists yet.
+yet followed, to try it first; what your feeds recommend (§6.2);
+bringing feeds in with sorting; the first screen offering lists. The
+command line does not know lists yet.
 
 ### 6.2 What your feeds recommend
 
@@ -414,6 +414,15 @@ key; those are found by address.
 
 Any shelf can be saved as an OPML list, in the form §6.1 follows, to put
 on a site of one's own. That is the whole of the social side for now.
+
+**As built (2026-12-14).** A shelf's settings have "Share as a list": it
+asks what the list is called and, if the person cares to say, who keeps
+it, and saves one file naming the shelf's feeds, each with its site and
+a sentence of what it says about itself. Nothing about what was heard or
+kept goes in it. The app says plainly that it cannot hold the file:
+putting it somewhere with an address is the person's to do, and it is
+saved again when the shelf changes. Saved from the window it goes to
+Downloads. Not checked on a phone.
 
 ## 7. Data
 

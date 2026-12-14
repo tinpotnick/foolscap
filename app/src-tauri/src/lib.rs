@@ -38,6 +38,18 @@ fn export_to_downloads(handle: tauri::AppHandle, app: tauri::State<'_, App>) -> 
     Ok(path.display().to_string())
 }
 
+/// Write a list made from a shelf as a file in Downloads. Gives its name.
+/// The file's name is made from letters, digits and dashes only.
+#[tauri::command]
+fn save_list(handle: tauri::AppHandle, name: String, text: String) -> Result<String, String> {
+    let plain: String = name.chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+    let plain = plain.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-");
+    let dir = handle.path().download_dir().map_err(|e| format!("could not find the Downloads folder ({e})"))?;
+    let path = dir.join(format!("{}.opml", if plain.is_empty() { "list" } else { &plain }));
+    std::fs::write(&path, text).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    Ok(path.display().to_string())
+}
+
 /// The phone's player (PlayerPlugin.kt): a service that plays with the
 /// app off the screen. The page asks it through this one command.
 #[cfg(target_os = "android")]
@@ -95,7 +107,7 @@ pub fn run() {
             app.manage(App(shell));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![call, open_link, export_to_downloads, note, player])
+        .invoke_handler(tauri::generate_handler![call, open_link, export_to_downloads, save_list, note, player])
         .run(tauri::generate_context!())
         .expect("Foolscap could not start");
 }
