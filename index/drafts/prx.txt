@@ -1,0 +1,516 @@
+A draft of "PRX", made from https://www.prx.org/shows on 2026-12-14.
+It is a draft: read it before it goes anywhere.
+
+Kept: 80
+  All In with Chris Hayes
+    https://feeds.simplecast.com/K5Wu8vub
+    found behind https://www.kurtandersen.com/studio-360
+  Antiques Roadshow Detours
+    https://www.wgbh.org/podcasts/detours/rss.xml
+    found behind https://www.wgbh.org/podcasts/detours
+  Articles Of Interest
+    https://articlesofinterest.substack.com/feed
+    found behind https://articlesofinterest.substack.com/
+  Basic Black Podcast
+    https://www.wgbh.org/podcasts/basic-black/rss.xml
+    found behind https://www.wgbh.org/podcasts/basic-black
+  Benjamen Walker's Theory of Everything
+    http://feeds.prx.org/toe
+    found behind https://theoryofeverythingpodcast.com/
+  The Big Dig
+    https://www.wgbh.org/podcasts/the-big-dig-series/rss.xml
+    found behind https://www.wgbh.org/podcasts/the-big-dig-series
+  Bite
+    http://feeds.feedburner.com/bite-podcast
+    found behind https://www.motherjones.com/topics/bite/
+  Black Velvet Fairies
+    https://publicfeeds.net/f/5142/feed-rss.xml
+    found behind https://emeraldanvil.com/blackvelvetfairies/
+  Boston Public Radio Podcast
+    https://www.wgbh.org/podcasts/boston-public-radio/rss.xml
+    found behind https://www.wgbh.org/podcasts/boston-public-radio
+  Built: Commercial Real Estate's Leading Voices
+    https://feed.fnf.com
+    found behind https://www.builtpodcast.com/
+  Buzzkill, presented by REAP/SOW
+    https://publicfeeds.net/f/1083/buzzkill/feed-rss.xml
+    found behind https://thefern.org/podcasts/buzzkill/
+  Cellblocks to Mountaintops
+    https://publicfeeds.net/f/6099/feed-rss.xml
+    found behind https://www.cellblockstomountaintops.com/
+  Chutzpod!
+    https://f.prxu.org/786/feed-rss.xml
+    found behind https://chutzpod.com/
+  Classical Performance
+    https://feeds.wgbh.org/163/feed-rss.xml
+    found behind https://www.classicalwcrb.org/episodes/2019-10-29/classical-performance-podcast
+  College Uncovered
+    https://www.wgbh.org/podcasts/college-uncovered/rss.xml
+    found behind https://www.wgbh.org/podcasts/college-uncovered
+  The Creeping Hour
+    https://www.wgbh.org/podcasts/the-creeping-hour/rss.xml
+    found behind https://www.wgbh.org/podcasts/the-creeping-hour
+  Division Street Revisited
+    https://publicfeeds.net/f/8871/division-street-revisted
+    found behind https://podcasts.apple.com/us/podcast/division-street-revisited/id1781688985
+  Ear Hustle
+    https://feeds.earhustlesq.com/earhustlesq
+    found behind https://www.earhustlesq.com/
+  Embodied
+    https://embodied.feed.wunc.org/
+    found behind https://www.wunc.org/show/embodied-radio-show
+  Everything is Alive
+    http://feeds.everythingisalive.com/everythingisalive
+    found behind https://www.everythingisalive.com/
+  Food, We Need To Talk
+    https://feed.foodweneedtotalk.com
+    found behind https://www.foodweneedtotalk.com/
+  The FRONTLINE Dispatch
+    https://feeds.frontline.org/TheFrontlineDispatch
+    found behind https://www.pbs.org/wgbh/frontline/podcast/dispatch/
+  The Heart
+    http://feeds.feedburner.com/AudioSmut
+    found behind https://www.theheartradio.org/
+  How to Save a Country
+    https://feeds.rooseveltinstitute.org
+    found behind https://rooseveltinstitute.org/the-latest/podcast-how-to-save-a-country/
+  Hyperfixed
+    https://feed.hyperfixedpod.com/
+    found behind https://www.hyperfixedpod.com/
+  In The Scenes Behind Plain Sight
+    https://feed.itsbps.condos/
+    found behind https://itsbps.condos/
+  Inflection Point with Lauren Schiller
+    https://publicfeeds.net/f/74/feed-rss.xml
+    found behind https://www.inflectionpointradio.org/
+  The Joy of Why
+    https://www.quantamagazine.org/feed/the-joy-of-why
+    found behind https://www.quantamagazine.org/tag/the-joy-of-why/
+  Judas and the Black Messiah Podcast
+    https://publicfeeds.net/f/366/feed-rss.xml
+    found behind https://www.radiotopia.fm/podcasts/judas-and-the-black-messiah-podcast
+  Keyshawn Solves It
+    https://www.wgbh.org/podcasts/keyshawn-solves-it/rss.xml
+    found behind https://www.wgbh.org/podcasts/keyshawn-solves-it
+  The Kitchen Sisters Present
+    https://feeds.fugitivewaves.org/fugitivewaves
+    found behind https://kitchensisters.org/present/
+  Know What You See with Brian Lowery
+    https://publicfeeds.net/f/414/feed-rss.xml
+    found behind https://www.knowwhatyousee.com/podcast
+  Light Box
+    https://publicfeeds.net/f/17748/feed-rss.xml
+    found behind https://podcasts.apple.com/us/podcast/light-box/id6798327577
+  Live Wire with Luke Burbank
+    https://feed.livewireradio.org/
+    found behind http://www.livewireradio.org/
+  Living on Earth
+    https://feeds.megaphone.fm/livingonearth
+    found behind https://www.loe.org/
+  Long Shadow
+    https://publicfeeds.net/f/6760/feed-rss.xml
+    found behind https://longshadowpodcast.com/news/-long-shadow-new-season-breaking-the-internet-
+  Lost Women of Science
+    https://feed.lostwomenofscience.org
+    found behind https://www.lostwomenofscience.org/
+  the memory palace
+    http://feeds.thememorypalace.us/thememorypalace
+    found behind https://thememorypalace.us/
+  Milky Way Underground
+    https://feeds.milkywayunderground.com/
+    found behind https://milkywayunderground.com/
+  The Mortified Podcast
+    https://feeds.getmortified.com/MortifiedPod
+    found behind https://getmortified.com/audio/podcast/
+  The Moth
+    https://rss.amperwave.net/v2/feed/audacynetwork/the-moth
+    found behind https://themoth.org/
+  Mothers of Invention
+    http://rss.mothersofinvention.show
+    found behind https://www.mothersofinvention.online/
+  Movement with Meklit Hadero
+    https://publicfeeds.net/f/356/feed-rss.xml
+    found behind https://movementstories.com/
+  Newts!
+    https://feeds.feedburner.com/newtspodcast
+    found behind https://www.newtspod.com/
+  No Small Endeavor with Lee C. Camp
+    https://feeds.megaphone.fm/TSF6225871961
+    found behind https://nosmallendeavor.com/
+  On Campus Radio
+    https://feeds.wgbh.org/168/feed-rss.xml
+    found behind https://podcasts.apple.com/us/podcast/on-campus-radio/id1290384237
+  One by Willie
+    https://publicfeeds.net/f/8970/one-by-willie
+    found behind https://www.onebywillie.com/
+  Optimist Economy
+    https://publicfeeds.net/f/14811/feed-rss.xml
+    found behind https://optimisteconomy.com/
+  Over the Road
+    https://feed.overtheroad.fm/
+    found behind https://www.overtheroad.fm/
+  Passenger List
+    https://feed.passengerlist.org/
+    found behind https://passengerlist.org/
+  PRX: Echoes Interview Podcast
+    https://echoes.org/feed/podcast/
+    found behind https://echoes.org/
+  The Quanta Podcast
+    https://quantapodcast.quantamagazine.org/
+    found behind https://www.quantamagazine.org/tag/quanta-podcast/
+  Radiotopia Presents: We're Doing the Wiz
+    http://feeds.radiotopia.fm/radiotopia-showcase
+    found behind https://radiotopiapresents.fm/shocking-heartbreaking-transformative
+  Radiotopia Presents: We're Doing the Wiz
+    https://feeds.feedburner.com/radiotopia-showcase
+    found behind https://www.redforrevolution.com/
+  The Recipe with Kenji and Deb
+    https://feed.therecipepodcast.com/
+    found behind https://www.therecipepodcast.com/
+  Reveal
+    https://revealnews.org/feed/
+    found behind https://www.revealnews.org/
+  Salud
+    https://www.wgbh.org/podcasts/salud/rss.xml
+    found behind https://www.wgbh.org/salud
+  SAPIENS: A Podcast for Everything Human
+    https://podcast.sapiens.org/
+    found behind https://www.sapiens.org/podcast-seasons/
+  Scene on Radio
+    https://feeds.sceneonradio.org/SceneOnRadio
+    found behind https://sceneonradio.org/
+  The Science of Happiness
+    https://greatergood.berkeley.edu/podcasts/rss/the_science_of_happiness
+    found behind https://greatergood.berkeley.edu/podcasts/series/the_science_of_happiness
+  Second Sunday
+    https://publicfeeds.net/f/4779/feed-rss.xml
+    found behind https://podcasts.apple.com/us/podcast/second-sunday/id1708662302
+  Skeptoid
+    https://feed.skeptoid.com
+    found behind https://skeptoid.com/
+  SongWriter
+    https://publicfeeds.net/f/7452/feed-rss.xml
+    found behind https://songwriterpodcast.com/
+  Sound Opinions
+    http://feeds.feedburner.com/TheSoundOpinionsPodcast
+    found behind https://www.soundopinions.org/
+  Sports In America with David Greene
+    https://publicfeeds.net/f/1314/feed-rss.xml
+    found behind https://whyy.org/episodes/introducing-sports-in-america-with-david-greene/
+  Staying Human with Dr. Vivek Murthy
+    https://vivekmurthy.substack.com/feed
+    found behind https://vivekmurthy.substack.com/
+  The Stoop
+    http://www.thestoop.org/home?format=rss
+    found behind https://www.thestoop.org/
+  This American Life
+    https://www.thisamericanlife.org/podcast/rss.xml
+    found behind https://www.thisamericanlife.org/
+  This Day (An America 250 History Show)
+    https://thisday.feed.electionhistory.show/
+    found behind https://www.jodyavirgan.com/political-history-show
+  Timestorm
+    http://feeds.feedburner.com/timestorm
+    found behind https://www.timestormseries.com/
+  Un(re)solved
+    https://feeds.wgbh.org/381/feed-rss.xml
+    found behind https://www.pbs.org/wgbh/frontline/unresolved/podcast/
+  Under the Radar Podcast
+    https://www.wgbh.org/podcasts/under-the-radar/rss.xml
+    found behind https://www.wgbh.org/podcasts/under-the-radar
+  Unseen & Unheard
+    https://feed.unseenunheardpodcast.com/
+    found behind https://www.hopeforschizophrenia.com/unseen-and-unheard-podcast/
+  Unseen Upside: Investments Beyond Their Returns
+    https://unseen-upside.feed.cambridgeassociates.com
+    found behind https://www.cambridgeassociates.com/unseenupside/
+  Us & Them
+    https://feedpress.me/usthempodcast
+    found behind https://wvpublic.org/podcasts/us-them/
+  The West Wing Weekly
+    https://feeds.thewestwingweekly.com/westwingweekly
+    found behind https://thewestwingweekly.com/
+  What Is Owed?
+    https://www.wgbh.org/podcasts/what-is-owed/rss.xml
+    found behind https://www.wgbh.org/podcasts/what-is-owed
+  What's Ray Saying?
+    https://drraychristian.com/podcast-feed.xml
+    found behind https://drraychristian.com/the-podcast
+  Wisdom and Practice
+    https://publicfeeds.net/f/7551/feed-rss.xml
+    found behind https://podcasts.apple.com/us/podcast/wisdom-and-practice/id1748199932
+  The Wise Unknown
+    https://publicfeeds.net/f/4911/feed-rss.xml
+    found behind https://podcasts.apple.com/us/podcast/the-wise-unknown/id1708419018
+
+Left out: 134
+  (no words)  https://afropop.org/page/podcasts
+    no feed was found there
+  (no words)  https://jazzafterhours.net/
+    its feed has no sound in it (https://jazzafterhours.net/feed/); use --any to keep such feeds
+  (no words)  https://jazzhappeningnow.com/
+    its feed has no sound in it (https://jazzhappeningnow.com/feed/); use --any to keep such feeds
+  (no words)  https://think.kera.org/podcast/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.latinousa.org/
+    its feed has no sound in it (https://www.latinousa.org/feed/); use --any to keep such feeds
+  (no words)  https://www.kcrw.com/news/shows/left-right-center
+    could not be read (HTTPError: HTTP Error 429: Too Many Requests)
+  (no words)  https://www.177milkstreet.com/radio
+    no feed was found there
+  (no words)  https://www.wqed.org/fm/pittsburgh-symphony-radio
+    could not be read (URLError: <urlopen error _ssl.c:1129: The handshake operation timed out>)
+  (no words)  https://www.kcrw.com/culture/shows/the-sam-sanders-show
+    could not be read (HTTPError: HTTP Error 429: Too Many Requests)
+  (no words)  https://snapjudgment.org/
+    its feed has no sound in it (https://snapjudgment.org/feed/); use --any to keep such feeds
+  (no words)  https://www.pri.org/
+    no feed was found there
+  (no words)  https://therecord.media/podcast
+    its feed has no sound in it (https://therecord.media/feed); use --any to keep such feeds
+  Radiotopia  http://www.radiotopia.fm/
+    no feed was found there
+  (no words)  https://www.177milkstreet.com/about?tw_source=google&tw_adid=687568065003&tw_campaign=14162768294&gad_source=1&gclid=Cj0KCQiAvvO7BhC-ARIsAGFyToWGak-BWHMHUQrj9MtOpFCKkP2tNGAYkrc6tTu93iYvA77yThhx0nwaAqYLEALw_wcB
+    no feed was found there
+  (no words)  https://homecooking.show/
+    its feed has no sound in it (https://homecooking.show/episodes?format=rss); use --any to keep such feeds
+  (no words)  https://www.livewireradio.org/
+    the same feed as Live Wire with Luke Burbank
+  (no words)  https://radiotopiapresents.fm/my-mother-made-me
+    no feed was found there
+  (no words)  https://www.theparisreview.org/podcast
+    its feed has no sound in it (https://feeds.feedburner.com/TheParisReviewBlog); use --any to keep such feeds
+  (no words)  https://npg.si.edu/podcasts
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.thespecialsaucepodcast.com/
+    could not be read (HTTPError: HTTP Error 500: Internal Server Error)
+  (no words)  https://radiotopiapresents.fm/ways-of-hearing
+    the same feed as Radiotopia Presents: We're Doing the Wiz
+  (no words)  https://radiotopiapresents.fm/bot-love
+    no feed was found there
+  (no words)  https://shiftshow.ai/
+    no feed was found there
+  (no words)  https://airandspace.si.edu/learn/airspace-podcast
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://psychedelics.berkeley.edu/altered-states-podcast/
+    its feed has no sound in it (https://psychedelics.berkeley.edu/feed/); use --any to keep such feeds
+  (no words)  https://www.sciencenews.org/article/deep-end-podcast-trailer
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.pbs.org/show/eons/
+    no feed was found there
+  (no words)  https://radiotopiapresents.fm/the-great-god-of-depression
+    no feed was found there
+  (no words)  https://www.carnegiehall.org/Explore/Podcasts/Great-Music-Teaching
+    could not be read (HTTPError: HTTP Error 302: The HTTP server returned a redirect error that would lead to an infinite loop.
+The last 30x error message was:
+Fou
+  (no words)  https://www.chipublib.org/library-for-the-people/
+    no feed was found there
+  (no words)  https://www.pbs.org/wgbh/nova/podcast/
+    no feed was found there
+  (no words)  https://www.nybg.org/plantpeople/
+    its feed has no sound in it (https://www.nybg.org/feed/); use --any to keep such feeds
+  (no words)  https://whyy.org/programs/the-pulse/
+    no feed was found there
+  (no words)  https://transom.org/topics/soundschool/
+    its robots file says not to
+  (no words)  https://www.silkroad.org/american-railroad-podcast
+    its feed has no sound in it (https://www.silkroad.org/american-railroad-podcast?format=rss); use --any to keep such feeds
+  (no words)  https://www.classicalwcrb.org/episodes/2019-10-29/the-answered-question
+    no feed was found there
+  (no words)  https://www.bottomofthemap.media/
+    its feed has no sound in it (https://www.bottomofthemap.media/about?format=rss); use --any to keep such feeds
+  (no words)  https://cancionexploder.com/
+    its feed has no sound in it (https://cancionexploder.com/feed); use --any to keep such feeds
+  (no words)  https://www.hangupshow.com/
+    its robots file says not to
+  (no words)  https://www.pbs.org/wgbh/masterpiece/podcasts/
+    no feed was found there
+  (no words)  https://www.pbs.org/wgbh/masterpiece/podcasts/mining-poldark/
+    no feed was found there
+  (no words)  https://www.nightingaleofiran.com/
+    could not be read (URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1147)>)
+  (no words)  https://defector.com/normal-gossip-podcast
+    its feed has no sound in it (https://defector.com/feed); use --any to keep such feeds
+  (no words)  https://songexploder.net/
+    its feed has no sound in it (https://songexploder.net/feed); use --any to keep such feeds
+  (no words)  https://peabodyawards.com/podcast/
+    its feed has no sound in it (https://peabodyawards.com/feed/); use --any to keep such feeds
+  (no words)  https://www.sleepwithmepodcast.com/
+    its feed has no sound in it (https://www.sleepwithmepodcast.com/feed/); use --any to keep such feeds
+  (no words)  https://www.livewireradio.org/dampjanuary
+    the same feed as Live Wire with Luke Burbank
+  (no words)  https://www.wunc.org/show/embodied
+    the same feed as Embodied
+  (no words)  https://www.pbs.org/show/american-veteran/
+    no feed was found there
+  (no words)  https://www.nps.gov/subjects/womenshistory/and-nothing-less-podcast.htm
+    no feed was found there
+  (no words)  https://www.splcenter.org/
+    no feed was found there
+  (no words)  https://www.blackinappalachia.org/podcast
+    no feed was found there
+  (no words)  https://americanhistory.si.edu/collected
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://longshadowpodcast.com/
+    the same feed as Long Shadow
+  (no words)  https://americanarchive.org/about-the-american-archive/podcast
+    no feed was found there
+  (no words)  https://revealnews.org/podcast/
+    the same feed as Reveal
+  (no words)  https://radiotopiapresents.fm/spacebridge
+    no feed was found there
+  (no words)  https://www.smithsonianmag.com/podcast/
+    no feed was found there
+  (no words)  https://pbskids.org/arthur/podcast
+    no feed was found there
+  (no words)  https://www.npr.org/podcasts/474377890/but-why-a-podcast-for-curious-kids
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.cozycritterspodcast.com/
+    no feed was found there
+  (no words)  https://www.ochentastudio.com/cultureverse
+    its feed has no sound in it (https://www.ochentastudio.com/cultureverse?format=rss); use --any to keep such feeds
+  (no words)  https://www.trax.fm/the-genius-generation
+    its feed has no sound in it (https://medium.com/feed/public-radio-exchange); use --any to keep such feeds
+  (no words)  https://pbskids.org/jammingonthejob/podcast
+    no feed was found there
+  (no words)  https://www.onassis.org/initiatives/onassis-podcasts/live-from-mount-olympus-main
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.nps.gov/subjects/womenshistory/magic-sash-podcast.htm
+    no feed was found there
+  (no words)  https://pbskids.org/molly/podcast
+    no feed was found there
+  (no words)  https://getmortified.com/audio/trouble/
+    its feed has no sound in it (https://getmortified.com/feed/); use --any to keep such feeds
+  (no words)  https://pbskids.org/pinkalicious/podcast
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://www.thirteen.org/podcasts/the-plate-show/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.trax.fm/thats-totally-normal
+    its feed has no sound in it (https://medium.com/feed/public-radio-exchange); use --any to keep such feeds
+  (no words)  https://podcasts.apple.com/us/podcast/we-got-you/id1533795851
+    no feed was found there
+  (no words)  https://pbskids.org/wombats/podcasts/
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://radiotopiapresents.fm/a-hit-dog-will-holler
+    the same feed as Radiotopia Presents: We're Doing the Wiz
+  (no words)  https://www.pbs.org/show/its-lit/
+    no feed was found there
+  (no words)  https://www.goldhawkproductions.com/mumbai-crime
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://www.livewireradio.org/openbook
+    the same feed as Live Wire with Luke Burbank
+  (no words)  https://xthedivide.org/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.wgbh.org/people/joe-mathieu
+    no feed was found there
+  (no words)  https://www.nytimes.com/column/ezra-klein-podcast
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.wgbh.org/tags/fire-in-the-valley-the-podcast
+    its feed has no sound in it (https://www.wgbh.org/tags/fire-in-the-valley-the-podcast.rss); use --any to keep such feeds
+  (no words)  https://www.npr.org/podcasts/820618879/in-it-together
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.wgbh.org/tags/innovation-hub
+    its feed has no sound in it (https://www.wgbh.org/tags/innovation-hub.rss); use --any to keep such feeds
+  (no words)  https://www.motherjones.com/topics/the-mother-jones-podcast/
+    its feed has no sound in it (https://www.motherjones.com/feed/); use --any to keep such feeds
+  (no words)  https://radiotopiapresents.fm/the-polybius-conspiracy
+    the same feed as Radiotopia Presents: We're Doing the Wiz
+  (no words)  https://www.wfyi.org/programs/sick
+    no feed was found there
+  (no words)  https://inkstickmedia.com/category/podcast/
+    no feed was found there
+  (no words)  https://www.keranews.org/podcast-wake-up-with-kera-news
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://theworld.org/
+    no feed was found there
+  (no words)  https://www.interlochenpublicradio.org/points-north-1
+    its feed has no sound in it (https://www.interlochenpublicradio.org/points-north-1.rss); use --any to keep such feeds
+  (no words)  https://think.kera.org/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.wgbh.org/podcasts/all-revd-up
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://pod.link/101215657
+    could not be read (HTTPError: HTTP Error 429: Too Many Requests)
+  (no words)  https://www.howgodworks.org/
+    no feed was found there
+  (no words)  https://yr.media/adult-ish/
+    no feed was found there
+  (no words)  https://mermaidpalace.org/Appearances
+    its feed has no sound in it (https://mermaidpalace.org/rss); use --any to keep such feeds
+  (no words)  https://radiotopiapresents.fm/blind-guy-travels
+    no feed was found there
+  (no words)  https://nadiabolzweber.com/podcast/
+    its feed has no sound in it (https://nadiabolzweber.com/feed/); use --any to keep such feeds
+  (no words)  https://www.wgbh.org/shows/the-culture-show?utm_source=google&utm_medium=cpc&utm_campaign=news_br&gad_source=1&gclid=Cj0KCQjw4Oe4BhCcARIsADQ0csnWy7Zq8SoNLNjusZrX_u2vCpoIavc4uUuMn70ok8LNmG35JFLUZyUaArGpEALw_wcB
+    no feed was found there
+  (no words)  https://radiotopiapresents.fm/errthang
+    no feed was found there
+  (no words)  https://www.magicintheunitedstates.com/
+    no feed was found there
+  (no words)  https://pod.link/1841902131
+    could not be read (HTTPError: HTTP Error 429: Too Many Requests)
+  (no words)  https://www.themodernwest.org/
+    no feed was found there
+  (no words)  https://www.neverpo.st/
+    its feed has no sound in it (https://www.neverpo.st/rss/); use --any to keep such feeds
+  (no words)  https://www.cpr.org/podcast/on-something/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://www.wypr.org/show/out-of-the-blocks
+    no feed was found there
+  (no words)  https://partners.show/
+    no feed was found there
+  (no words)  https://www.kuer.org/show/preach
+    its feed has no sound in it (https://www.kuer.org/news.rss); use --any to keep such feeds
+  (no words)  https://www.proxypodcast.com/
+    no feed was found there
+  (no words)  https://quepasamidwest.com/
+    could not be read (URLError: <urlopen error [Errno -2] Name or service not known>)
+  (no words)  https://www.radiodiaries.org/
+    its feed has no sound in it (https://www.radiodiaries.org/blog-feed.xml); use --any to keep such feeds
+  (no words)  https://radiotopiapresents.fm/secrets
+    the same feed as Radiotopia Presents: We're Doing the Wiz
+  (no words)  https://selects.supportingcast.fm/
+    no feed was found there
+  (no words)  https://radiotopiapresents.fm/shithole-country
+    no feed was found there
+  (no words)  https://www.si.edu/sidedoor
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://worldchannel.org/show/stories-stage-podcast/
+    no feed was found there
+  (no words)  https://www.ragamaladance.org/subcontinuity
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://www.thisisdatingpodcast.com/
+    no feed was found there
+  (no words)  https://defector.com/try-hard-podcast
+    its feed has no sound in it (https://defector.com/feed); use --any to keep such feeds
+  (no words)  https://wpln.org/programs/versify-podcast/
+    its feed has no sound in it (https://wpln.org/feed/); use --any to keep such feeds
+  (no words)  https://www.ohitsbigron.com/
+    no feed was found there
+  (no words)  https://radiotopiapresents.fm/were-doing-the-wiz
+    the same feed as Radiotopia Presents: We're Doing the Wiz
+  (no words)  https://hbswk.hbs.edu/Pages/browse.aspx?HBSContentType=Podcast
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://yougetapodcast.com/
+    no feed was found there
+  (no words)  https://www.religionofsports.com/listen/in-the-moment/
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://www.religionofsports.com/listen/lost-in-sports/
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://www.religionofsports.com/listen/counterattack-2/
+    could not be read (HTTPError: HTTP Error 404: Not Found)
+  (no words)  https://globalreportingcentre.org/state-of-play/
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  (no words)  https://escapecollective.com/
+    its feed has no sound in it (https://escapecollective.com/rss/); use --any to keep such feeds
+  (no words)  https://www.expedia.com/stories/out-travel-the-system/
+    could not be read (HTTPError: HTTP Error 429: Too Many Requests)
+  (no words)  https://www.npr.org/podcasts/1255782408/peak-travel
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
+  XM 123  https://www.siriusxm.com/publicradioexchange
+    no feed was found there
+  online  http://www.prx.mx/
+    no feed was found there
+  Medium  https://medium.com/prxofficial
+    could not be read (HTTPError: HTTP Error 403: Forbidden)
