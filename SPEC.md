@@ -362,7 +362,7 @@ Open: who looks over proposals; who keeps each starting podcast list.
   can be opened on a first run with no connection, and before the index
   is published at all. Lists kept by others are not carried.
 
-Not built: a page for a feed not yet followed, to try it first; what
+Not built: playing a thing before following; what
 your feeds recommend (§6.2); bringing feeds in with sorting; the first
 screen offering lists. The command line does not know lists yet.
 
@@ -433,12 +433,28 @@ that finds, the person may ask Apple's podcast catalogue: once, or
 always from now on (a setting of this device, which can be turned off
 again where the answers are shown). Asking sends Apple the words typed,
 and the device's address on the internet as any request does; nothing
-else. Answers say they came from Apple. fyyd could be offered the same
-way later. Nothing is suggested from a catalogue unasked.
+else. Answers say they came from Apple. Nothing is suggested from a catalogue
+unasked.
 
-Still proposed, not decided (`design/screens.html`, part 10): one page
-for a feed not yet followed, where it can be tried and its shelf
-chosen; bringing feeds in from another app sorted onto shelves.
+**A second catalogue: fyyd (2026-12-14).** So that finding by name does
+not hang on one company, fyyd, an independent podcast directory kept in
+Germany, is offered beside Apple in just the same way: once or always,
+its answers under its own name, showing only what is not shown already.
+Others looked at: Spotify's search wants a secret key and gives no feed
+addresses, so it cannot be used at all; Podcast Index wants a key;
+gpodder.net answered with addresses long out of date. Nothing else was
+found that answers a plain question.
+
+**A look before following (built 2026-12-14).** The name of anything a
+list or a catalogue names opens a page about it: its picture, who makes
+it, what it says of itself, the latest eight things in its feed, and
+Follow with the shelf to put it on. The feed is fetched to show this,
+which tells its site as following would; nothing is kept. It cannot be
+played from there yet.
+
+Still proposed, not decided (`design/screens.html`, part 10): playing
+one thing before following; bringing feeds in from another app sorted
+onto shelves.
 
 There is no catalogue for blogs and news sites that answers without a
 key; those are found by address.

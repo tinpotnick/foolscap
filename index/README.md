@@ -47,6 +47,30 @@ Run `python3 check.py` before proposing. It reads every file and says
 what is wrong with any of them. Add `--fetch` to ask each feed whether it
 still answers.
 
+## A list from a network's page
+
+Many who make a lot of shows name them all on one page of their site,
+and publish no list. `tools/from-page.py` turns such a page into a draft
+list for a person to check:
+
+    python3 tools/from-page.py https://www.prx.org/shows --title "PRX" -o drafts/prx.opml
+
+It follows each link that might be a show, finds the podcast feed there,
+and writes the draft with a report beside it of what it left out and
+why. It asks each site only a few things, slowly, and keeps to what the
+site's robots file allows.
+
+A draft is not a list. Nothing in `drafts/` is named by `index.opml`, and
+the app does not carry it. Read the draft, take out what does not
+belong, and then do one of two things, the first for preference:
+
+1. Send it to whoever keeps the page and ask them to publish it at an
+   address of their own. Then one line in `index.opml` points to theirs,
+   and it stays right without anyone here doing anything.
+2. Move it to `networks/`, name a keeper in it, and add a line to
+   `index.opml`. Someone here then has to run the tool again now and
+   then to keep it right.
+
 ## What belongs
 
 - Feeds that anyone can fetch with no account and no key.

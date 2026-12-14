@@ -1693,8 +1693,12 @@ impl Library {
 /// This device's settings: name, what it starts as, least, most.
 /// `fetch-every` is minutes between looks for anything new (0 is never);
 /// `download-space` is the megabytes downloads may take.
-pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 3] =
-    [("fetch-every", 60.0, 0.0, 10080.0), ("download-space", 5000.0, 0.0, 4_000_000.0), ("ask-apple", 0.0, 0.0, 1.0)];
+pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 4] = [
+    ("fetch-every", 60.0, 0.0, 10080.0),
+    ("download-space", 5000.0, 0.0, 4_000_000.0),
+    ("ask-apple", 0.0, 0.0, 1.0),
+    ("ask-fyyd", 0.0, 0.0, 1.0),
+];
 
 fn mark_download(e: &mut Entry, downloads: &HashMap<String, DownloadRow>) {
     if let Some(row) = downloads.get(&e.key) {

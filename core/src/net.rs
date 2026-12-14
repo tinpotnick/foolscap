@@ -59,9 +59,9 @@ pub fn get(address: &str, etag: Option<&str>, modified: Option<&str>) -> Result<
 }
 
 /// Ask a catalogue for a name. `base` is where it is asked.
-pub fn ask(base: &str, words: &str) -> Result<Vec<crate::catalogue::Answer>> {
+pub fn ask(who: &str, base: &str, words: &str) -> Result<Vec<crate::catalogue::Answer>> {
     match get(&crate::catalogue::question(base, words), None, None)? {
-        Some(page) => crate::catalogue::read(&String::from_utf8_lossy(&page.body)),
+        Some(page) => crate::catalogue::read_from(who, &String::from_utf8_lossy(&page.body)),
         None => err("the catalogue gave no answer"),
     }
 }

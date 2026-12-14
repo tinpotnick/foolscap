@@ -55,7 +55,7 @@ test('the open index leads to a list, and a feed is followed from it onto a chos
   await page.getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
   await expect(row(page, 'Arabic in Ten Minutes').locator('.act')).toHaveText('On Study');
   await expect(page.locator('#shelf-list .feed')).toHaveText(['Arabic in Ten Minutes']);
-  await expect(row(page, 'A Small Blog').getByRole('button')).toHaveText('Follow');
+  await expect(row(page, 'A Small Blog').locator('.act button')).toHaveText('Follow');
   // Following from a list does not take you away from it.
   await expect(page.locator('#list-heading')).toHaveText('Discover');
 
@@ -135,7 +135,7 @@ test('a name is looked for in the lists kept on the device, and Apple is asked o
   await expect(found(page).locator('h4')).toHaveText(['In your lists · nobody was asked', 'Ask a catalogue']);
   await expect(found(page).locator('li .name')).toHaveText(['Arabic in Ten Minutes']);
   await expect(found(page).locator('li .says')).toHaveText('in Short lists · Short lessons for the bus.');
-  await expect(found(page).locator('.asked')).toContainText('Asking sends Apple the words you typed and nothing else.');
+  await expect(found(page).locator('.asked.offer')).toContainText('Asking sends the one you choose the words you typed and nothing else.');
   await found(page).getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
   await expect(found(page).locator('li .act')).toHaveText('On News');
   // What was typed is still in its box.
@@ -152,12 +152,31 @@ test('a name is looked for in the lists kept on the device, and Apple is asked o
   await look.click();
   await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'Ask a catalogue']);
   await found(page).getByRole('button', { name: 'Ask Apple this once' }).click();
-  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'From Apple\'s catalogue']);
+  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'From Apple\'s catalogue', 'Ask another catalogue']);
   // What it names that is followed already is said to be.
   await expect(found(page).locator('.asked li .name')).toHaveText(['Arabic in Ten Minutes', 'The Long Field']);
   await expect(found(page).locator('.asked li .says')).toHaveText(['Layla and Sam · Education', 'A Field Somewhere · News']);
   await expect(found(page).locator('.asked li .act')).toHaveText(['On News', 'Follow']);
   await expect(row(page, 'The Long Field').locator('.art img')).toBeVisible();
+  // Nothing is left over under the answers.
+  await expect(found(page).locator('.asked').first()).not.toContainText('null');
+  // There is a second catalogue, so finding does not hang on one company.
+  // It adds only what is not shown already, under its own name.
+  await found(page).getByRole('button', { name: 'Ask fyyd this once' }).click();
+  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'From Apple\'s catalogue', 'From fyyd\'s catalogue']);
+  await expect(found(page).locator('.asked').nth(1).locator('li .name')).toHaveText(['A Quiet Hour']);
+
+  // Its name opens more about it, before following: what it says of
+  // itself and the latest in it. Back is the answers again.
+  await row(page, 'The Long Field').getByRole('button', { name: /The Long Field/ }).first().click();
+  await expect(found(page).locator('h2')).toHaveText('The Long Field');
+  await expect(found(page).locator('h4')).toContainText('The latest of');
+  await expect(found(page).locator('.latest li')).not.toHaveCount(0);
+  await expect(found(page)).toContainText('Nothing is kept from it unless you follow it.');
+  await expect(found(page).getByLabel('Put it on')).toBeVisible();
+  expect((await device.call('overview')).shelves.flatMap((s) => s.feeds.map((f) => f.title))).not.toContain('The Long Field');
+  await found(page).getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(found(page).locator('h2')).toHaveText('“field”');
   await expect(found(page).getByRole('button', { name: 'Stop asking Apple every time' })).toHaveCount(0);
 
   // Once is once: the next name is not sent anywhere.
@@ -175,6 +194,7 @@ test('a name is looked for in the lists kept on the device, and Apple is asked o
   await found(page).getByRole('button', { name: 'Stop asking Apple every time' }).click();
   await expect(page.locator('#notice')).toHaveText('Apple will be asked only when you say.');
   expect((await device.call('device')).settings['ask-apple']).toBe(0);
+  expect((await device.call('device')).settings['ask-fyyd']).toBe(0);
 
   // An address typed where a name goes is followed all the same.
   await box.fill(device.quiet);

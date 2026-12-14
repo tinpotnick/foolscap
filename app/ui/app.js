@@ -1824,6 +1824,11 @@ const hostOf = (address) => { try { return new URL(address).host.replace(/^www\.
 const shelfChoice = (chosen) => h('select', {},
   ...state.overview.shelves.map((s) => h('option', { value: s.id, selected: s.id === chosen }, s.name)));
 const NOTHING_OPEN = 'Choose something to read or hear.';
+// Who can be asked for a name (SPEC.md §6.3). Neither wants a key.
+const CATALOGUES = {
+  apple: { name: 'Apple', setting: 'ask-apple', says: 'Apple keeps the largest catalogue of podcasts.' },
+  fyyd: { name: 'fyyd', setting: 'ask-fyyd', says: 'fyyd is an independent podcast directory, kept in Germany. It is asked the same way: the words you typed and nothing else.' },
+};
 
 // Pictures of things not followed yet: asked for only when a row comes
 // on screen, a few at a time, and kept by the shell from then on.
@@ -1898,7 +1903,8 @@ function namedRow(n, shelf, under) {
   const about = n.gone ? 'Dropped from the list' : [n.new && !under ? 'Added' : null, under, n.about].filter(Boolean).join(' · ');
   row.append(
     namedArt(n),
-    h('span', { class: 'thing' },
+    // Its name is the way to more about it, before following.
+    h('button', { class: 'thing', type: 'button', title: 'More about it', onclick: () => openFound({ peek: { title: n.title, address: n.address, picture: n.picture ?? null, site: n.site ?? null, feed: n.feed } }, true) },
       h('span', { class: 'name', dir: 'auto' }, n.title),
       about ? h('span', { class: `says${n.new ? ' new' : ''}`, dir: 'auto' }, about) : null),
     act);
@@ -2029,7 +2035,7 @@ function drawFound(what) {
   };
   if (!what) return page(h('p', { class: 'note' }, 'Look for a name, give an address, or open a list.'));
   page(h('p', { class: 'note' }, 'Looking…'));
-  return what.name ? drawName(what, page) : drawNamedList(what, page);
+  return what.peek ? drawPeek(what.peek, page) : what.name ? drawName(what, page) : drawNamedList(what, page);
 }
 
 async function drawNamedList({ list: address, trail = [] }, page, again = false) {
@@ -2091,6 +2097,54 @@ async function drawNamedList({ list: address, trail = [] }, page, again = false)
   if (list.followed && list.new) call('list_looked', { id: list.id }).then(drawLists).catch(() => {});
 }
 
+/// More about one thing before following it: what it says of itself,
+/// and the latest in it. Fetching it tells its site, as following would.
+async function drawPeek(n, page) {
+  const up = h('button', { class: 'up', type: 'button', onclick: () => history.back() }, icon('chevron'), 'Back');
+  page(up, h('div', { class: 'about-it' }, namedArt(n), h('div', {}, h('h2', { dir: 'auto' }, n.title))), h('p', { class: 'note' }, 'Looking…'));
+  let it;
+  try {
+    it = await call('peek', { address: n.address });
+  } catch (err) {
+    return page(up, h('h2', { dir: 'auto' }, n.title), h('p', { class: 'problem', role: 'alert' }, sentence(err)),
+      h('p', { class: 'kept' }, `Foolscap asked ${hostOf(n.address)} for it. It may be gone, or out of reach just now.`));
+  }
+  const shelf = shelfChoice(state.was?.shelf ?? 'news');
+  const act = h('span', { class: 'act' });
+  const on = (name) => act.replaceChildren(h('span', { class: 'on' }, icon('check'), name ? `On ${name}` : 'Followed'));
+  if (it.followed != null) on(it.followed);
+  else {
+    const go = h('button', {
+      class: 'primary',
+      type: 'button',
+      onclick: async () => {
+        go.disabled = true;
+        try {
+          const got = await call('follow', { address: it.address, shelf: shelf.value });
+          on(state.overview.shelves.find((x) => x.id === got.shelf)?.name);
+          refreshAfterChange().catch(() => {});
+        } catch (err) {
+          go.disabled = false;
+          trouble(err);
+        }
+      },
+    }, 'Follow');
+    act.replaceChildren(h('label', {}, 'Put it on', shelf), go);
+  }
+  const words = it.about ? h('p', { class: 'kept says-all', dir: 'auto' }, it.about) : null;
+  page(up,
+    h('div', { class: 'about-it' }, namedArt({ ...n, feed: it.feed, picture: it.picture ?? n.picture }),
+      h('div', {}, h('h2', { dir: 'auto' }, it.title), it.author ? h('p', { class: 'kept', dir: 'auto' }, it.author) : null)),
+    words,
+    h('div', { class: 'tools' }, act, it.site ? h('button', { type: 'button', onclick: () => openLink(it.site) }, icon('out'), 'Its site') : null),
+    h('h4', {}, it.count ? `The latest of ${it.count} in its feed` : 'Its feed is empty'),
+    it.latest.length ? h('ol', { class: 'latest' }, ...it.latest.map((e) => h('li', {},
+      h('span', { class: 'thing' }, h('span', { class: 'name', dir: 'auto' }, e.title),
+        h('span', { class: 'says' }, [e.published ? day(e.published) : null, e.seconds ? length(e.seconds) : null].filter(Boolean).join(' · '))))))
+      : null,
+    h('p', { class: 'kept small' }, `From ${hostOf(it.address)}. Nothing is kept from it unless you follow it.`));
+}
+
 async function drawName({ name: words }, page) {
   let got;
   try {
@@ -2103,50 +2157,68 @@ async function drawName({ name: words }, page) {
     h('button', { class: 'thing', type: 'button', onclick: () => show({ feed: f.feed }) },
       h('span', { class: 'name', dir: 'auto' }, f.title), h('span', { class: 'says' }, `You follow it, on ${f.followed}`))));
   const here = [...yours, ...got.lists.map((n) => namedRow(n, shelf, `in ${n.from.title}`))];
-  const apple = h('section', { class: 'asked' });
-  const ask = async () => {
-    apple.replaceChildren(h('h4', {}, 'From Apple\'s catalogue'), h('p', { class: 'kept' }, 'Asking Apple…'));
+  // Catalogues: each asked only when told to, once or from now on, and
+  // each answer under the name of who gave it.
+  const shown = new Set([...got.lists.map((n) => n.address)]);
+  const sections = h('div', {});
+  const offer = h('section', { class: 'asked offer' });
+  const asked = new Set();
+  const ask = async (who) => {
+    const { name } = CATALOGUES[who];
+    asked.add(who);
+    drawOffer();
+    const section = h('section', { class: 'asked' }, h('h4', {}, `From ${name}'s catalogue`), h('p', { class: 'kept' }, `Asking ${name}…`));
+    sections.append(section);
+    const stop = () => (got.asks[who] ? [h('button', { class: 'quiet', type: 'button', onclick: () => always(who, false) }, `Stop asking ${name} every time`)] : []);
     try {
-      const answer = await call('ask', { words });
-      const fresh = answer.results.filter((r) => !got.lists.some((n) => n.address === r.address) && !got.yours.some((f) => f.feed === r.feed));
-      apple.replaceChildren(
-        h('h4', {}, 'From Apple\'s catalogue'),
+      const answer = await call('ask', { who, words });
+      const fresh = answer.results.filter((r) => !shown.has(r.address) && !got.yours.some((f) => f.feed === r.feed));
+      for (const r of fresh) shown.add(r.address);
+      section.replaceChildren(
+        h('h4', {}, `From ${name}'s catalogue`),
         fresh.length ? h('ol', {}, ...fresh.map((r) => namedRow(r, shelf)))
-          : h('p', { class: 'kept' }, answer.results.length ? 'Apple named only what is shown above.' : `Apple has no podcast called "${words}". For a site, give its address instead.`),
-        got.asks ? h('button', { class: 'quiet', type: 'button', onclick: () => always(false) }, 'Stop asking Apple every time') : null);
+          : h('p', { class: 'kept' }, answer.results.length ? `${name} named only what is shown above.` : `${name} has no podcast called "${words}". For a site, give its address instead.`),
+        ...stop());
     } catch (err) {
-      apple.replaceChildren(h('h4', {}, 'From Apple\'s catalogue'),
+      section.replaceChildren(h('h4', {}, `From ${name}'s catalogue`),
         h('p', { class: 'problem', role: 'alert' }, sentence(err)),
-        h('button', { type: 'button', onclick: ask }, 'Ask again'));
+        h('button', { type: 'button', onclick: () => { section.remove(); ask(who); } }, 'Ask again'));
     }
   };
-  const always = async (on) => {
+  const always = async (who, on) => {
     try {
-      await call('device_set', { setting: 'ask-apple', value: on ? '1' : '0' });
-      got.asks = on;
-      if (on) ask();
+      await call('device_set', { setting: CATALOGUES[who].setting, value: on ? '1' : '0' });
+      got.asks[who] = on;
+      if (on) ask(who);
       else {
-        notice('Apple will be asked only when you say.');
-        apple.querySelector('.quiet')?.remove();
+        notice(`${CATALOGUES[who].name} will be asked only when you say.`);
+        for (const b of sections.querySelectorAll('.quiet')) if (b.textContent.includes(CATALOGUES[who].name)) b.remove();
       }
     } catch (err) {
       trouble(err);
     }
   };
+  function drawOffer() {
+    const left = Object.keys(CATALOGUES).filter((who) => !asked.has(who));
+    if (!left.length) return offer.replaceChildren();
+    offer.replaceChildren(
+      h('h4', {}, asked.size ? 'Ask another catalogue' : 'Ask a catalogue'),
+      h('p', { class: 'kept' }, asked.size ? CATALOGUES[left[0]].says
+        : 'Apple and fyyd each keep a catalogue of podcasts, and answer without an account. Asking sends the one you choose the words you typed and nothing else. They have podcasts only: a site is found by its address.'),
+      ...left.map((who) => h('div', { class: 'tools' },
+        h('button', { class: 'primary', type: 'button', onclick: () => ask(who) }, `Ask ${CATALOGUES[who].name} this once`),
+        h('button', { type: 'button', onclick: () => always(who, true) }, `Always ask ${CATALOGUES[who].name}`))));
+  }
   page(
     h('h2', { dir: 'auto' }, `“${words}”`),
     here.length ? h('div', { class: 'tools' }, h('label', {}, 'Put them on', shelf)) : null,
     h('h4', {}, here.length ? 'In your lists · nobody was asked' : 'Not in your lists'),
     here.length ? h('ol', {}, ...here)
       : h('p', { class: 'kept' }, `Nothing called "${words}" is in the lists kept on this device.`),
-    apple);
-  if (got.asks) return ask();
-  apple.replaceChildren(
-    h('h4', {}, 'Ask a catalogue'),
-    h('p', { class: 'kept' }, 'Apple keeps a catalogue of podcasts, and will answer without an account. Asking sends Apple the words you typed and nothing else. It has podcasts only: a site is found by its address.'),
-    h('div', { class: 'tools' },
-      h('button', { class: 'primary', type: 'button', onclick: ask }, 'Ask Apple this once'),
-      h('button', { type: 'button', onclick: () => always(true) }, 'Always ask Apple')));
+    sections,
+    offer);
+  drawOffer();
+  for (const who of Object.keys(CATALOGUES)) if (got.asks[who]) ask(who);
 }
 
 let fetching = false;

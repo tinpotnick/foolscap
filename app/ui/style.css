@@ -488,6 +488,19 @@ body[data-playing] #discover { padding-bottom: 6rem; }
 .found .tools label { display: inline-flex; align-items: center; gap: .5rem; font-weight: 500; margin-inline-end: auto; }
 .found .tools select { background-color: var(--bg); }
 .found > .note { padding: 3rem 0; }
+.about-it { display: flex; align-items: center; gap: 1rem; margin-top: .4rem; }
+.about-it .art { width: 84px; height: 84px; border-radius: 18px; font-size: 28px; }
+.about-it h2 { margin: 0 0 .2rem !important; }
+.found .tools .act { display: inline-flex; align-items: center; gap: .5rem; margin-inline-end: auto; }
+.found .tools .act label { margin: 0; }
+.found .tools .act .on { display: inline-flex; align-items: center; gap: .3rem; color: var(--acc); font-weight: 600; }
+.found .tools .act .on svg { width: 1rem; height: 1rem; }
+.found .says-all { margin-top: .9rem; }
+.found .latest .name { white-space: normal; font-weight: 600; }
+.found .small { font-size: .84rem; margin-top: 1.2rem; }
+.finding li button.thing:hover { filter: none; }
+.finding li button.thing:hover .name { color: var(--acc); }
+.found .offer .tools { margin-top: .6rem; }
 .found .asked > .quiet { margin-top: .6rem; padding-inline: 0; }
 #notice {
   position: fixed;

@@ -51,8 +51,8 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 14] =
-    ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find", "shelf_list", "ask", "art"];
+const LOOKS: [&str; 15] =
+    ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
 
 /// Where the open index of lists is kept (SPEC.md §6.1). It is a list
 /// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
@@ -63,10 +63,14 @@ fn index_address() -> String {
     std::env::var("FOOLSCAP_INDEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| INDEX.to_string())
 }
 
-/// Where a catalogue is asked for a name (SPEC.md §6.3).
-/// `FOOLSCAP_CATALOGUE` names another place, for trying it.
-fn catalogue_address() -> String {
-    std::env::var("FOOLSCAP_CATALOGUE").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| foolscap_core::catalogue::APPLE.to_string())
+/// A catalogue that can be asked for a name (SPEC.md §6.3): the name it
+/// goes by, and where it is asked. `FOOLSCAP_CATALOGUE` (Apple) and
+/// `FOOLSCAP_FYYD` name other places, for trying them.
+fn catalogue(who: &str) -> Result<(&'static str, String), String> {
+    let (_, name, address) =
+        foolscap_core::catalogue::WHO.iter().find(|(short, ..)| *short == who).ok_or("that is not a catalogue this app can ask")?;
+    let other = std::env::var(if who == "apple" { "FOOLSCAP_CATALOGUE" } else { "FOOLSCAP_FYYD" }).ok().filter(|a| !a.trim().is_empty());
+    Ok((name, other.unwrap_or_else(|| address.to_string())))
 }
 
 include!(concat!(env!("OUT_DIR"), "/carried.rs"));
@@ -317,7 +321,8 @@ impl Shell {
             "list_unfollow" => self.change(|l| plain(l.unfollow_list(text(args, "id")?))),
             "list_looked" => self.change(|l| plain(l.list_looked(text(args, "id")?, foolscap_core::now()))),
             "find" => self.find(text(args, "words")?),
-            "ask" => self.ask(text(args, "words")?),
+            "ask" => self.ask(args["who"].as_str().unwrap_or("apple"), text(args, "words")?),
+            "peek" => self.peek(text(args, "address")?),
             "art" => self.art(text(args, "address")?, args["picture"].as_str(), args["site"].as_str()),
             other => Err(format!("the app does not know how to \"{other}\"")),
         }
@@ -452,20 +457,24 @@ impl Shell {
             .collect();
         let found = plain(library.find_in_lists(words))?;
         Ok(json!({
-            "asks": plain(library.device_setting("ask-apple"))? > 0.0,
+            "asks": {
+                "apple": plain(library.device_setting("ask-apple"))? > 0.0,
+                "fyyd": plain(library.device_setting("ask-fyyd"))? > 0.0,
+            },
             "yours": yours,
             "lists": found.iter().filter(|f| !followed.contains_key(&Library::feed_id(&f.named.address))).map(|f| found_line(f, &followed)).collect::<Vec<_>>(),
         }))
     }
 
-    /// Ask Apple's catalogue for a name. This is the one thing here that
-    /// tells somebody what was typed, so it is done only when asked for.
-    fn ask(&self, words: &str) -> Reply {
+    /// Ask a catalogue for a name. This is the one thing here that tells
+    /// somebody what was typed, so it is done only when asked for.
+    fn ask(&self, who: &str, words: &str) -> Reply {
+        let (name, address) = catalogue(who)?;
         let words = words.trim();
         if words.is_empty() {
             return Err("type a name to look for".into());
         }
-        let found = plain(net::ask(&catalogue_address(), words))?;
+        let found = plain(net::ask(who, &address, words))?;
         let library = self.library();
         let followed = self.followed_feeds(&library)?;
         let results: Vec<Value> = found
@@ -480,7 +489,30 @@ impl Shell {
                 })
             })
             .collect();
-        Ok(json!({ "by": "Apple", "results": results }))
+        Ok(json!({ "by": name, "results": results }))
+    }
+
+    /// A look at a feed that is not followed: what it says of itself and
+    /// the latest things in it. It is fetched, as following would, and
+    /// nothing is kept.
+    fn peek(&self, address: &str) -> Reply {
+        let (address, parsed, _) = plain(net::find(address))?;
+        let feed = Library::feed_id(&address);
+        let followed = self.followed_feeds(&self.library())?.get(&feed).cloned();
+        let mut entries: Vec<&feed::ParsedEntry> = parsed.entries.iter().collect();
+        entries.sort_by_key(|e| std::cmp::Reverse(e.published));
+        let latest: Vec<Value> = entries
+            .iter()
+            .take(8)
+            .map(|e| json!({ "title": e.title, "published": e.published, "seconds": e.audio.as_ref().and_then(|a| a.seconds), "audio": e.audio.is_some() }))
+            .collect();
+        Ok(json!({
+            "address": address, "feed": feed, "followed": followed,
+            "title": parsed.title, "author": parsed.author, "site": parsed.site, "picture": parsed.image,
+            "about": parsed.description.as_deref().map(about),
+            "count": parsed.entries.len(), "sound": parsed.entries.iter().any(|e| e.audio.is_some()),
+            "latest": latest,
+        }))
     }
 
     /// The picture of something a list or a catalogue named: the one it

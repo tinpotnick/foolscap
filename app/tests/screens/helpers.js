@@ -183,6 +183,11 @@ export const test = base.extend({
       { collectionName: 'Arabic in Ten Minutes', artistName: 'Layla and Sam', feedUrl: `${baseUrl}extra/podcast.xml`, primaryGenreName: 'Education' },
       { collectionName: 'The Long Field', artistName: 'A Field Somewhere', feedUrl: `${baseUrl}extra/news.xml`, artworkUrl100: `${baseUrl}extra/cover.png`, primaryGenreName: 'News' },
     ] }));
+    // And fyyd, the other catalogue: one thing Apple has too, one it has not.
+    writeFileSync(path.join(extra, 'fyyd.json'), JSON.stringify({ status: 1, data: [
+      { title: 'The Long Field', xmlURL: `${baseUrl}extra/news.xml`, author: 'A Field Somewhere', imgURL: 'None' },
+      { title: 'A Quiet Hour', xmlURL: `${baseUrl}extra/quiet.xml`, author: 'None', thumbImageURL: `${baseUrl}extra/cover.png` },
+    ] }));
     for (const [slug, title] of STORIES) writeFileSync(path.join(extra, `${slug}.html`), storyPage(title, slug));
     const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     writeFileSync(path.join(extra, 'pixel.png'), pixel);
@@ -190,7 +195,7 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'cover.png'), pixel);
     // The work behind the scenes looks around several times a second here,
     // where the app waits half a minute.
-    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml`, FOOLSCAP_CATALOGUE: `${baseUrl}extra/catalogue.json?term=` } });
+    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml`, FOOLSCAP_CATALOGUE: `${baseUrl}extra/catalogue.json?term=`, FOOLSCAP_FYYD: `${baseUrl}extra/fyyd.json?title=` } });
     const device = new Device(port, dir, child);
     await expect.poll(() => fetch(device.url).then((r) => r.ok, () => false), { timeout: 10_000 }).toBe(true);
     await use(device);

@@ -13,6 +13,10 @@ fn gather(dir: &Path, under: &str, out: &mut Vec<(String, String)>) {
         let name = entry.file_name().to_string_lossy().to_string();
         let path = entry.path();
         if path.is_dir() {
+            // Drafts are not lists yet, and tools are not lists at all.
+            if under.is_empty() && (name == "drafts" || name == "tools") {
+                continue;
+            }
             gather(&path, &format!("{under}{name}/"), out);
         } else if name.ends_with(".opml") {
             out.push((format!("{under}{name}"), path.to_string_lossy().to_string()));
