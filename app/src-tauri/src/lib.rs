@@ -9,6 +9,63 @@ use tauri::Manager;
 
 struct App(Arc<Shell>);
 
+/// The one shell of this run of the app. On the phone it may be opened
+/// before the window is, by the work done while the app is closed.
+static SHELL: std::sync::Mutex<Option<Arc<Shell>>> = std::sync::Mutex::new(None);
+
+fn shell_at(dir: &std::path::Path) -> Result<Arc<Shell>, String> {
+    let mut held = SHELL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(shell) = held.as_ref() {
+        return Ok(shell.clone());
+    }
+    let shell = Arc::new(Shell::open(dir)?);
+    *held = Some(shell.clone());
+    Ok(shell)
+}
+
+/// What the phone's own side calls (Core.kt): a round of looking and
+/// downloading with the app closed, and word of the connection
+/// (SPEC.md §9.4).
+#[cfg(target_os = "android")]
+mod phone {
+    use jni::objects::{JObject, JString};
+    use jni::sys::jboolean;
+    use jni::JNIEnv;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    /// The window is open, and the work goes on by itself.
+    pub static OPEN: AtomicBool = AtomicBool::new(false);
+    /// The phone gives such work ten minutes. Stop short of it.
+    const ROUND: Duration = Duration::from_secs(8 * 60);
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_foolscap_app_Core_round<'a>(mut env: JNIEnv<'a>, _this: JObject<'a>, dir: JString<'a>, metered: jboolean) -> jboolean {
+        let Ok(dir) = env.get_string(&dir).map(String::from) else { return 0 };
+        // Says whether a round was done here: not if the window is open.
+        let done = std::panic::catch_unwind(|| {
+            let Ok(shell) = super::shell_at(std::path::Path::new(&dir)) else { return false };
+            shell.connection(metered != 0);
+            if OPEN.load(Ordering::SeqCst) {
+                return false;
+            }
+            shell.round(ROUND);
+            true
+        });
+        u8::from(done.unwrap_or(false))
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_foolscap_app_Core_connection<'a>(_env: JNIEnv<'a>, _this: JObject<'a>, metered: jboolean) {
+        let _ = std::panic::catch_unwind(|| {
+            let held = super::SHELL.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(shell) = held.as_ref() {
+                shell.connection(metered != 0);
+            }
+        });
+    }
+}
+
 /// One of the shell's commands. Run off the main thread, since following
 /// and fetching wait on the network.
 #[tauri::command]
@@ -129,9 +186,10 @@ pub fn run() {
                 Some(dir) => PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
             };
-            let shell = Shell::open(&dir).map_err(std::io::Error::other)?;
-            let shell = Arc::new(shell);
+            let shell = shell_at(&dir).map_err(std::io::Error::other)?;
             // Fetching, downloading and tidying carry on behind the window.
+            #[cfg(target_os = "android")]
+            phone::OPEN.store(true, std::sync::atomic::Ordering::SeqCst);
             shell.start();
             app.manage(App(shell));
             Ok(())

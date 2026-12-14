@@ -24,6 +24,8 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface fun bottom(): Int = bottom
     // A link the app was opened with, asked for once the page has started.
     @JavascriptInterface fun link(): String? { val it = waiting; waiting = null; return it }
+    // How often to wake the app when it is closed, in minutes; 0 is never.
+    @JavascriptInterface fun background(minutes: Double) { Background.plan(applicationContext, minutes.toLong()) }
   }
 
   // A link to a feed pressed somewhere else, or text shared to the app
@@ -57,6 +59,7 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     take(intent)
+    Core.watch(applicationContext)
     // The phone's own way back is put to the page, which knows what is
     // open and steps out of it. From the first screen there is nothing to
     // step out of, and the app is put behind the others without being

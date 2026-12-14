@@ -24,6 +24,9 @@ pub struct Shell {
     wake: Condvar,
     /// Where the page finds downloaded audio, once `start` has been called.
     files: OnceLock<String>,
+    /// Held for a round of the work behind the scenes, so that two are
+    /// never under way at once.
+    turn: Mutex<()>,
 }
 
 /// What the work behind the scenes is doing, for the interface to show.
@@ -35,6 +38,13 @@ struct Work {
     downloading: Option<(String, u64, Option<u64>)>,
     /// Downloads are waiting, and there is no room left for them.
     no_room: bool,
+    /// Whether the connection is paid for by the amount used, where the
+    /// device says. `None` where it does not: nothing is held back.
+    metered: Option<bool>,
+    /// Downloads are waiting for a connection that is not.
+    for_wifi: bool,
+    /// When a round done for the phone, with the app closed, must be over.
+    until: Option<Instant>,
     /// Something was done that the work should look at now.
     nudged: bool,
     /// A download to give up on, because it was removed by hand.
@@ -157,6 +167,7 @@ impl Shell {
             work: Mutex::new(Work::default()),
             wake: Condvar::new(),
             files: OnceLock::new(),
+            turn: Mutex::new(()),
         })
     }
 
@@ -178,11 +189,14 @@ impl Shell {
         std::thread::spawn(move || {
             let tick = std::env::var("FOOLSCAP_TICK_MS").ok().and_then(|t| t.parse().ok()).unwrap_or(30_000);
             loop {
-                shell.fetch_due();
-                shell.fetch_lists();
-                shell.fetch_wholes();
-                shell.run_downloads();
-                shell.cut_clips();
+                {
+                    let _turn = shell.turn.lock().unwrap_or_else(|e| e.into_inner());
+                    shell.fetch_due();
+                    shell.fetch_lists();
+                    shell.fetch_wholes();
+                    shell.run_downloads();
+                    shell.cut_clips();
+                }
                 let mut work = shell.work();
                 if !work.nudged {
                     work = shell.wake.wait_timeout(work, Duration::from_millis(tick)).unwrap_or_else(|e| e.into_inner()).0;
@@ -190,6 +204,30 @@ impl Shell {
                 work.nudged = false;
             }
         });
+    }
+
+    /// One round of the work behind the scenes, and no more: for a phone
+    /// that wakes the app now and then while it is closed (SPEC.md §9.4).
+    /// A download not finished in the time given is left for next time.
+    pub fn round(&self, at_most: Duration) {
+        let _turn = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        self.work().until = Some(Instant::now() + at_most);
+        self.fetch_due();
+        self.fetch_wholes();
+        self.run_downloads();
+        self.work().until = None;
+    }
+
+    /// Told by the device: whether its connection is paid for by the
+    /// amount used.
+    pub fn connection(&self, metered: bool) {
+        let mut work = self.work();
+        if work.metered != Some(metered) {
+            work.metered = Some(metered);
+            work.changed += 1;
+            work.nudged = true;
+            self.wake.notify_all();
+        }
     }
 
     fn work(&self) -> MutexGuard<'_, Work> {
@@ -308,6 +346,10 @@ impl Shell {
             "download_remove" => self.download_remove(text(args, "key")?),
             "status" => self.status(),
             "device" => self.device(),
+            "connection" => {
+                self.connection(args["metered"].as_bool().ok_or("say whether the connection is metered")?);
+                Ok(Value::Null)
+            }
             "device_set" => {
                 self.change(|l| plain(l.set_device_setting(text(args, "setting")?, text(args, "value")?)))
             }
@@ -811,10 +853,26 @@ impl Shell {
             for held in &plan.remove {
                 self.remove_file(held);
             }
-            let Some(want) = plan.fetch.first() else {
+            // On a connection paid for by the amount used, only what was
+            // asked for by hand comes, unless this device is set otherwise.
+            let hold = self.work().metered == Some(true)
+                && self.library().device_setting("mobile-downloads").unwrap_or(0.0) == 0.0;
+            let want = plan.fetch.iter().find(|w| w.by_hand || !hold);
+            {
+                let for_wifi = hold && want.is_none() && !plan.fetch.is_empty();
+                let mut work = self.work();
+                if work.for_wifi != for_wifi {
+                    work.for_wifi = for_wifi;
+                    work.changed += 1;
+                }
+            }
+            let Some(want) = want else {
                 self.work().no_room = false;
                 return;
             };
+            if self.work().until.is_some_and(|until| Instant::now() >= until) {
+                return;
+            }
             // Room: what is spare goes first, oldest first.
             let (space, mut used) = {
                 let library = self.library();
@@ -853,8 +911,15 @@ impl Shell {
             let outcome = net::download(address, &self.downloads().join(&name), &mut |got, expected| {
                 let mut work = self.work();
                 work.downloading = Some((want.key.clone(), got, expected));
-                work.stop.as_deref() != Some(want.key.as_str())
+                let in_time = work.until.is_none_or(|until| Instant::now() < until);
+                in_time && work.stop.as_deref() != Some(want.key.as_str())
             });
+            let out_of_time = outcome.is_err() && self.work().until.is_some_and(|until| Instant::now() >= until);
+            if out_of_time {
+                // Nothing is noted against it: it is begun again next time.
+                self.done_downloading();
+                return;
+            }
             let stopped = self.work().stop.take().as_deref() == Some(want.key.as_str());
             {
                 let mut library = self.library();
@@ -985,6 +1050,7 @@ impl Shell {
             "changed": work.changed,
             "downloading": work.downloading.as_ref().map(|(key, got, of)| json!({ "key": key, "got": got, "of": of })),
             "noRoom": work.no_room,
+            "forWifi": work.for_wifi,
         }))
     }
 
@@ -996,7 +1062,8 @@ impl Shell {
             settings.insert(name.to_string(), json!(plain(library.device_setting(name))?));
         }
         let (count, bytes) = plain(library.downloads_held())?;
-        Ok(json!({ "settings": settings, "downloads": { "count": count, "bytes": bytes } }))
+        let metered = self.work().metered;
+        Ok(json!({ "settings": settings, "downloads": { "count": count, "bytes": bytes }, "metered": metered }))
     }
 
     /// Fetch a feed's cover if it wants one, with the library let go. A

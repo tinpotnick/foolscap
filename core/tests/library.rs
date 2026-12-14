@@ -614,7 +614,7 @@ fn downloads_left_behind_are_spare_or_removed() {
 fn this_device_has_settings_of_its_own_that_are_not_changes() {
     let mut library = Library::in_memory().unwrap();
     let before = library.store().levels().unwrap();
-    assert_eq!(library.device_setting("fetch-every").unwrap(), 60.0);
+    assert_eq!(library.device_setting("fetch-every").unwrap(), 1440.0);
     assert_eq!(library.device_setting("download-space").unwrap(), 5000.0);
     library.set_device_setting("fetch-every", "15").unwrap();
     assert_eq!(library.device_setting("fetch-every").unwrap(), 15.0);

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 41, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 42, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1185,12 +1185,33 @@ As built:
 
 Not built yet:
 
-- **Looking and downloading while the app is closed.** On a computer this
-  is the app staying in the tray, which syncing also needs (§8). On
-  Android it is a scheduled job.
-- **Only on wi-fi**, and only while charging: rules for the phone, to come
-  with the Android app.
+- **Looking and downloading while a computer's app is closed.** This is
+  the app staying in the tray, which syncing also needs (§8).
+- Only while charging: a rule for the phone, not asked for yet.
 - Downloads from the command line.
+
+**On the phone, with the app closed (built 2026-12-14).** The phone is
+asked to wake the app now and then when there is a connection, as
+often as this device is set to look for new things (the phone allows
+no oftener than every quarter of an hour, and stretches the wait
+while it lies idle). Each time, the app does one round of what it does
+when open: looks for new things, downloads what the shelves ask for,
+removes what they say should go. No window is opened and nothing is
+shown. A device looks once a day unless set otherwise (decided
+2026-12-14; it was every hour), and "Fetch new" looks now. Set to never look, the phone is not asked at all. The phone
+gives such work about ten minutes; a round stops short of that, and a
+download it had to leave is begun again the next time. (A download
+too large to arrive in that time comes when the app is open. Carrying
+on from where it stopped is not built.)
+
+**Downloads wait for wi-fi (built 2026-12-14).** Where the phone says
+the connection is one that is paid for by the amount used (mobile
+data, or wi-fi marked so), what the shelves download by themselves
+waits. Looking for new things goes on, being small, and so does a
+download asked for by hand: the person chose it. "Downloads on mobile
+data" in this device's settings lets them all through. The setting is
+shown only where the device says what its connection is; a computer
+does not, and downloads there are never held back.
 
 **No connection is not a feed's fault (decided 2026-12-14, from use
 on a phone).** A phone asleep often has no network for the app, and

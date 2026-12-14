@@ -216,3 +216,30 @@ test('an article with no pictures downloads as all here', async ({ page, device 
   await more(page, 'Download');
   await expect(page.locator('#entry-body .state')).toContainText('On this device');
 });
+
+test('on mobile data the shelf\'s downloads wait for wi-fi, and the device\'s settings say so', async ({ page, device }) => {
+  // A computer does not say what its connection is: there is no such setting.
+  await page.goto(device.url);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Fetching and downloads…' }).click();
+  await expect(page.getByLabel('Look for new things')).toHaveValue('1440');
+  await expect(page.getByLabel('Downloads on mobile data')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // A phone does. On mobile data, Study's three do not come.
+  await device.call('connection', { metered: true });
+  await device.follow(device.podcast, 'study');
+  await page.reload();
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await expect(page.locator('#entries li').first()).toBeVisible();
+  await expect.poll(async () => (await device.call('status')).forWifi).toBe(true);
+  expect(downloads(device)).toEqual([]);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Fetching and downloads…' }).click();
+  await expect(page.locator('#mobile')).toContainText('waiting for wi-fi');
+
+  // Let through in this device's settings, they arrive.
+  await page.getByLabel('Downloads on mobile data').selectOption({ label: 'download anyway' });
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#entries .held')).toHaveCount(3);
+});

@@ -316,6 +316,8 @@ pub struct Wanted {
     /// For an article: whether its pictures are to come. Not where its
     /// shelf leaves pictures out, unless it was asked for by hand.
     pub pictures: bool,
+    /// Asked for by hand, not by its shelf's rule.
+    pub by_hand: bool,
 }
 
 /// A download on this device.
@@ -1046,6 +1048,7 @@ impl Library {
                                 address: e.audio.clone(),
                                 kind: e.audio_kind.clone(),
                                 pictures: by_hand || shelf.pictures != Pictures::LeaveOut,
+                                by_hand,
                             };
                             match row.asked {
                                 Some(when) => asked.push((when, want)),
@@ -1707,12 +1710,15 @@ impl Library {
 
 /// This device's settings: name, what it starts as, least, most.
 /// `fetch-every` is minutes between looks for anything new (0 is never);
-/// `download-space` is the megabytes downloads may take.
-pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 4] = [
-    ("fetch-every", 60.0, 0.0, 10080.0),
+/// `download-space` is the megabytes downloads may take;
+/// `mobile-downloads` is whether the shelves' own downloads come over a
+/// connection paid for by the amount used.
+pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 5] = [
+    ("fetch-every", 1440.0, 0.0, 10080.0),
     ("download-space", 5000.0, 0.0, 4_000_000.0),
     ("ask-apple", 0.0, 0.0, 1.0),
     ("ask-fyyd", 0.0, 0.0, 1.0),
+    ("mobile-downloads", 0.0, 0.0, 1.0),
 ];
 
 fn mark_download(e: &mut Entry, downloads: &HashMap<String, DownloadRow>) {

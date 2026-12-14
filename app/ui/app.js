@@ -1884,7 +1884,7 @@ document.addEventListener('click', () => moreMenu(false));
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') moreMenu(false); });
 
 // This device's own settings: how often to look, and room for downloads.
-const EVERY = { 15: 'every 15 minutes', 30: 'every half hour', 60: 'every hour', 180: 'every 3 hours', 720: 'twice a day', 0: 'only when I press Fetch new' };
+const EVERY = { 15: 'every 15 minutes', 30: 'every half hour', 60: 'every hour', 180: 'every 3 hours', 720: 'twice a day', 1440: 'once a day', 0: 'only when I press Fetch new' };
 $('device').onclick = async () => {
   let device;
   try {
@@ -1897,6 +1897,7 @@ $('device').onclick = async () => {
     problem.textContent = '';
     try {
       await call('device_set', { setting, value: String(value) });
+      if (setting === 'fetch-every') window.FoolscapDevice?.background?.(Number(value));
     } catch (err) {
       problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
     }
@@ -1911,6 +1912,13 @@ $('device').onclick = async () => {
     h('label', {}, 'Look for new things', h('select', { onchange: (e) => set('fetch-every', e.target.value) },
       ...Object.entries(choices).sort((a, b) => (Number(a[0]) || 1e9) - (Number(b[0]) || 1e9)).map(([value, words]) => h('option', { value, selected: Number(value) === every }, words)))),
     h('label', {}, 'Room for downloads, GB', h('input', { type: 'number', min: 0, max: 4000, step: 0.5, value: device.settings['download-space'] / 1000, onchange: (e) => set('download-space', Number(e.target.value) * 1000) })),
+    // Only where the device says what its connection is: a phone.
+    device.metered === null ? null : h('label', {}, 'Downloads on mobile data', h('select', { onchange: (e) => set('mobile-downloads', e.target.value) },
+      h('option', { value: 0, selected: !device.settings['mobile-downloads'] }, 'wait for wi-fi'),
+      h('option', { value: 1, selected: Boolean(device.settings['mobile-downloads']) }, 'download anyway'))),
+    device.metered === null ? null : h('p', { class: 'note', id: 'mobile' }, device.metered && !device.settings['mobile-downloads']
+      ? 'This is mobile data now, so what the shelves download is waiting for wi-fi. Looking for new things goes on, and so does a download you ask for by hand.'
+      : 'With the app closed, the phone still looks for new things and downloads what the shelves ask for.'),
     h('p', { class: 'note', id: 'held' }, held.count ? `${held.count === 1 ? 'One download' : `${held.count} downloads`} on this device, taking ${megabytes(held.bytes)}.` : 'Nothing is downloaded yet.'),
     h('p', { class: 'note' }, 'When the room runs out, downloads a shelf no longer asks for go first, oldest first. What you asked for by hand, and what you have not heard, is never removed to make room.'),
     problem,
@@ -2609,6 +2617,10 @@ const started = (async () => {
     // Looking for new things, and downloading, go on behind the scenes
     // (the shell's own work); this only watches for what they bring.
     watchBehind();
+    // The phone is asked to wake the app as often as it is set to look.
+    if (window.FoolscapDevice?.background) {
+      window.FoolscapDevice.background((await call('device')).settings['fetch-every']);
+    }
   } catch (err) {
     trouble(err);
   }
