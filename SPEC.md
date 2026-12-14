@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 29, 2026-12-13. Built: the playback spike (§9.1), the core with its
+Draft 30, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -328,8 +328,39 @@ and family, leisure, music, news, religion, science, society and
 culture, sport, technology, true crime, television and film; with
 languages added, since study is a first use.
 
-Open: who looks over proposals; who keeps each starting podcast list. Not built: the app reads a flat
-OPML file today, and does not yet follow a file that points to others.
+Open: who looks over proposals; who keeps each starting podcast list. 
+
+**As built (2026-12-14).** Lists can be followed, opened and looked in.
+
+- A list is read from OPML: an outline with `xmlUrl` is a feed; one of
+  type `include`, or whose `url` ends in `.opml`, is another list; one
+  with neither is a heading for what is inside it. A list named by a
+  path alone is found beside the list that names it. Only web addresses
+  are kept. A file naming more than 2,000 things is cut there and says
+  how many it left out: that is a catalogue, not somebody's choice.
+- That a list is followed is yours (`list/<id>`: `address`, `deleted`,
+  `looked`) and reaches your other devices. What it named when fetched
+  is kept beside it on each device and never synced.
+- Opening a list fetches it if it is not kept, or is more than six
+  hours old; followed lists are looked at again daily. A list that
+  cannot be reached is shown as it was last kept, and says so.
+- What a keeper added since you last looked is marked, on the list and
+  on the Follow screen; what they dropped is shown as dropped. What a
+  list held when first fetched is not news.
+- Nothing on a list is followed until asked, and the shelf is chosen on
+  the list's page. Stopping following a list leaves what was followed
+  from it.
+- A name typed into Follow is looked for in what you follow and in every
+  list kept on the device, opened or followed. Nobody is asked. An
+  address is followed as before.
+- The open index is offered on the Follow screen until it is followed.
+  Its address is built in and not yet real; `FOOLSCAP_INDEX` names a
+  copy to try. A first copy is in `index/` (see its README).
+
+Not built: asking a catalogue for a name (§6.3); a page for a feed not
+yet followed, to try it first; what your feeds recommend (§6.2); saving
+a shelf as a list (§6.4); bringing feeds in with sorting; the first
+screen offering lists. The command line does not know lists yet.
 
 ### 6.2 What your feeds recommend
 

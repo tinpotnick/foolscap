@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Business</title>
+  </head>
+  <body>
+    <outline type="rss" text="Planet Money" xmlUrl="https://feeds.npr.org/510289/podcast.xml" htmlUrl="https://www.npr.org/podcasts/510289/planet-money" description="Wanna see a trick? Give us any topic and we can tie it back to the economy."/>
+    <outline type="rss" text="Acquired" xmlUrl="https://feeds.transistor.fm/acquired" htmlUrl="https://acquired.fm" description="Every company has a story. Learn the playbooks that built the world’s greatest companies — and how you can apply them."/>
+    <outline type="rss" text="How I Built This with Guy Raz" xmlUrl="https://feeds.megaphone.fm/VMP2035168248" htmlUrl="https://podcasts.voxmedia.com/show/how-i-built-this-with-guy-raz?sid=644861" description="Guy Raz interviews the world’s best-known entrepreneurs to learn how they built their iconic brands."/>
+    <outline type="rss" text="The Indicator from Planet Money" xmlUrl="https://feeds.npr.org/510325/podcast.xml" htmlUrl="https://www.npr.org/podcasts/510325/the-indicator-from-planet-money" description="A bite-sized show about big ideas."/>
+    <outline type="rss" text="Odd Lots" xmlUrl="https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss" htmlUrl="https://bloomberg.com/podcasts/odd_lots" description="Bloomberg's Joe Weisenthal and Tracy Alloway explore the most interesting topics in finance, markets and economics."/>
+  </body>
+</opml>

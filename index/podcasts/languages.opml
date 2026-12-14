@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Languages</title>
+  </head>
+  <body>
+    <outline type="rss" text="Coffee Break Spanish" xmlUrl="https://feeds.acast.com/public/shows/985e7c00-8945-4e0d-a4da-b93049180ce1" htmlUrl="https://coffeebreaklanguages.com/spanish" description="Learn Spanish in coffee-break lessons from the Radio Lingua Network."/>
+    <outline type="rss" text="Coffee Break French" xmlUrl="https://feeds.acast.com/public/shows/47990e88-454b-4e3b-bf78-75a172c33184" htmlUrl="https://coffeebreaklanguages.com/french" description="Learn French in coffee-break lessons from the Radio Lingua Network."/>
+    <outline type="rss" text="Learn Arabic | ArabicPod101.com" xmlUrl="https://www.arabicpod101.com/wp-feed-audio-video.php" htmlUrl="https://www.arabicpod101.com" description="Learn Arabic with Free Podcasts Whether you are student or a seasoned speaker, our lessons offer something for everyone."/>
+    <outline type="rss" text="Duolingo Spanish Podcast" xmlUrl="https://anchor.fm/s/fc714074/podcast/rss" htmlUrl="https://podcast.duolingo.com/spanish" description="True stories for English speakers learning Spanish."/>
+    <outline type="rss" text="Easy German: Learn German with native speakers | Deutsch lernen mit Muttersprachlern" xmlUrl="https://proxyfeed.svmaudio.com/feeds/easygerman/feed.xml" htmlUrl="https://www.easygerman.fm" description="On the Easy German podcast, we discuss topics from Germany and around the world, explain words and expressions and answer your questions."/>
+    <outline type="rss" text="French for Beginners" xmlUrl="https://feeds.libsyn.com/40562" htmlUrl="http://www.newsinslowfrench.com/french-for-beginners/" description="We proudly present a one-of-a kind educational program for beginners that includes vocabulary, grammar, exercises, dialogue, and much more in the form of a theatrical…"/>
+    <outline type="rss" text="6 Minute English" xmlUrl="https://podcasts.files.bbci.co.uk/p02pc9tn.rss" htmlUrl="http://www.bbc.co.uk/programmes/p02pc9tn" description="Learn and practise useful English with clips from programmes around the BBC."/>
+  </body>
+</opml>

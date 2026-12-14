@@ -4,12 +4,14 @@
 //! - `library`: feeds, shelves and entries as the interface sees them.
 //! - `feed`: reading a feed, and finding one from a site's address.
 //! - `net`: fetching. The only part that touches the network.
-//! - `opml`: subscriptions in and out.
+//! - `opml`: subscriptions in and out, and reading a list.
+//! - `lists`: lists of feeds that are followed (SPEC.md §6.1).
 
 pub mod article;
 pub mod cut;
 pub mod feed;
 pub mod library;
+pub mod lists;
 pub mod net;
 pub mod opml;
 pub mod store;

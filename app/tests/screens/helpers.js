@@ -122,6 +122,18 @@ const mp3cast = (base) => `<?xml version="1.0" encoding="UTF-8"?>
     <enclosure url="${base}extra/quiet.mp3" length="320000" type="audio/mpeg"/><itunes:duration>0:20</itunes:duration></item>
 </channel></rss>`;
 
+// Lists, as their keepers would publish them: an index that points to a
+// list by a path alone, and that list, naming the sample feeds.
+const listFile = (title, keeper, body) => `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0"><head><title>${title}</title>${keeper ? `<ownerName>${keeper}</ownerName>` : ''}</head><body>${body}</body></opml>`;
+const INDEX_LIST = listFile('The open index', 'People who use Foolscap',
+  '<outline text="By subject"><outline type="include" text="Short lists" url="short.opml" description="A few things to begin with."/></outline>');
+export const shortList = (base, names = ['podcast', 'blog']) => listFile('Short lists', 'Ada', names.map((n) => ({
+  podcast: `<outline type="rss" text="Arabic in Ten Minutes" xmlUrl="${base}extra/podcast.xml" description="Short lessons for the bus."/>`,
+  blog: `<outline type="rss" text="A Small Blog" xmlUrl="${base}extra/blog.xml"/>`,
+  news: `<outline type="rss" text="The Long Field" xmlUrl="${base}extra/news.xml" description="Slow news."/>`,
+}[n])).join(''));
+
 class Device {
   constructor(port, dir, child) {
     Object.assign(this, { port, dir, child, url: `http://127.0.0.1:${port}/` });
@@ -130,6 +142,8 @@ class Device {
     this.extra = path.join(dir, 'extra');
     this.news = `${this.url}extra/news.xml`;
     this.quiet = `${this.url}extra/quiet.xml`;
+    this.index = `${this.url}extra/index.opml`;
+    this.short = `${this.url}extra/short.opml`;
   }
 
   /// One of the shell's commands, as the interface would call it.
@@ -162,6 +176,8 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'news.xml'), news(baseUrl));
     writeFileSync(path.join(extra, 'quiet.mp3'), silence(20));
     writeFileSync(path.join(extra, 'quiet.xml'), mp3cast(baseUrl));
+    writeFileSync(path.join(extra, 'index.opml'), INDEX_LIST);
+    writeFileSync(path.join(extra, 'short.opml'), shortList(baseUrl));
     for (const [slug, title] of STORIES) writeFileSync(path.join(extra, `${slug}.html`), storyPage(title, slug));
     const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     writeFileSync(path.join(extra, 'pixel.png'), pixel);
@@ -169,7 +185,7 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'cover.png'), pixel);
     // The work behind the scenes looks around several times a second here,
     // where the app waits half a minute.
-    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150' } });
+    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml` } });
     const device = new Device(port, dir, child);
     await expect.poll(() => fetch(device.url).then((r) => r.ok, () => false), { timeout: 10_000 }).toBe(true);
     await use(device);

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Education</title>
+  </head>
+  <body>
+    <outline type="rss" text="Stuff You Should Know" xmlUrl="https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/a91018a4-ea4f-4130-bf55-ae270180c327/44710ecc-10bb-48d1-93c7-ae270180c33e/podcast.rss" htmlUrl="https://www.iheart.com/podcast/105-stuff-you-should-know-26940277/" description="If you've ever wanted to know about champagne, satanism, the Stonewall Uprising, chaos theory, LSD, El Nino, true crime and Rosa Parks, then look no further."/>
+    <outline type="rss" text="TED Talks Daily" xmlUrl="https://feeds.acast.com/public/shows/67587e77c705e441797aff96" htmlUrl="https://www.ted.com" description="Want TED Talks on the go? Everyday, this feed brings you our latest talks in audio format."/>
+    <outline type="rss" text="Hidden Brain" xmlUrl="https://feeds.simplecast.com/kwWc0lhf" htmlUrl="https://www.siriusxm.com" description="Why do I feel stuck? How can I become more creative?"/>
+    <outline type="rss" text="Freakonomics Radio" xmlUrl="https://feeds.simplecast.com/Y8lFbOT4" htmlUrl="https://freakonomics.com" description="Freakonomics co-author Stephen J."/>
+    <outline type="rss" text="Philosophy Bites" xmlUrl="https://rss.libsyn.com/shows/18828/destinations/14010.xml" htmlUrl="http://www.philosophybites.com" description="David Edmonds (Uehiro Centre, Oxford University) and Nigel Warburton (freelance philosopher/writer) interview top philosophers on a wide range of topics."/>
+    <outline type="rss" text="The Life Scientific" xmlUrl="https://podcasts.files.bbci.co.uk/b015sqc7.rss" htmlUrl="http://www.bbc.co.uk/programmes/b015sqc7" description="Professor Jim Al-Khalili talks to leading scientists about their life and work, finding out what inspires and motivates them and asking what their discoveries might do…"/>
+  </body>
+</opml>

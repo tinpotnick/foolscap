@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Religion and belief</title>
+  </head>
+  <body>
+    <outline type="rss" text="On Being with Krista Tippett" xmlUrl="https://feeds.simplecast.com/AuAxH_Bf" htmlUrl="https://onbeing.org" description="Wisdom to replenish and orient in a tender, tumultuous time to be alive."/>
+    <outline type="rss" text="BibleProject" xmlUrl="https://feeds.simplecast.com/3NVmUWZO" htmlUrl="http://www.bibleproject.com" description="The creators of BibleProject have in-depth conversations about the Bible and theology."/>
+    <outline type="rss" text="Beyond Belief" xmlUrl="https://podcasts.files.bbci.co.uk/b006s6p6.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006s6p6" description="Series exploring the place and nature of faith in today's"/>
+    <outline type="rss" text="Unbelievable?" xmlUrl="https://pcr-rss.streamguys1.com/the-unbelievable/unbelievable.xml" htmlUrl="http://www.premierunbelievable.com" description="Big questions. Different perspectives."/>
+    <outline type="rss" text="Heart and Soul" xmlUrl="https://podcasts.files.bbci.co.uk/p002vsn4.rss" htmlUrl="http://www.bbc.co.uk/programmes/p002vsn4" description="Heart and Soul is a weekly half-hour programme that has the scope and understanding to explore different experiences of spirituality from around the world."/>
+    <outline type="rss" text="Tara Brach" xmlUrl="https://rss.libsyn.com/shows/43741/destinations/138667.xml" htmlUrl="https://www.tarabrach.com" description="Tara Brach, Ph.D is an internationally known meditation teacher and author of bestselling Radical Acceptance and True Refuge."/>
+  </body>
+</opml>

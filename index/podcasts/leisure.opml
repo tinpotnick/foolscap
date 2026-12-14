@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Leisure, food and gardens</title>
+  </head>
+  <body>
+    <outline type="rss" text="Gardeners' Question Time" xmlUrl="https://podcasts.files.bbci.co.uk/b006qp2f.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qp2f" description="A panel of horticultural experts answer gardening questions from a live audience."/>
+    <outline type="rss" text="The Splendid Table: Conversations &amp; Recipes For Curious Cooks &amp; Eaters" xmlUrl="https://feeds.publicradio.org/public_feeds/the-splendid-table" htmlUrl="https://www.splendidtable.org/" description="Subscribe to our weekly newsletter, The Weeknight Kitchen, to receive practical, delicious weeknight-ready recipes."/>
+    <outline type="rss" text="The Adventure Zone" xmlUrl="https://feeds.simplecast.com/cYQVc__c" htmlUrl="https://adventurezone.simplecast.com" description="Justin, Travis and Griffin McElroy from My Brother, My Brother and Me have recruited their dad Clint for a campaign of high adventure."/>
+    <outline type="rss" text="Cautionary Tales with Tim Harford" xmlUrl="https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/c0ae8c6e-22f0-4e9b-ac1c-ae390037ac53/7f5a4714-6b10-4ccf-a424-ae390037ac70/podcast.rss" htmlUrl="https://www.pushkin.fm/" description="We tell our children unsettling fairy tales to teach them valuable lessons, but these Cautionary Tales are for the education of the grown ups – and they are all true."/>
+    <outline type="rss" text="The Food Programme" xmlUrl="https://podcasts.files.bbci.co.uk/b006qnx3.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qnx3" description="Investigating every aspect of the food we"/>
+  </body>
+</opml>

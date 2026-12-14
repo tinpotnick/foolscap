@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Health</title>
+  </head>
+  <body>
+    <outline type="rss" text="Feel Better, Live More with Dr Rangan Chatterjee" xmlUrl="https://feeds.megaphone.fm/feelbetterlivemore" htmlUrl="https://drchatterjee.com/" description="“Health has become overcomplicated."/>
+    <outline type="rss" text="Maintenance Phase" xmlUrl="https://rss.buzzsprout.com/1411126.rss" htmlUrl="http://maintenancephase.com" description="Debunking the junk science behind health fads, wellness scams and nonsensical nutrition advice."/>
+    <outline type="rss" text="Just One Thing - with Michael Mosley" xmlUrl="https://podcasts.files.bbci.co.uk/p09by3yy.rss" htmlUrl="http://www.bbc.co.uk/programmes/p09by3yy" description="If time is tight, what's the one thing that you should be doing to improve your health and wellbeing?"/>
+    <outline type="rss" text="Inside Health" xmlUrl="https://podcasts.files.bbci.co.uk/b019dl1b.rss" htmlUrl="http://www.bbc.co.uk/programmes/b019dl1b" description="Series that demystifies health issues, separating fact from fiction and bringing clarity to conflicting health advice."/>
+    <outline type="rss" text="The Peter Attia Drive" xmlUrl="https://rss.libsyn.com/shows/121729/destinations/713489.xml" htmlUrl="http://www.PeterAttiaMD.com" description="Expert insight on health, performance, longevity, critical thinking, and pursuing excellence."/>
+  </body>
+</opml>

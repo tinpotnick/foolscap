@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Technology</title>
+  </head>
+  <body>
+    <outline type="rss" text="Accidental Tech Podcast" xmlUrl="https://cdn.atp.fm/rss/public?wtvryzdm" htmlUrl="https://atp.fm/" description="Three nerds discussing tech, Apple, programming, and loosely related matters."/>
+    <outline type="rss" text="Hard Fork" xmlUrl="https://feeds.simplecast.com/6HKOhNgS" htmlUrl="https://www.nytimes.com/column/hard-fork" description="“Hard Fork” is a show about the future that’s already here."/>
+    <outline type="rss" text="Darknet Diaries" xmlUrl="https://podcast.darknetdiaries.com" htmlUrl="https://darknetdiaries.com/" description="Explore true stories of the dark side of the Internet with host Jack Rhysider as he takes you on a journey through the chilling world of hacking, data breaches, and…"/>
+    <outline type="rss" text="The Vergecast" xmlUrl="https://feeds.megaphone.fm/vergecast" htmlUrl="https://www.theverge.com/the-vergecast" description="The Vergecast is the flagship daily podcast from The Verge about small gadgets, Big Tech, and everything in between."/>
+    <outline type="rss" text="Late Night Linux" xmlUrl="https://latenightlinux.com/feed/mp3" htmlUrl="https://latenightlinux.com" description="Late Night Linux is a podcast that takes a look at what’s happening with Linux and the wider tech industry."/>
+    <outline type="rss" text="Security Now (Audio)" xmlUrl="https://rss.pdrl.fm/f84ea4/feeds.twit.tv/sn.xml" htmlUrl="https://twit.tv/shows/security-now" description="Cybersecurity guru Steve Gibson joins Leo Laporte every Tuesday."/>
+    <outline type="rss" text="The Changelog: Software Development, Open Source" xmlUrl="https://changelog.com/podcast/feed" htmlUrl="https://changelog.com/podcast" description="Software's best weekly news brief, deep technical interviews &amp; talk show."/>
+  </body>
+</opml>

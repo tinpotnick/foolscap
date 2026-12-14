@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Kids and family</title>
+  </head>
+  <body>
+    <outline type="rss" text="Wow in the World" xmlUrl="https://rss.art19.com/wow-in-the-world" htmlUrl="https://art19.com/shows/wow-in-the-world" description="Wow in the World is the #1 science podcast for kids and families, sharing the most amazing stories in science, technology, and new discoveries happening in the world…"/>
+    <outline type="rss" text="Brains On! Science podcast for kids" xmlUrl="https://feeds.megaphone.fm/LEME2532531912" htmlUrl="http://www.brainson.org/" description="Brains On!® is a science podcast for curious kids and adults from Brains On Universe."/>
+    <outline type="rss" text="But Why: A Podcast for Curious Kids" xmlUrl="https://podcasts.vpr.net/but-why" htmlUrl="http://butwhykids.org" description="But Why is a show led by kids. They ask the questions and we find the answers."/>
+    <outline type="rss" text="Story Pirates" xmlUrl="https://feeds.megaphone.fm/LEME2692268862" htmlUrl="http://www.storypirates.com/podcast" description="The award-winning Story Pirates Podcast takes stories written by kids and turns them into sketch comedy and songs."/>
+    <outline type="rss" text="Circle Round" xmlUrl="https://rss.wbur.org/circleround/podcast" htmlUrl="https://www.wbur.org/podcasts/circleround" description="WBUR's Circle Round adapts carefully selected folktales from around the world into sound- and music-rich radio plays for kids ages 3-103."/>
+    <outline type="rss" text="Greeking Out from National Geographic Kids" xmlUrl="https://feeds.simplecast.com/BB0tfiQq" htmlUrl="https://greeking-out-from-national-geographic-kids.simplecast.com" description="🏛️ SEASON 13 IS COMING! Brand-new episodes of Greeking Out premiere November 3, exclusively for Pinna subscribers!"/>
+  </body>
+</opml>

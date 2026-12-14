@@ -38,6 +38,7 @@ const ICONS = {
   back: ['<path d="M11 6.5 7 3.5v6Z" fill="currentColor"/><path d="M7.5 6.6A7.5 7.5 0 1 1 4.6 12.6"/>'],
   forward: ['<path d="M13 6.5l4-3v6Z" fill="currentColor"/><path d="M16.5 6.6A7.5 7.5 0 1 0 19.4 12.6"/>'],
   plus: ['<path d="M12 5v14M5 12h14"/>'],
+  list: ['<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.6" cy="7" r="1.1" fill="currentColor"/><circle cx="4.6" cy="12" r="1.1" fill="currentColor"/><circle cx="4.6" cy="17" r="1.1" fill="currentColor"/>'],
   menu: ['<path d="M4 7h16M4 12h16M4 17h16"/>'],
   more: ['<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', true],
   sliders: ['<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'],
@@ -1787,37 +1788,211 @@ $('device').onclick = async () => {
   );
 };
 
-$('follow').onclick = () => {
-  const address = h('input', { type: 'text', placeholder: 'example.org, or the address of a feed', required: true, autocapitalize: 'off', spellcheck: false });
+// ---- Finding things to follow (SPEC.md §6) ------------------------------
+// Lists that people keep come first, then a name looked for in those
+// lists, on this device. An address is followed as it always was.
+
+const sentence = (err) => `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+const looksLikeAddress = (words) => /^\S+$/.test(words) && /^https?:|\.|^localhost\b/i.test(words);
+const hostOf = (address) => { try { return new URL(address).host.replace(/^www\./, ''); } catch { return address; } };
+
+/// A feed that a list names, or that was found by name, with a way to
+/// follow it on the shelf chosen above.
+function namedRow(n, shelf, under) {
+  const row = h('li', { class: n.gone ? 'gone' : '' });
+  const act = h('span', { class: 'act' });
+  const followed = (name) => act.replaceChildren(h('span', { class: 'on' }, icon('check'), name ? `On ${name}` : 'Followed'));
+  const offer = () => {
+    const go = h('button', {
+      class: n.gone ? '' : 'primary',
+      type: 'button',
+      'aria-label': `Follow ${n.title}`,
+      onclick: async () => {
+        go.disabled = true;
+        go.textContent = 'Looking…';
+        try {
+          const found = await call('follow', { address: n.address, shelf: shelf.value });
+          followed(state.overview.shelves.find((x) => x.id === found.shelf)?.name);
+          await loadOverview();
+          refreshAfterChange().catch(() => {});
+        } catch (err) {
+          act.replaceChildren(h('span', { class: 'problem', role: 'alert' }, sentence(err)));
+        }
+      },
+    }, 'Follow');
+    act.replaceChildren(go);
+  };
+  if (n.followed != null) followed(n.followed);
+  else offer();
+  const about = n.gone ? 'Dropped from the list' : [n.new && !under ? 'Added' : null, under, n.about].filter(Boolean).join(' · ');
+  row.append(
+    art(null, n.title),
+    h('span', { class: 'what' },
+      h('span', { class: 'title', dir: 'auto' }, n.title),
+      about ? h('span', { class: `meta${n.new ? ' new' : ''}`, dir: 'auto' }, about) : null),
+    act);
+  return row;
+}
+
+/// A list, as a row to press.
+function listRow(title, about, right, open) {
+  return h('li', {},
+    h('button', { class: 'what list', type: 'button', onclick: open },
+      h('span', { class: 'round small', 'aria-hidden': 'true' }, icon('list')),
+      h('span', { class: 'named' },
+        h('span', { class: 'title', dir: 'auto' }, title),
+        about ? h('span', { class: 'meta', dir: 'auto' }, about) : null),
+      right ? h('span', { class: 'count' }, right) : null));
+}
+
+/// Open a list by its address. `trail` is the lists come through to get
+/// here, so that Back goes to the one before.
+async function openList(address, trail = [], again = false) {
+  let list;
+  try {
+    list = await call('list_open', { address, again });
+  } catch (err) {
+    dialog(h('div', { class: 'finding' },
+      h('h3', {}, 'That list could not be opened'),
+      h('p', { class: 'problem', role: 'alert' }, sentence(err)),
+      h('p', { class: 'note' }, `Foolscap asked ${hostOf(address)} for it. Check the address, or try again later.`),
+      h('div', { class: 'buttons' },
+        h('button', { type: 'button', onclick: () => (trail.length ? openList(trail.at(-1), trail.slice(0, -1)) : openFollow()) }, 'Back'),
+        h('button', { class: 'primary', type: 'button', onclick: closeDialog }, 'Done'))));
+    return;
+  }
+  const shelf = shelfChoice(state.view.shelf ?? 'news');
+  const feeds = list.names.filter((n) => !n.list);
+  const rows = [];
+  let heading = null;
+  for (const n of list.names) {
+    const under = n.gone ? 'No longer on the list' : n.under;
+    if (under !== heading) {
+      heading = under;
+      if (under) rows.push(h('li', { class: 'under' }, under));
+    }
+    rows.push(n.list
+      ? listRow(n.title, n.about ?? hostOf(n.address), null, () => openList(n.address, [...trail, address]))
+      : namedRow(n, shelf));
+  }
+  const kept = [
+    list.keeper ? `A list kept by ${list.keeper}, at ${hostOf(list.address)}.` : `A list kept at ${hostOf(list.address)}.`,
+    list.problem ? `It could not be reached just now (${list.problem}), so this is how it was on ${day(list.fetched)}.` : null,
+    feeds.length ? 'Nothing is followed from it unless you say so.' : null,
+    list.more ? `It names ${list.more} more than Foolscap keeps from one list.` : null,
+  ].filter(Boolean).join(' ');
+  const follow = h('button', {
+    class: 'left',
+    type: 'button',
+    onclick: async () => {
+      try {
+        if (list.followed) await call('list_unfollow', { id: list.id });
+        else await call('list_follow', { address: list.address });
+        notice(list.followed ? `No longer following the list ${list.title}. What you followed from it stays.` : `Following the list ${list.title}. You will be shown what its keeper adds.`);
+        openList(address, trail);
+      } catch (err) {
+        trouble(err);
+      }
+    },
+  }, list.followed ? 'Stop following this list' : 'Follow this list');
+  dialog(h('div', { class: 'finding' },
+    h('h3', { dir: 'auto' }, list.title),
+    h('p', { class: 'note' }, kept),
+    feeds.length ? h('label', {}, 'Put them on', shelf) : null,
+    list.names.length ? h('ol', {}, ...rows) : h('p', { class: 'note' }, 'This list names nothing yet.'),
+    h('div', { class: 'buttons' },
+      follow,
+      h('button', { type: 'button', onclick: () => openList(address, trail, true) }, 'Look again'),
+      h('button', { type: 'button', onclick: () => (trail.length ? openList(trail.at(-1), trail.slice(0, -1)) : openFollow()) }, 'Back'),
+      h('button', { class: 'primary', type: 'button', onclick: closeDialog }, 'Done'))));
+  // What was added has now been seen.
+  if (list.followed && list.new) call('list_looked', { id: list.id }).catch(() => {});
+}
+
+/// Ask for a list's address, and open what is there.
+function askForList() {
+  const address = h('input', { type: 'text', placeholder: 'https://example.org/list.opml', required: true, autocapitalize: 'off', spellcheck: false });
+  dialog(h('form', { class: 'finding', method: 'dialog', onsubmit: (ev) => { ev.preventDefault(); openList(address.value.trim()); } },
+    h('h3', {}, 'Follow a list'),
+    h('p', { class: 'note' }, 'A list is someone\'s own choice of feeds, kept as a file at an address. You see what is on it first; nothing is followed until you say so.'),
+    h('label', { class: 'wide' }, 'The list\'s address', address),
+    h('div', { class: 'buttons' },
+      h('button', { type: 'button', onclick: openFollow }, 'Back'),
+      h('button', { class: 'primary', type: 'submit' }, 'Open it'))));
+  address.focus();
+}
+
+async function openFollow() {
+  let known = { lists: [], added: [], index: null };
+  try {
+    known = await call('lists');
+  } catch (err) {
+    note(`could not read the lists: ${err}`);
+  }
+  const address = h('input', { type: 'text', placeholder: 'example.org, or the name of something', required: true, autocapitalize: 'off', spellcheck: false });
   const shelf = shelfChoice(state.view.shelf ?? 'news');
   const problem = h('p', { class: 'problem', role: 'alert' });
+  const found = h('div', { class: 'found' });
   const go = h('button', { class: 'primary', type: 'submit' }, 'Follow');
+  address.oninput = () => { go.textContent = !address.value.trim() || looksLikeAddress(address.value.trim()) ? 'Follow' : 'Look for it'; };
+  const byName = async (words) => {
+    const got = await call('find', { words });
+    const rows = [
+      ...got.yours.map((f) => h('li', {}, art(f.feed, f.title),
+        h('button', { class: 'what', type: 'button', onclick: () => { closeDialog(); show({ feed: f.feed }); } },
+          h('span', { class: 'title', dir: 'auto' }, f.title), h('span', { class: 'meta' }, `You follow it, on ${f.followed}`)))),
+      ...got.lists.map((n) => namedRow(n, shelf, `in ${n.from.title}`)),
+    ];
+    found.replaceChildren(
+      h('h4', {}, rows.length ? 'In your lists · nobody was asked' : 'Not in your lists'),
+      rows.length ? h('ol', {}, ...rows) : h('p', { class: 'note' },
+        `Nothing called "${words}" is in the lists kept on this device. Type the address of its site instead, such as example.org, or open a list below and look there.`));
+    problem.textContent = '';
+    go.disabled = false;
+  };
+  const listsNow = known.lists.map((l) => listRow(l.title, [l.keeper ? `kept by ${l.keeper}` : hostOf(l.address), l.count ? `names ${l.count}` : null, l.problem ? 'could not be reached' : null].filter(Boolean).join(' · '), l.new ? `${l.new} new` : null, () => openList(l.address)));
+  if (known.index && !known.index.followed) {
+    listsNow.push(listRow('The open index', 'Lists to start from, by subject, kept in the open', null, () => openList(known.index.address)));
+  }
   dialog(h('form', {
+    class: 'finding',
     method: 'dialog',
     onsubmit: async (ev) => {
       ev.preventDefault();
+      const words = address.value.trim();
       go.disabled = true;
       problem.textContent = 'Looking…';
       try {
-        const found = await call('follow', { address: address.value, shelf: shelf.value });
+        if (!looksLikeAddress(words)) return await byName(words);
+        const got = await call('follow', { address: words, shelf: shelf.value });
         closeDialog();
-        notice(`Following ${found.title}.`);
+        notice(`Following ${got.title}.`);
         await loadOverview();
-        await show({ feed: found.feed });
+        await show({ feed: got.feed });
       } catch (err) {
-        problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
+        problem.textContent = sentence(err);
         go.disabled = false;
       }
     },
   },
     h('h3', {}, 'Follow a podcast or a site'),
-    h('label', { class: 'wide' }, 'Its address', address),
+    h('label', { class: 'wide' }, 'Its address, or its name', address),
     h('label', {}, 'Put it on', shelf),
     problem,
+    found,
+    known.added.length ? h('h4', {}, 'New in lists you follow') : null,
+    known.added.length ? h('ol', {}, ...known.added.slice(0, 6).map((n) => namedRow(n, shelf, `added to ${n.from.title}`))) : null,
+    h('h4', {}, known.lists.length ? 'Your lists' : 'Lists'),
+    known.lists.length ? null : h('p', { class: 'note' }, 'A list is someone\'s own choice of feeds, kept at an address. Follow one and you are shown what its keeper adds. Nothing on it is followed unless you say so.'),
+    h('ol', {}, ...listsNow,
+      h('li', {}, h('button', { class: 'what list', type: 'button', onclick: askForList },
+        h('span', { class: 'round small', 'aria-hidden': 'true' }, icon('plus')),
+        h('span', { class: 'named' }, h('span', { class: 'title' }, 'Follow a list by its address'))))),
     h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'Cancel'), go),
   ));
   address.focus();
-};
+}
+$('follow').onclick = openFollow;
 
 let fetching = false;
 async function fetchAll(feeds, quiet = false) {

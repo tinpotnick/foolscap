@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Government and politics</title>
+  </head>
+  <body>
+    <outline type="rss" text="Political Gabfest" xmlUrl="https://my.slate.com/podcasts/feeds/political-gabfest/" htmlUrl="https://slate.com/podcasts/political-gabfest" description="Voted “Favorite Political Podcast” by Apple Podcasts listeners."/>
+    <outline type="rss" text="Civics 101" xmlUrl="https://rss.introcast.io/1195657423/feeds.megaphone.fm/TPG3969164236" htmlUrl="https://www.siriusxm.com" description="How do landmark Supreme Court decisions affect our lives?"/>
+    <outline type="rss" text="More Perfect" xmlUrl="https://feeds.simplecast.com/lQwwDIs1" htmlUrl="https://www.wnycstudios.org/podcasts/radiolabmoreperfect" description="We’re taught the Supreme Court was designed to be above the fray of politics."/>
+    <outline type="rss" text="Today in Parliament" xmlUrl="https://podcasts.files.bbci.co.uk/b006qtqd.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qtqd" description="News, views and features on today's stories in"/>
+    <outline type="rss" text="Past Present Future" xmlUrl="https://feeds.megaphone.fm/ARML2708405200" htmlUrl="https://www.ppfideas.com/" description="Past Present Future is a bi-weekly History of Ideas podcast with David Runciman, host and creator of Talking Politics, exploring the history of ideas from politics to…"/>
+    <outline type="rss" text="The Rest Is Politics" xmlUrl="https://feeds.megaphone.fm/GLT9190936013" htmlUrl="http://therestispolitics.com/" description="Alastair Campbell and Rory Stewart break down current affairs in the UK and abroad."/>
+  </body>
+</opml>

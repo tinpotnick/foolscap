@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Sport</title>
+  </head>
+  <body>
+    <outline type="rss" text="Test Match Special" xmlUrl="https://podcasts.files.bbci.co.uk/p02nrsl2.rss" htmlUrl="http://www.bbc.co.uk/programmes/p02nrsl2" description="The Test Match Special team bring you the very best cricket reaction, insight &amp; analysis.Plus the No Balls podcast with Kate Cross and Alex Hartley brings a fine balance…"/>
+    <outline type="rss" text="The Tennis Podcast" xmlUrl="https://feeds.acast.com/public/shows/4d90c19e-d564-4949-a998-27e24cca2aee" htmlUrl="http://www.tennispodcast.net" description="Your definitive tennis round up, daily at the Slams."/>
+    <outline type="rss" text="The Cycling Podcast" xmlUrl="https://audioboom.com/channels/1405050.rss" htmlUrl="http://thecyclingpodcast.com/" description="The Cycling Podcast takes listeners to the heart of professional cycling with weekly episodes and daily coverage of the Grand Tours."/>
+    <outline type="rss" text="The Bill Simmons Podcast" xmlUrl="https://feeds.megaphone.fm/the-bill-simmons-podcast" htmlUrl="https://www.theringer.com" description="HBO and The Ringer's Bill Simmons hosts the most downloaded sports podcast of all time, with a rotating crew of celebrities, athletes, and media staples, as well as…"/>
+    <outline type="rss" text="Tailenders" xmlUrl="https://podcasts.files.bbci.co.uk/p02pcb4w.rss" htmlUrl="http://www.bbc.co.uk/programmes/p02pcb4w" description="Greg James, Jimmy Anderson and Felix White take an alternative (and sometimes musical) look at cricket..."/>
+  </body>
+</opml>

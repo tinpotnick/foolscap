@@ -6,6 +6,135 @@ use crate::{err, Result};
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
+/// A list as its file gives it: what it is called, who keeps it, and what
+/// it names.
+#[derive(Debug, Default)]
+pub struct ListFile {
+    pub title: String,
+    pub keeper: Option<String>,
+    pub items: Vec<Item>,
+    /// How many more it named than are kept here.
+    pub more: usize,
+}
+
+/// One thing a list names.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub title: String,
+    pub address: String,
+    pub site: Option<String>,
+    pub about: Option<String>,
+    /// It is another list, not a feed.
+    pub list: bool,
+    /// The heading it sits under.
+    pub under: Option<String>,
+}
+
+/// No list is kept longer than this. A file of tens of thousands of feeds
+/// is a catalogue, not somebody's choice.
+const LONGEST: usize = 2000;
+
+/// Read a list from its file. `address` is where the file came from, so
+/// that the lists it points to can be found when they are named by a
+/// path alone.
+///
+/// A feed is an outline with `xmlUrl`. Another list is an outline of type
+/// `include`, or one whose `url` ends in `.opml`. An outline with neither
+/// is a heading for what is inside it.
+pub fn read_list(text: &str, address: &str) -> Result<ListFile> {
+    let base = url::Url::parse(address).ok();
+    let whole = |given: &str| -> Option<String> {
+        let found = match &base {
+            Some(base) => base.join(given.trim()).ok()?,
+            None => url::Url::parse(given.trim()).ok()?,
+        };
+        matches!(found.scheme(), "http" | "https").then(|| found.to_string())
+    };
+    let mut reader = Reader::from_str(text);
+    let mut file = ListFile::default();
+    let mut headings: Vec<Option<String>> = Vec::new();
+    let mut in_head: Option<Vec<u8>> = None;
+    let mut is_opml = false;
+    loop {
+        let event = reader.read_event();
+        let opens = matches!(event, Ok(Event::Start(_)));
+        match event {
+            Ok(Event::Start(e)) | Ok(Event::Empty(e)) => {
+                let name = e.name().as_ref().to_ascii_lowercase();
+                match name.as_slice() {
+                    b"opml" => is_opml = true,
+                    b"title" | b"ownername" if opens && headings.is_empty() => in_head = Some(name),
+                    b"outline" => {
+                        let mut get: std::collections::HashMap<Vec<u8>, String> = Default::default();
+                        for a in e.attributes().flatten() {
+                            let value = a.unescape_value().map(|v| v.trim().to_string()).unwrap_or_default();
+                            if !value.is_empty() {
+                                get.insert(a.key.as_ref().to_ascii_lowercase(), value);
+                            }
+                        }
+                        let title = get.get(b"title".as_slice()).or(get.get(b"text".as_slice())).cloned().unwrap_or_default();
+                        let kind = get.get(b"type".as_slice()).map(|t| t.to_lowercase()).unwrap_or_default();
+                        let points = get.get(b"url".as_slice()).filter(|u| {
+                            kind == "include" || u.split(['?', '#']).next().unwrap_or("").to_lowercase().ends_with(".opml")
+                        });
+                        let named = match (get.get(b"xmlurl".as_slice()), points) {
+                            (Some(feed), _) => whole(feed).map(|a| (a, false)),
+                            (None, Some(list)) => whole(list).map(|a| (a, true)),
+                            _ => None,
+                        };
+                        match named {
+                            Some((address, list)) => {
+                                if file.items.iter().any(|i| i.address == address) {
+                                } else if file.items.len() >= LONGEST {
+                                    file.more += 1;
+                                } else {
+                                    file.items.push(Item {
+                                        title: if title.is_empty() { address.clone() } else { title },
+                                        address,
+                                        site: get.get(b"htmlurl".as_slice()).and_then(|s| whole(s)),
+                                        about: get.get(b"description".as_slice()).cloned(),
+                                        list,
+                                        under: headings.iter().rev().flatten().next().cloned(),
+                                    });
+                                }
+                                if opens {
+                                    headings.push(None);
+                                }
+                            }
+                            None if opens => headings.push((!title.is_empty()).then_some(title)),
+                            None => {}
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Ok(Event::Text(t)) => {
+                if let Some(name) = &in_head {
+                    let words = t.unescape().map(|w| w.trim().to_string()).unwrap_or_default();
+                    if name == b"title" && file.title.is_empty() {
+                        file.title = words;
+                    } else if name == b"ownername" && !words.is_empty() {
+                        file.keeper = Some(words);
+                    }
+                }
+            }
+            Ok(Event::End(e)) => {
+                in_head = None;
+                if e.name().as_ref().eq_ignore_ascii_case(b"outline") {
+                    headings.pop();
+                }
+            }
+            Ok(Event::Eof) => break,
+            Ok(_) => {}
+            Err(e) => return err(format!("that is not a list this app can read ({e})")),
+        }
+    }
+    if !is_opml {
+        return err("that address does not hold a list of feeds");
+    }
+    Ok(file)
+}
+
 /// The feeds named in an OPML file, as (title, address), in order.
 pub fn read(text: &str) -> Result<Vec<(String, String)>> {
     let mut reader = Reader::from_str(text);

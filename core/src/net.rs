@@ -58,6 +58,14 @@ pub fn get(address: &str, etag: Option<&str>, modified: Option<&str>) -> Result<
     Ok(Some(Page { body, etag, modified }))
 }
 
+/// Fetch the list at an address.
+pub fn list(address: &str) -> Result<crate::opml::ListFile> {
+    let Some(page) = get(address.trim(), None, None)? else {
+        return err("the site sent nothing back");
+    };
+    crate::opml::read_list(&String::from_utf8_lossy(&page.body), address.trim())
+}
+
 /// Find the feed at or behind an address: the address may be a feed itself
 /// or a site's page that names its feed.
 pub fn find(address: &str) -> Result<(String, Parsed, Page)> {

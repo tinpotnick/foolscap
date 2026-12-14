@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: True crime</title>
+  </head>
+  <body>
+    <outline type="rss" text="Serial" xmlUrl="https://feeds.simplecast.com/PpzWFGhg" htmlUrl="https://serialpodcast.org" description="Our newest podcast, “The Last 12 Weeks” is out now."/>
+    <outline type="rss" text="Criminal" xmlUrl="https://feeds.megaphone.fm/VMP7924981569" htmlUrl="http://thisiscriminal.com/" description="Criminal is the first of its kind."/>
+    <outline type="rss" text="Casefile True Crime" xmlUrl="https://feeds.acast.com/public/shows/679acff465f74095106abfaa" htmlUrl="https://casefilepodcast.com" description="Fact is scarier than fiction. Subscribe to Casefile Premium to receive ad-free episodes released one week early, along with access to bonus Q&amp;A’s, our exclusive show…"/>
+    <outline type="rss" text="In The Dark" xmlUrl="https://feeds.megaphone.fm/CNE3915766304" htmlUrl="https://www.newyorker.com/inthedark" description="In the Dark, hosted by Madeleine Baran, is an award-winning investigative-journalism podcast that started in 2016."/>
+    <outline type="rss" text="Crime Junkie" xmlUrl="https://feeds.simplecast.com/qm_9xx0g" htmlUrl="https://audiochuck.com" description="Does hearing about a true crime case always leave you scouring the internet for the truth behind the story?"/>
+    <outline type="rss" text="Bear Brook" xmlUrl="https://feeds.megaphone.fm/TPG7540613670" htmlUrl="https://www.nhpr.org" description="Bear Brook, hosted by Jason Moon, is the critically-acclaimed true crime podcast from New Hampshire Public Radio."/>
+  </body>
+</opml>

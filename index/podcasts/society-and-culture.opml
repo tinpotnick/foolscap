@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Society and culture</title>
+  </head>
+  <body>
+    <outline type="rss" text="This American Life" xmlUrl="https://www.thisamericanlife.org/podcast/rss.xml" htmlUrl="https://www.thisamericanlife.org/podcast/rss.xml" description="Each week we choose a theme. Then anything can happen."/>
+    <outline type="rss" text="Heavyweight" xmlUrl="https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/afbd76b8-eff2-442a-b938-b28e0126edad/d08826cd-f888-4cd3-b700-b28e0126edbb/podcast.rss" htmlUrl="https://www.pushkin.fm/podcasts" description="Maybe you’ve laid awake and imagined how it could have been, how it might yet be, but the moment to act was never right."/>
+    <outline type="rss" text="Fresh Air" xmlUrl="https://feeds.npr.org/381444908/podcast.xml" htmlUrl="https://www.npr.org/podcasts/381444908/fresh-air" description="Fresh Air from WHYY, the Peabody Award-winning weekday magazine of contemporary arts and issues, is one of public radio's most popular programs."/>
+    <outline type="rss" text="Invisibilia" xmlUrl="https://feeds.npr.org/510307/podcast.xml" htmlUrl="https://www.npr.org/podcasts/510307/invisibilia" description="Unseeable forces control human behavior and shape our ideas, beliefs, and assumptions."/>
+    <outline type="rss" text="Thinking Allowed" xmlUrl="https://podcasts.files.bbci.co.uk/b006qy05.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qy05" description="New research on how society"/>
+  </body>
+</opml>

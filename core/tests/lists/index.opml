@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>The open index</title>
+    <ownerName>People who use Foolscap</ownerName>
+  </head>
+  <body>
+    <outline text="Podcasts, by subject">
+      <outline type="include" text="History" url="podcasts/history.opml" description="Long looks back."/>
+      <outline type="link" text="Languages" url="/lists/languages.opml"/>
+    </outline>
+    <outline text="Kept by others">
+      <outline type="include" text="Blogs: Arts" url="https://directory.example.net/feeds/arts.xml"/>
+      <outline type="link" text="A page, not a list" url="https://example.org/about.html"/>
+    </outline>
+  </body>
+</opml>

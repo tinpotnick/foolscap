@@ -444,6 +444,7 @@ impl Library {
 
     fn with(store: Store) -> Result<Library> {
         store.db.execute_batch(CACHE)?;
+        store.db.execute_batch(crate::lists::CACHE)?;
         // Stores made before feeds had authors: add the column, and forget
         // what the servers said last time so each feed is read afresh.
         let has_author = store.db.prepare("SELECT author FROM fetched_feed LIMIT 0").is_ok();

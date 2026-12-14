@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Arts</title>
+  </head>
+  <body>
+    <outline type="rss" text="99% Invisible" xmlUrl="https://feeds.simplecast.com/BqbsxVfO" htmlUrl="https://www.siriusxm.com" description="Design is everywhere in our lives, perhaps most importantly in the places where we've just stopped noticing."/>
+    <outline type="rss" text="The Moth" xmlUrl="http://feeds.feedburner.com/themothpodcast" htmlUrl="http://themoth.org/" description="On Tuesdays and Fridays The Moth’s podcast feed presents episodes of the Peabody-Award Winning Moth Radio Hour and original episodes of The Moth Podcast."/>
+    <outline type="rss" text="Design Matters with Debbie Millman" xmlUrl="https://feeds.acast.com/public/shows/67572f5f7205a5bc68e9792a" htmlUrl="https://www.designmattersmedia.com/designmatters" description="Design Matters with Debbie Millman is one of the world’s very first podcasts."/>
+    <outline type="rss" text="Articles of Interest" xmlUrl="https://feed.articlesofinterest.club/" htmlUrl="https://play.prx.org/listen?uf=https%3A%2F%2Ffeed.articlesofinterest.club%2F" description="Articles of Interest is a show about what we wear.Produced and Hosted by Avery"/>
+    <outline type="rss" text="The Allusionist" xmlUrl="https://rss.art19.com/the-allusionist" htmlUrl="https://art19.com/shows/the-allusionist"/>
+    <outline type="rss" text="Front Row" xmlUrl="https://podcasts.files.bbci.co.uk/b006qsq5.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qsq5" description="Live magazine programme on the worlds of arts, literature, film, media and"/>
+  </body>
+</opml>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Comedy</title>
+  </head>
+  <body>
+    <outline type="rss" text="No Such Thing As A Fish" xmlUrl="https://audioboom.com/channels/2399216.rss" htmlUrl="http://nosuchthingasafish.com" description="The official channel for the show about everything: four dorks discuss the most amazing facts they’ve learned over the last seven days."/>
+    <outline type="rss" text="The Bugle" xmlUrl="https://feeds.acast.com/public/shows/5e7b777ba085cbe7192b0607" htmlUrl="http://thebuglepodcast.com/" description="It's the trans-global satiricast that leaves no hot potato unbuttered."/>
+    <outline type="rss" text="Comedy Bang Bang: The Podcast" xmlUrl="https://feeds.simplecast.com/byb4nhvN" htmlUrl="https://www.siriusxm.com" description='Join host Scott Aukerman ("Mr. Show" &amp; "Between Two Ferns: The Movie") as he interviews celebrity guests like Jon Hamm, Bob Odenkirk, Tatiana Maslany, Allison Williams,…'/>
+    <outline type="rss" text="Conan O’Brien Needs A Friend" xmlUrl="https://feeds.simplecast.com/dHoohVNH" htmlUrl="https://www.siriusxm.com" description="After 25 years at the Late Night desk, Conan realized that the only people at his holiday party are the men and women who work for him."/>
+    <outline type="rss" text="Off Menu with Ed Gamble and James Acaster" xmlUrl="https://feeds.acast.com/public/shows/b19ac1f5-6adf-4c8b-aa1a-2af2160f99e4" htmlUrl="https://www.offmenupodcast.co.uk" description="Comedians Ed Gamble and James Acaster invite special guests into their magical restaurant to each choose their favourite starter, main course, side dish, dessert and…"/>
+    <outline type="rss" text="Friday Night Comedy from BBC Radio 4" xmlUrl="https://podcasts.files.bbci.co.uk/p02pc9pj.rss" htmlUrl="http://www.bbc.co.uk/programmes/p02pc9pj" description="Topical comedy from the sharpest satirical minds in the business."/>
+  </body>
+</opml>

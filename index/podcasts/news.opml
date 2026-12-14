@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: News</title>
+  </head>
+  <body>
+    <outline type="rss" text="The Daily" xmlUrl="https://feeds.simplecast.com/Sl5CSM3S" htmlUrl="https://www.nytimes.com/the-daily" description="This is what the news should sound like."/>
+    <outline type="rss" text="Global News Podcast" xmlUrl="https://podcasts.files.bbci.co.uk/p02nq0gn.rss" htmlUrl="http://www.bbc.co.uk/programmes/p02nq0gn" description="The Global News Podcast brings you the breaking news you need to hear, as it happens."/>
+    <outline type="rss" text="Up First from NPR" xmlUrl="https://feeds.npr.org/510318/podcast.xml" htmlUrl="https://www.npr.org/podcasts/510318/up-first" description="NPR's Up First is the news you need to start your day."/>
+    <outline type="rss" text="The Intelligence from The Economist" xmlUrl="https://access.acast.com/rss/d556eb54-6160-4c85-95f4-47d9f5216c49" htmlUrl="https://www.economist.com/audio/podcasts/the-intelligence" description="Join Jason Palmer and Rosie Blau for noise-cancelling news and analysis from The Economist's global network of correspondents."/>
+    <outline type="rss" text="Democracy Now! Audio" xmlUrl="https://www.democracynow.org/podcast.xml" htmlUrl="https://www.democracynow.org/" description="Democracy Now! is an independent daily TV &amp; radio news program, hosted by award-winning journalists Amy Goodman and Juan González."/>
+  </body>
+</opml>

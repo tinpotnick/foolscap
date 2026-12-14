@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Fiction</title>
+  </head>
+  <body>
+    <outline type="rss" text="Welcome to Night Vale" xmlUrl="https://feeds.simplecast.com/byk9wCEi" htmlUrl="https://welcome-to-night-vale-944040dd.simplecast.com" description="Twice-monthly community updates for the small desert town of Night Vale, where every conspiracy theory is true."/>
+    <outline type="rss" text="The Magnus Archives" xmlUrl="https://feeds.acast.com/public/shows/b6085bcd-3542-4a43-b6a8-021e3fd251b8" htmlUrl="https://www.rustyquill.com" description="“Make your statement, face your fear.” The Magnus Archives is an award winning weekly horror fiction audiodrama podcast examining what lurks in the archives of the…"/>
+    <outline type="rss" text="LeVar Burton Reads" xmlUrl="https://feeds.simplecast.com/LDNgBXht" htmlUrl="https://www.siriusxm.com" description="The best short fiction, handpicked by the best voice in podcasting and presented in 3D immersive audio."/>
+    <outline type="rss" text="Selected Shorts" xmlUrl="https://rss.introcast.io/253191824/feeds.simplecast.com/ZoGIhfvz" htmlUrl="https://www.symphonyspace.org/selected-shorts" description="Our greatest actors transport us through the magic of fiction, one short story at a time."/>
+    <outline type="rss" text="Limetown" xmlUrl="https://feeds.megaphone.fm/PPY5621646923" htmlUrl="http://www.limetown.com/" description="Ten years ago, over three hundred men, women and children disappeared from a small town in Tennessee, never to be heard from again."/>
+  </body>
+</opml>

@@ -51,9 +51,47 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 9] = ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line"];
+const LOOKS: [&str; 11] = ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find"];
+
+/// Where the open index of lists is kept (SPEC.md §6.1). It is a list
+/// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
+/// place, for trying a copy.
+const INDEX: &str = "https://tinpotnick.github.io/foolscap-index/index.opml";
+
+fn index_address() -> String {
+    std::env::var("FOOLSCAP_INDEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| INDEX.to_string())
+}
+
+/// A list kept here is looked at again when opened if it is older than this.
+const LIST_STALE: i64 = 6 * 3600;
+/// Followed lists are looked at again behind the scenes this often.
+const LIST_EVERY: i64 = 24 * 3600;
 
 type Reply = Result<Value, String>;
+
+fn list_line(l: &foolscap_core::lists::List) -> Value {
+    json!({
+        "id": l.id, "address": l.address, "title": l.title, "keeper": l.keeper,
+        "fetched": l.fetched, "problem": l.problem, "followed": l.followed,
+        "count": l.count, "new": l.new, "more": l.more,
+    })
+}
+
+/// One thing a list names. `followed` is the shelf a feed is on, if it is
+/// followed already.
+fn named_line(n: &foolscap_core::lists::Named, followed: &HashMap<String, String>) -> Value {
+    json!({
+        "title": n.title, "address": n.address, "site": n.site, "about": n.about,
+        "list": n.is_list, "under": n.under, "new": n.new, "gone": n.gone,
+        "followed": if n.is_list { None } else { followed.get(&Library::feed_id(&n.address)) },
+    })
+}
+
+fn found_line(f: &foolscap_core::lists::Found, followed: &HashMap<String, String>) -> Value {
+    let mut line = named_line(&f.named, followed);
+    line["from"] = json!({ "id": f.list, "title": f.list_title });
+    line
+}
 
 fn text<'a>(args: &'a Value, name: &str) -> Result<&'a str, String> {
     args[name].as_str().ok_or_else(|| format!("the interface did not say which {name}"))
@@ -106,6 +144,7 @@ impl Shell {
             let tick = std::env::var("FOOLSCAP_TICK_MS").ok().and_then(|t| t.parse().ok()).unwrap_or(30_000);
             loop {
                 shell.fetch_due();
+                shell.fetch_lists();
                 shell.fetch_wholes();
                 shell.run_downloads();
                 shell.cut_clips();
@@ -238,6 +277,15 @@ impl Shell {
                 self.change(|l| plain(l.set_device_setting(text(args, "setting")?, text(args, "value")?)))
             }
             "export" => Ok(json!({ "text": plain(opml::export(&self.library()))? })),
+            "lists" => self.lists(),
+            "list_open" => self.list_open(text(args, "address")?, args["again"].as_bool().unwrap_or(false)),
+            "list_follow" => {
+                plain(self.library().follow_list(text(args, "address")?))?;
+                self.list_open(text(args, "address")?, false)
+            }
+            "list_unfollow" => self.change(|l| plain(l.unfollow_list(text(args, "id")?))),
+            "list_looked" => self.change(|l| plain(l.list_looked(text(args, "id")?, foolscap_core::now()))),
+            "find" => self.find(text(args, "words")?),
             other => Err(format!("the app does not know how to \"{other}\"")),
         }
     }
@@ -289,6 +337,100 @@ impl Shell {
                 _ => self.library().note_clip_cut(&clip, "", 0),
             };
             self.changed();
+        }
+    }
+
+    // ---- Lists (SPEC.md §6.1) -------------------------------------------
+
+    /// The lists that are followed, what they have added, and where the
+    /// open index is.
+    fn lists(&self) -> Reply {
+        let library = self.library();
+        let followed = self.followed_feeds(&library)?;
+        let lists = plain(library.followed_lists())?;
+        let index = index_address();
+        let index_id = Library::list_id(&index);
+        Ok(json!({
+            "lists": lists.iter().map(list_line).collect::<Vec<_>>(),
+            "added": plain(library.lists_added())?.iter().map(|f| found_line(f, &followed)).collect::<Vec<_>>(),
+            "index": { "address": index, "id": index_id, "followed": lists.iter().any(|l| l.id == index_id) },
+        }))
+    }
+
+    /// The feeds that are followed, as id to the name of the shelf each is on.
+    fn followed_feeds(&self, library: &Library) -> Result<HashMap<String, String>, String> {
+        let shelves: HashMap<String, String> = plain(library.shelves())?.into_iter().map(|s| (s.id, s.name)).collect();
+        Ok(plain(library.feeds())?.into_iter().map(|f| (f.id, shelves.get(&f.shelf).cloned().unwrap_or_default())).collect())
+    }
+
+    /// Fetch a list and keep what it names. The library is let go while
+    /// the site is asked.
+    fn fetch_list(&self, address: &str) -> Result<(), String> {
+        match net::list(address) {
+            Ok(file) => plain(self.library().store_list(address, &file, foolscap_core::now())).map(|_| ()),
+            Err(e) => {
+                let _ = self.library().note_list_problem(address, &e.0);
+                Err(e.0)
+            }
+        }
+    }
+
+    /// A list and what it names. It is fetched if it is not kept here, if
+    /// what is kept is old, or if asked to look again. A list that cannot
+    /// be reached is shown as it was last kept, and says so.
+    fn list_open(&self, address: &str, again: bool) -> Reply {
+        let address = address.trim();
+        if !(address.starts_with("http://") || address.starts_with("https://")) {
+            return Err("a list is opened by its address, which starts with http".into());
+        }
+        let id = Library::list_id(address);
+        let kept = plain(self.library().list(&id))?.and_then(|l| l.fetched);
+        if again || kept.is_none_or(|at| foolscap_core::now() - at > LIST_STALE) {
+            if let (Err(e), None) = (self.fetch_list(address), kept) {
+                return Err(e);
+            }
+        }
+        let library = self.library();
+        let followed = self.followed_feeds(&library)?;
+        let list = plain(library.list(&id))?.ok_or("that list is not kept here")?;
+        let names: Vec<Value> = plain(library.list_names(&id))?.iter().map(|n| named_line(n, &followed)).collect();
+        let mut line = list_line(&list);
+        line["names"] = Value::Array(names);
+        Ok(line)
+    }
+
+    /// Look for something by name: in what is followed, and in the lists
+    /// kept on this device. Nobody is asked.
+    fn find(&self, words: &str) -> Reply {
+        let library = self.library();
+        let followed = self.followed_feeds(&library)?;
+        let wanted: Vec<String> = words.split_whitespace().map(str::to_lowercase).collect();
+        let yours: Vec<Value> = plain(library.feeds())?
+            .iter()
+            .filter(|f| !wanted.is_empty() && wanted.iter().all(|w| f.title.to_lowercase().contains(w)))
+            .map(|f| json!({ "feed": f.id, "title": f.title, "followed": followed.get(&f.id) }))
+            .collect();
+        let found = plain(library.find_in_lists(words))?;
+        Ok(json!({
+            "yours": yours,
+            "lists": found.iter().filter(|f| !followed.contains_key(&Library::feed_id(&f.named.address))).map(|f| found_line(f, &followed)).collect::<Vec<_>>(),
+        }))
+    }
+
+    /// Look again at followed lists not looked at for a day.
+    fn fetch_lists(&self) {
+        let Ok(due) = self.library().lists_due(foolscap_core::now() - LIST_EVERY) else { return };
+        let now = Instant::now();
+        for address in due {
+            // One that failed is left alone for a while.
+            let recent = self.work().tried.get(&address).is_some_and(|at| now.duration_since(*at) < Duration::from_secs(1800));
+            if recent {
+                continue;
+            }
+            self.work().tried.insert(address.clone(), now);
+            if self.fetch_list(&address).is_ok() {
+                self.changed();
+            }
         }
     }
 

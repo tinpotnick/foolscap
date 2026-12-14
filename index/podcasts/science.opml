@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Science</title>
+  </head>
+  <body>
+    <outline type="rss" text="Radiolab" xmlUrl="https://feeds.simplecast.com/EmVW7VGp" htmlUrl="https://www.radiolab.org" description="Radiolab is on a curiosity bender."/>
+    <outline type="rss" text="The Infinite Monkey Cage" xmlUrl="https://podcasts.files.bbci.co.uk/b00snr0w.rss" htmlUrl="http://www.bbc.co.uk/programmes/b00snr0w" description="A witty, irreverent look at the world through scientists' eyes, guest hosted by Prof."/>
+    <outline type="rss" text="Science Vs" xmlUrl="https://feeds.megaphone.fm/sciencevs" htmlUrl="https://gimletmedia.com/science-vs/" description="There are a lot of fads, blogs and strong opinions, but then there’s SCIENCE."/>
+    <outline type="rss" text="Ologies with Alie Ward" xmlUrl="https://feeds.simplecast.com/FO6kxYGj" htmlUrl="https://www.siriusxm.com" description="Volcanoes. Trees. Drunk butterflies."/>
+    <outline type="rss" text="BBC Inside Science" xmlUrl="https://podcasts.files.bbci.co.uk/b036f7w2.rss" htmlUrl="http://www.bbc.co.uk/programmes/b036f7w2" description="A weekly programme that illuminates the mysteries and challenges the controversies behind the science that's changing our world."/>
+    <outline type="rss" text="StarTalk with Neil deGrasse Tyson" xmlUrl="https://feeds.simplecast.com/4T39_jAj" description="Science, pop culture, and comedy collide on StarTalk Radio!"/>
+  </body>
+</opml>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Podcasts: Music</title>
+  </head>
+  <body>
+    <outline type="rss" text="Song Exploder" xmlUrl="https://feed.songexploder.net/SongExploder" htmlUrl="http://www.songexploder.net" description="Song Exploder is a podcast where musicians take apart their songs, and piece by piece, tell the story of how they were made."/>
+    <outline type="rss" text="Switched on Pop" xmlUrl="https://feeds.megaphone.fm/switchedonpop" htmlUrl="http://www.switchedonpop.com" description="Listen closer to pop music, and hear how it moves us."/>
+    <outline type="rss" text="All Songs Considered" xmlUrl="https://feeds.npr.org/g-s1-111189/podcast.xml" htmlUrl="https://www.npr.org/podcasts/g-s1-111189/all-songs-considered" description="All Songs Considered is NPR's flagship podcast for new music, artist interviews and friendly banter about the albums and musicians you love."/>
+    <outline type="rss" text="Sound Opinions" xmlUrl="https://feeds.simplecast.com/nvUUFpwZ" htmlUrl="https://sound-opinions-0YBNbAs3.simplecast.com" description="Take two nationally respected rock critics, the latest music news, personal commentary, and exclusive interviews and performances, add a huge pile of records old and…"/>
+    <outline type="rss" text="A History of Rock Music in 500 Songs" xmlUrl="https://500songs.com/feed/podcast/a-history-of-rock-music-in-500-songs/" htmlUrl="https://500songs.com/series/a-history-of-rock-music-in-500-songs/" description="Andrew Hickey presents a history of rock music from 1938 to 1999, looking at five hundred songs that shaped the genre."/>
+    <outline type="rss" text="Desert Island Discs" xmlUrl="https://podcasts.files.bbci.co.uk/b006qnmr.rss" htmlUrl="http://www.bbc.co.uk/programmes/b006qnmr" description="Eight tracks, a book and a luxury: what would you take to a desert island?"/>
+  </body>
+</opml>
