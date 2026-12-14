@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Something each day</title>
+  </head>
+  <body>
+    <outline type="rss" text="xkcd" xmlUrl="https://xkcd.com/atom.xml" htmlUrl="https://xkcd.com/"/>
+    <outline type="rss" text="Astronomy Picture of the Day" xmlUrl="https://science.nasa.gov/feed/" htmlUrl="https://science.nasa.gov/" description="Discovering the secrets of the universe, searching for life elsewhere, and protecting and improving life on Earth and in space."/>
+    <outline type="rss" text="Wikipedia: featured article" xmlUrl="https://en.wikipedia.org/w/api.php?action=featuredfeed&amp;feed=featured&amp;feedformat=atom" htmlUrl="https://en.wikipedia.org/wiki/Main_Page" description="Best articles Wikipedia has to offer"/>
+    <outline type="rss" text="Futility Closet" xmlUrl="http://feeds.feedburner.com/FutilityCloset" htmlUrl="https://www.futilitycloset.com/" description="Your refuge from productivity"/>
+    <outline type="rss" text="Language Log" xmlUrl="https://languagelog.ldc.upenn.edu/nll/?feed=rss2" htmlUrl="https://languagelog.ldc.upenn.edu/nll"/>
+    <outline type="rss" text="The Kid Should See This" xmlUrl="https://thekidshouldseethis.com/feed" htmlUrl="https://thekidshouldseethis.com/" imageUrl="https://thekidshouldseethis.com/wp-content/uploads/2019/02/cropped-TKSST_K_logo_solid_circ-e1549076687180-2-32x32.jpg" description="Smart videos for curious minds of all ages: Science, art, nature, animals, space, technology, DIY, food, music, animation, and more"/>
+  </body>
+</opml>

@@ -27,19 +27,36 @@
       <outline type="include" text="Television and film" url="podcasts/tv-and-film.opml" description="6 podcasts to begin with. No keeper yet."/>
       <outline type="include" text="True crime" url="podcasts/true-crime.opml" description="6 podcasts to begin with. No keeper yet."/>
     </outline>
+    <outline text="Reading, by subject">
+      <outline type="include" text="World news" url="reading/world-news.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Independent newsrooms" url="reading/independent-newsrooms.opml" description="10 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Investigations" url="reading/investigations.opml" description="5 sites to begin with. No keeper yet."/>
+      <outline type="include" text="News from where it happens" url="reading/from-the-region.opml" description="9 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Explained and long reads" url="reading/long-reads.opml" description="5 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Science and nature" url="reading/science.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Technology" url="reading/technology.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Business and money" url="reading/money.opml" description="4 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Arts, books and music" url="reading/arts.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="History and places" url="reading/history-and-places.opml" description="4 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Food and home" url="reading/food-and-home.opml" description="5 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Sport" url="reading/sport.opml" description="5 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Something each day" url="reading/each-day.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="Writers worth following" url="reading/writers.opml" description="6 sites to begin with. No keeper yet."/>
+      <outline type="include" text="News in other languages" url="reading/other-languages.opml" description="5 sites to begin with. No keeper yet."/>
+    </outline>
     <outline text="Blogs, by subject, kept by ooh.directory">
-      <outline type="include" text="Blogs: Blogs about Arts and media" url="https://ooh.directory/feeds/cats/d6ky72/opml/arts.xml" description="15 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Countries, states, towns, etc." url="https://ooh.directory/feeds/cats/p74ne6/opml/countries.xml" description="18 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Economics and business" url="https://ooh.directory/feeds/cats/97jd72/opml/economics.xml" description="1 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Education" url="https://ooh.directory/feeds/cats/g8owv6/opml/education.xml" description="37 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Humanities" url="https://ooh.directory/feeds/cats/d62bv6/opml/humanities.xml" description="4 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Personal blogs" url="https://ooh.directory/feeds/cats/n7yp7q/opml/personal.xml" description="371 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Government, politics and law" url="https://ooh.directory/feeds/cats/r6err8/opml/politics.xml" description="2 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Recreation" url="https://ooh.directory/feeds/cats/d724v8/opml/recreation.xml" description="13 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Science" url="https://ooh.directory/feeds/cats/q7397w/opml/science.xml" description="29 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Society" url="https://ooh.directory/feeds/cats/m7rve6/opml/society.xml" description="26 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Blogs about Computers, internet, tech" url="https://ooh.directory/feeds/cats/b7q2w7/opml/technology.xml" description="92 blogs, chosen by ooh.directory."/>
-      <outline type="include" text="Blogs: Uncategorizable blogs" url="https://ooh.directory/feeds/cats/e6vvd6/opml/uncategorizable.xml" description="37 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Arts and media" url="https://ooh.directory/feeds/cats/d6ky72/opml/arts.xml" description="15 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Countries, states, towns, etc." url="https://ooh.directory/feeds/cats/p74ne6/opml/countries.xml" description="18 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Economics and business" url="https://ooh.directory/feeds/cats/97jd72/opml/economics.xml" description="1 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Education" url="https://ooh.directory/feeds/cats/g8owv6/opml/education.xml" description="37 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Humanities" url="https://ooh.directory/feeds/cats/d62bv6/opml/humanities.xml" description="4 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Personal" url="https://ooh.directory/feeds/cats/n7yp7q/opml/personal.xml" description="371 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Government, politics and law" url="https://ooh.directory/feeds/cats/r6err8/opml/politics.xml" description="2 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Recreation" url="https://ooh.directory/feeds/cats/d724v8/opml/recreation.xml" description="13 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Science" url="https://ooh.directory/feeds/cats/q7397w/opml/science.xml" description="29 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Society" url="https://ooh.directory/feeds/cats/m7rve6/opml/society.xml" description="26 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Computers, internet, tech" url="https://ooh.directory/feeds/cats/b7q2w7/opml/technology.xml" description="92 blogs, chosen by ooh.directory."/>
+      <outline type="include" text="Uncategorizable" url="https://ooh.directory/feeds/cats/e6vvd6/opml/uncategorizable.xml" description="37 blogs, chosen by ooh.directory."/>
     </outline>
   </body>
 </opml>

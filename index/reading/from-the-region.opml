@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: News from where it happens</title>
+  </head>
+  <body>
+    <outline type="rss" text="+972 Magazine" xmlUrl="https://www.972mag.com/feed/" htmlUrl="https://www.972mag.com/" description="Independent commentary and news from Israel &amp; Palestine"/>
+    <outline type="rss" text="Mada Masr" xmlUrl="https://www.madamasr.com/en/feed/" htmlUrl="https://www.madamasr.com/en/" imageUrl="https://www.madamasr.com/wp-content/uploads/2024/07/cropped-logo-32x32.png" description="Madamsr"/>
+    <outline type="rss" text="Global Voices" xmlUrl="https://globalvoices.org/feed/" htmlUrl="https://globalvoices.org/" imageUrl="https://globalvoices.org/wp-content/uploads/2023/02/gv-podcast-logo-2022-icon-square-2400-GREEN.png" description="Citizen media stories from around the world"/>
+    <outline type="rss" text="The New Humanitarian" xmlUrl="https://www.thenewhumanitarian.org/rss/all.xml" htmlUrl="https://www.thenewhumanitarian.org/"/>
+    <outline type="rss" text="Rest of World" xmlUrl="https://restofworld.org/feed/latest" htmlUrl="https://restofworld.org/" description="A continuous stream of the latest articles published from Rest of World"/>
+    <outline type="rss" text="Daily Maverick" xmlUrl="https://www.dailymaverick.co.za/rss" htmlUrl="https://www.dailymaverick.co.za/" imageUrl="https://www.dailymaverick.co.za/images/logos/dailymaverick/masthead.svg" description="Latest news and analysis from Daily Maverick"/>
+    <outline type="rss" text="Meduza" xmlUrl="https://meduza.io/rss/en/all" htmlUrl="https://meduza.io/" imageUrl="https://meduza.io/image/attachments/images/005/208/897/original/V9OZX27dSUO80e_VZcTS6Q.png" description="Every day we bring you the most important news and feature stories from hundreds of sources in Russia and across the former Soviet Union."/>
+    <outline type="rss" text="The Kyiv Independent" xmlUrl="https://kyivindependent.com/news-archive/rss/" htmlUrl="https://kyivindependent.com/" imageUrl="https://kyivindependent.com/favicon.png" description="The Kyiv Independent"/>
+    <outline type="rss" text="Rappler" xmlUrl="https://www.rappler.com/feed/" htmlUrl="https://www.rappler.com/" imageUrl="https://www.rappler.com/tachyon/2022/11/cropped-Piano-Small.png?fit=32%2C32" description="RAPPLER | Philippine &amp; World News | Investigative Journalism | Data | Civic Engagement | Public Interest"/>
+  </body>
+</opml>

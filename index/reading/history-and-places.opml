@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: History and places</title>
+  </head>
+  <body>
+    <outline type="rss" text="Atlas Obscura" xmlUrl="https://www.atlasobscura.com/feeds/latest" htmlUrl="https://www.atlasobscura.com/" description="New wonders and curiosities added to the Atlas."/>
+    <outline type="rss" text="Smithsonian Magazine" xmlUrl="https://www.smithsonianmag.com/rss/latest_articles/" htmlUrl="https://www.smithsonianmag.com/rss/latest_articles/" description="RSS feed for with the latest articles"/>
+    <outline type="rss" text="JSTOR Daily" xmlUrl="https://daily.jstor.org/feed/" htmlUrl="https://daily.jstor.org/" imageUrl="https://daily.jstor.org/wp-content/uploads/2016/05/JSTOR_Daily_logo_square-copy-300x300.jpg" description="from JSTOR, nonprofit library for the intellectually curious"/>
+    <outline type="rss" text="A London Inheritance" xmlUrl="https://alondoninheritance.com/feed/" htmlUrl="https://alondoninheritance.com/" description="A Private History of a Public City"/>
+  </body>
+</opml>

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 35, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 36, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -302,6 +302,20 @@ The address is the page host's own to begin with, and is to move to a
 domain of the project's keeper, so the index can change host without
 every copy of the app changing. The keeper contacts list keepers by hand
 once the starting set is settled.
+
+**Reading lists kept in the index (decided 2026-12-14).** A new person
+who wants to read needs names they know, with no connection, so the
+index carries its own lists of sites beside the podcast ones: fifteen
+subjects, 88 feeds to begin with, each a feed the site publishes itself
+and each asked once to see that it answers. The large newsrooms are one
+short list. Beside them are smaller, reader-funded ones (Middle East
+Eye, Zeteo, Double Down News, Novara Media, Declassified UK and
+others), investigations, and newsrooms in the places they report on.
+The keeper's view: the large outlets have reach enough already, so the
+few named are all the weight the other way that is wanted, and the
+index's work is to make the small ones as easy to find. A site whose
+pieces are mostly for payers is left out; one where some are says so
+in its line. ooh.directory's lists stay, below these, for more blogs.
 
 **What exists to start from (fetched 2026-12-13).**
 

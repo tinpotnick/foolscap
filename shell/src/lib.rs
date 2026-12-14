@@ -405,7 +405,12 @@ impl Shell {
     /// the site is asked.
     fn fetch_list(&self, address: &str) -> Result<(), String> {
         match net::list(address) {
-            Ok(file) => plain(self.library().store_list(address, &file, foolscap_core::now())).map(|_| ()),
+            Ok(file) => {
+                let mut library = self.library();
+                let now = foolscap_core::now();
+                plain(library.store_list(address, &file, now))?;
+                plain(library.note_list_reached(address, now))
+            }
             Err(e) => {
                 let _ = self.library().note_list_problem(address, &e.0);
                 Err(e.0)
@@ -423,16 +428,26 @@ impl Shell {
         }
         let id = Library::list_id(address);
         let kept = plain(self.library().list(&id))?.and_then(|l| l.fetched);
-        if again || kept.is_none_or(|at| foolscap_core::now() - at > LIST_STALE) {
-            if let (Err(e), None) = (self.fetch_list(address), kept) {
-                // The open index comes with the app, so it can be read
-                // before it has ever been reached.
-                let Some(file) = carried(address).and_then(|text| opml::read_list(text, address).ok()) else {
-                    return Err(e);
-                };
-                let mut library = self.library();
-                plain(library.store_list(address, &file, foolscap_core::now()))?;
-                plain(library.note_list_problem(address, CARRIED_COPY))?;
+        let due = again || kept.is_none_or(|at| foolscap_core::now() - at > LIST_STALE);
+        let tried = if due { self.fetch_list(address) } else { Ok(()) };
+        // The open index comes with the app, so it can be read before it
+        // has ever been reached. Until it is reached, what is shown is
+        // the copy that came with this app, not one kept from an older
+        // app: a newer app brings newer lists.
+        if !plain(self.library().list_reached(&id))? {
+            match carried(address).and_then(|text| opml::read_list(text, address).ok()) {
+                Some(file) => {
+                    // Not due, it keeps the time it had, so it is asked for again when it would have been.
+                    let at = if due { foolscap_core::now() } else { kept.unwrap_or_else(foolscap_core::now) };
+                    let mut library = self.library();
+                    plain(library.store_list(address, &file, at))?;
+                    plain(library.note_list_problem(address, CARRIED_COPY))?;
+                }
+                None => {
+                    if kept.is_none() {
+                        tried?;
+                    }
+                }
             }
         }
         let library = self.library();

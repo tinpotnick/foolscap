@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: World news</title>
+  </head>
+  <body>
+    <outline type="rss" text="BBC News: World" xmlUrl="https://feeds.bbci.co.uk/news/world/rss.xml" htmlUrl="https://www.bbc.co.uk/news/world" imageUrl="https://news.bbcimg.co.uk/nol/shared/img/bbc_news_120x60.gif" description="BBC News - World"/>
+    <outline type="rss" text="The Guardian: World" xmlUrl="https://www.theguardian.com/world/rss" htmlUrl="https://www.theguardian.com/world" imageUrl="https://assets.guim.co.uk/images/guardian-logo-rss.c45beb1bafa34b347ac333af2e6fe23f.png" description="Latest World news news, comment and analysis from the Guardian, the world's leading liberal voice"/>
+    <outline type="rss" text="NPR News" xmlUrl="https://feeds.npr.org/1001/rss.xml" htmlUrl="https://www.npr.org/templates/story/story.php?storyId=1001" imageUrl="https://media.npr.org/images/podcasts/primary/npr_generic_image_300.jpg?s=200" description="Breaking news, top national and world stories, politics, business and culture from NPR."/>
+    <outline type="rss" text="Al Jazeera English" xmlUrl="https://www.aljazeera.com/xml/rss/all.xml" htmlUrl="https://www.aljazeera.com/" imageUrl="https://www.aljazeera.com/images/logo_aje.png" description="Breaking News, World News and Video from Al Jazeera"/>
+    <outline type="rss" text="DW" xmlUrl="https://rss.dw.com/rdf/rss-en-top" htmlUrl="https://www.dw.com/english/?maca=en-rss-en-top-1022-rdf" imageUrl="https://rss.dw.com/images/DW-L-RGB_whitebg.png" description="Deutsche Welle: DW.com - Top Stories"/>
+    <outline type="rss" text="France 24" xmlUrl="https://www.france24.com/en/rss" htmlUrl="https://www.france24.com/en/" description="Breaking news and world news from France 24 on Business, Sports, Culture."/>
+  </body>
+</opml>

@@ -445,6 +445,12 @@ impl Library {
     fn with(store: Store) -> Result<Library> {
         store.db.execute_batch(CACHE)?;
         store.db.execute_batch(crate::lists::CACHE)?;
+        // Lists kept before it was noted whether one had ever come from
+        // its own address. None is taken to have: the worst that follows
+        // is that it is fetched again.
+        if store.db.prepare("SELECT reached FROM fetched_list LIMIT 0").is_err() {
+            store.db.execute_batch("ALTER TABLE fetched_list ADD COLUMN reached INTEGER")?;
+        }
         // Lists kept before they could name a picture for each thing.
         if store.db.prepare("SELECT picture FROM fetched_list_item LIMIT 0").is_err() {
             store.db.execute_batch("ALTER TABLE fetched_list_item ADD COLUMN picture TEXT")?;

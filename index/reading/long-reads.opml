@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Explained and long reads</title>
+  </head>
+  <body>
+    <outline type="rss" text="The Conversation" xmlUrl="https://theconversation.com/global/articles.atom" htmlUrl="https://theconversation.com/"/>
+    <outline type="rss" text="Aeon" xmlUrl="https://aeon.co/feed.rss" htmlUrl="https://aeon.co/" imageUrl="https://aeon.co/images/logo.svg" description="Aeon is a magazine of ideas and culture."/>
+    <outline type="rss" text="Longreads" xmlUrl="https://longreads.com/feed/" htmlUrl="https://longreads.com/" imageUrl="https://longreads.com/wp-content/uploads/2017/01/longreads-logo-sm-rgb-150x150.png" description="Longreads : The best longform stories on the web"/>
+    <outline type="rss" text="Noema" xmlUrl="https://www.noemamag.com/feed/" htmlUrl="https://www.noemamag.com/" imageUrl="https://www.noemamag.com/wp-content/uploads/2020/06/cropped-ms-icon-310x310-1-32x32.png" description="Noema Magazine"/>
+    <outline type="rss" text="The Guardian: The long read" xmlUrl="https://www.theguardian.com/news/series/the-long-read/rss" htmlUrl="https://www.theguardian.com/news/series/the-long-read" imageUrl="https://assets.guim.co.uk/images/guardian-logo-rss.c45beb1bafa34b347ac333af2e6fe23f.png" description="In-depth reporting, essays and profiles"/>
+  </body>
+</opml>

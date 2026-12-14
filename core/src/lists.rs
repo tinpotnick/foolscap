@@ -12,7 +12,8 @@ use serde_json::Value;
 pub(crate) const CACHE: &str = "
 CREATE TABLE IF NOT EXISTS fetched_list (
     id TEXT PRIMARY KEY, address TEXT NOT NULL, title TEXT, keeper TEXT,
-    first INTEGER, fetched INTEGER, problem TEXT, more INTEGER NOT NULL DEFAULT 0
+    first INTEGER, fetched INTEGER, problem TEXT, more INTEGER NOT NULL DEFAULT 0,
+    reached INTEGER
 );
 CREATE TABLE IF NOT EXISTS fetched_list_item (
     list TEXT NOT NULL, address TEXT NOT NULL, title TEXT NOT NULL,
@@ -171,6 +172,20 @@ impl Library {
     }
 
     /// Note that a list could not be fetched. What was kept stays.
+    /// Note that a list came from its own address just now, and not
+    /// from a copy that came with the app.
+    pub fn note_list_reached(&mut self, address: &str, at: i64) -> Result<()> {
+        self.store().db.execute("UPDATE fetched_list SET reached = ?2 WHERE id = ?1", params![Library::list_id(address), at])?;
+        Ok(())
+    }
+
+    /// Whether a list has ever come from its own address.
+    pub fn list_reached(&self, id: &str) -> Result<bool> {
+        let at: Option<Option<i64>> =
+            self.store().db.query_row("SELECT reached FROM fetched_list WHERE id = ?1", params![id], |r| r.get(0)).optional()?;
+        Ok(at.flatten().is_some())
+    }
+
     pub fn note_list_problem(&mut self, address: &str, problem: &str) -> Result<()> {
         self.store().db.execute(
             "INSERT INTO fetched_list (id, address, problem) VALUES (?1, ?2, ?3)

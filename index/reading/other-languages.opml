@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: News in other languages</title>
+  </head>
+  <body>
+    <outline type="rss" text="BBC Arabic" xmlUrl="https://feeds.bbci.co.uk/arabic/rss.xml" htmlUrl="https://www.bbc.co.uk/arabic" imageUrl="http://www.bbc.co.uk/arabic/images/gel/rss_logo.gif" description="BBC Arabic - BBC News عربي"/>
+    <outline type="rss" text="Al Jazeera Arabic" xmlUrl="https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9" htmlUrl="https://www.aljazeera.net/" imageUrl="https://www.aljazeera.net/images/logo_aja.png" description="الجزيرة نت: آخر أخبار اليوم حول العالم"/>
+    <outline type="rss" text="Le Monde" xmlUrl="https://www.lemonde.fr/rss/une.xml" htmlUrl="https://www.lemonde.fr/rss/une.xml" description="Le Monde.fr - 1er site d’information."/>
+    <outline type="rss" text="Der Spiegel" xmlUrl="https://www.spiegel.de/schlagzeilen/index.rss" htmlUrl="https://www.spiegel.de/" imageUrl="https://cdn.prod.www.spiegel.de/public/spon/images/logos/der-spiegel-h60.png" description="Deutschlands führende Nachrichtenseite."/>
+    <outline type="rss" text="El País" xmlUrl="https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada" htmlUrl="https://elpais.com/" description="Noticias de última hora sobre la actualidad en España y el mundo: política, economía, deportes, cultura, sociedad, tecnología, gente, opinión, viajes, moda, televisión, los blogs y las firmas de EL PAÍS."/>
+  </body>
+</opml>

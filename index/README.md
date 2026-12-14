@@ -13,6 +13,10 @@ published anywhere yet.
 - `podcasts/` holds one list for each subject. These are a starting set
   chosen by the project so that the index is not empty. None has a
   keeper yet.
+- `reading/` holds lists of sites to read, one for each subject: the
+  large newsrooms, smaller independent ones beside them, magazines, and
+  single writers. Also a starting set with no keeper yet. Each feed is
+  one the site publishes itself.
 - The blog lists are not here at all. `index.opml` points to the lists
   that [ooh.directory](https://ooh.directory/) publishes itself, one for
   each of its subjects. Its keeper chooses what is on them.

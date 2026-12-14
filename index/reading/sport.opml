@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Sport</title>
+  </head>
+  <body>
+    <outline type="rss" text="BBC Sport" xmlUrl="https://feeds.bbci.co.uk/sport/rss.xml" htmlUrl="https://www.bbc.co.uk/sport" imageUrl="http://news.bbc.co.uk/sol/shared/img/sport_120x60.gif" description="BBC Sport - Sport Front Page"/>
+    <outline type="rss" text="The Guardian: Sport" xmlUrl="https://www.theguardian.com/sport/rss" htmlUrl="https://www.theguardian.com/uk/sport" imageUrl="https://assets.guim.co.uk/images/guardian-logo-rss.c45beb1bafa34b347ac333af2e6fe23f.png" description="Latest Sport news, comment and analysis from the Guardian, the world's leading liberal voice"/>
+    <outline type="rss" text="ESPN" xmlUrl="https://www.espn.com/espn/rss/news" htmlUrl="https://www.espn.com/" imageUrl="https://a.espncdn.com/i/espn/teamlogos/lrg/trans/espn_dotcom_black.gif" description="Latest TOP news from www.espn.com"/>
+    <outline type="rss" text="Cyclingnews" xmlUrl="https://www.cyclingnews.com/feeds.xml" htmlUrl="https://www.cyclingnews.com/feeds.xml" description="All the latest content from the Cyclingnews team"/>
+    <outline type="rss" text="ESPNcricinfo" xmlUrl="https://www.espncricinfo.com/rss/content/story/feeds/0.xml" htmlUrl="https://www.cricinfo.com/" imageUrl="https://lwassets.hscicdn.com/espncricinfo/espncinew.png" description="Visit Cricinfo.com for up-to-the-minute cricket news, breaking cricket news, live cricket commentary, ball-by-ball commentary, cricket video, cricket audio and features."/>
+  </body>
+</opml>

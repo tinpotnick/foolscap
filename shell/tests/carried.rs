@@ -36,6 +36,26 @@ fn the_index_that_came_with_the_app_is_shown_when_it_cannot_be_reached() {
     assert_eq!(found["lists"][0]["title"], "In Our Time");
     assert_eq!(found["lists"][0]["from"]["title"], "Podcasts: History");
 
+    // A store that kept an older app's copy, and then could not reach
+    // the index, shows what came with this app and not what it kept.
+    drop(shell);
+    {
+        let mut library = foolscap_core::library::Library::open(&dir.join("foolscap.db")).unwrap();
+        let old = foolscap_core::opml::read_list(
+            r#"<opml version="2.0"><head><title>The open index</title></head><body><outline text="Podcasts, by subject"><outline type="include" text="Only this" url="podcasts/only.opml"/></outline></body></opml>"#,
+            &address,
+        )
+        .unwrap();
+        library.store_list(&address, &old, foolscap_core::now()).unwrap();
+        library.note_list_problem(&address, "nothing is at that address any more").unwrap();
+    }
+    let shell = Shell::open(&dir).unwrap();
+    let again = shell.call("list_open", &json!({ "address": address })).unwrap();
+    assert_eq!(again["problem"], "carried");
+    let names = again["names"].as_array().unwrap();
+    assert!(names.iter().any(|n| n["title"] == "World news" && n["under"] == "Reading, by subject"));
+    assert!(names.iter().all(|n| n["title"] != "Only this" || n["gone"] == true));
+
     // A list kept by someone else did not come with the app, and says so
     // in plain words when it cannot be reached.
     let elsewhere = shell.call("list_open", &json!({ "address": "http://127.0.0.1:9/elsewhere/history.opml" })).unwrap_err();

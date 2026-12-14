@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Technology</title>
+  </head>
+  <body>
+    <outline type="rss" text="Ars Technica" xmlUrl="https://arstechnica.com/feed/" htmlUrl="https://arstechnica.com/" imageUrl="https://cdn.arstechnica.net/wp-content/uploads/2016/10/cropped-ars-logo-512_480-60x60.png" description="Serving the Technologist since 1998."/>
+    <outline type="rss" text="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml" htmlUrl="https://www.theverge.com/" imageUrl="https://platform.theverge.com/wp-content/uploads/sites/2/2025/01/verge-rss-large_80b47e.png?w=150&amp;h=150&amp;crop=1" description="The Verge is about technology and how it makes us feel."/>
+    <outline type="rss" text="MIT Technology Review" xmlUrl="https://www.technologyreview.com/feed/" htmlUrl="https://www.technologyreview.com/" imageUrl="https://wp.technologyreview.com/wp-content/uploads/2024/09/cropped-TR-Logo-Block-Centered-R.png?w=32"/>
+    <outline type="rss" text="Hacker News" xmlUrl="https://news.ycombinator.com/rss" htmlUrl="https://news.ycombinator.com/" description="Links for the intellectually curious, ranked by readers."/>
+    <outline type="rss" text="404 Media" xmlUrl="https://www.404media.co/rss/" htmlUrl="https://www.404media.co/" imageUrl="https://www.404media.co/favicon.png" description="404 Media is an independent media company founded by technology journalists Jason Koebler, Emanuel Maiberg, Samantha Cole, and Joseph Cox."/>
+    <outline type="rss" text="The Register" xmlUrl="https://www.theregister.com/feed/" htmlUrl="https://www.theregister.com/" description="Articles from www.theregister.com"/>
+  </body>
+</opml>

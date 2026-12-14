@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Writers worth following</title>
+  </head>
+  <body>
+    <outline type="rss" text="Kottke" xmlUrl="https://feeds.kottke.org/main" htmlUrl="https://kottke.org/" description="Jason Kottke's weblog, home of fine hypertext products since 1998"/>
+    <outline type="rss" text="Daring Fireball" xmlUrl="https://daringfireball.net/feeds/main" htmlUrl="https://daringfireball.net/" description="By John Gruber"/>
+    <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="http://simonwillison.net/"/>
+    <outline type="rss" text="Schneier on Security" xmlUrl="https://www.schneier.com/feed/" htmlUrl="https://www.schneier.com/" imageUrl="https://www.schneier.com/wp-content/uploads/2020/06/cropped-favicon-1-32x32.png"/>
+    <outline type="rss" text="Craig Mod" xmlUrl="https://craigmod.com/index.xml" htmlUrl="https://craigmod.com/" description="Essays and updates from craigmod.com"/>
+    <outline type="rss" text="Cory Doctorow: Pluralistic" xmlUrl="https://pluralistic.net/feed/" htmlUrl="https://pluralistic.net/" imageUrl="https://i0.wp.com/pluralistic.net/wp-content/uploads/2020/02/cropped-guillotine-French-Revolution.jpg?fit=32%2C32&amp;ssl=1" description="No trackers, no ads. Black type, white background."/>
+  </body>
+</opml>

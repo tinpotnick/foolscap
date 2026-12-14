@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Business and money</title>
+  </head>
+  <body>
+    <outline type="rss" text="Marginal Revolution" xmlUrl="https://marginalrevolution.com/feed/" htmlUrl="https://marginalrevolution.com/" imageUrl="https://marginalrevolution.com/wp-content/uploads/2015/10/cropped-MR-logo-thumbnail-32x32.png" description="Small Steps Toward A Much Better World"/>
+    <outline type="rss" text="Our World in Data" xmlUrl="https://ourworldindata.org/atom.xml" htmlUrl="https://ourworldindata.org/" description="Research and data to make progress against the world’s largest problems"/>
+    <outline type="rss" text="Planet Money" xmlUrl="https://feeds.npr.org/93559255/rss.xml" htmlUrl="https://www.npr.org/templates/story/story.php?storyId=93559255" imageUrl="https://media.npr.org/images/podcasts/primary/npr_generic_image_300.jpg?s=200" description="The economy, explained, with stories and surprises."/>
+    <outline type="rss" text="Naked Capitalism" xmlUrl="https://www.nakedcapitalism.com/feed" htmlUrl="https://www.nakedcapitalism.com/" description="Fearless commentary on finance, economics, politics and power"/>
+  </body>
+</opml>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Investigations</title>
+  </head>
+  <body>
+    <outline type="rss" text="Bellingcat" xmlUrl="https://www.bellingcat.com/feed/" htmlUrl="https://www.bellingcat.com/" description="the home of online investigations"/>
+    <outline type="rss" text="ProPublica" xmlUrl="https://www.propublica.org/feeds/propublica/main" htmlUrl="https://www.propublica.org/" imageUrl="https://assets.propublica.org/propublica-rss-logo.png" description="Latest Articles and Investigations from ProPublica, an independent, non-profit newsroom that produces investigative journalism in the public interest."/>
+    <outline type="rss" text="The Markup" xmlUrl="https://themarkup.org/feeds/rss.xml" htmlUrl="https://themarkup.org/" imageUrl="https://mrkp-static-production.themarkup.org/static/img/social-icons/rss-logo.png" description="All stories from The Markup"/>
+    <outline type="rss" text="The Bristol Cable" xmlUrl="https://thebristolcable.org/feed/" htmlUrl="https://thebristolcable.org/" imageUrl="https://static.thebristolcable.org/uploads/2024/11/Vrb_MSfZ_400x400-120x120.jpg" description="Independent. Investigative."/>
+    <outline type="rss" text="The Ferret" xmlUrl="https://www.theferret.scot/latest/rss/" htmlUrl="https://www.theferret.scot/" imageUrl="https://www.theferret.scot/favicon.png" description="Our journalism changes things."/>
+  </body>
+</opml>

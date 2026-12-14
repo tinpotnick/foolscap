@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Food and home</title>
+  </head>
+  <body>
+    <outline type="rss" text="Serious Eats" xmlUrl="https://feeds-api.dotdashmeredith.com/v1/rss/google/ad57d421-0ff5-41e7-a5da-f2167b6d7f7a" htmlUrl="https://www.seriouseats.com/" imageUrl="https://d3ulcxkwj1c6q0.cloudfront.net/seriouseeats.png" description="Latest Recipes and Articles from Serious Eats"/>
+    <outline type="rss" text="Smitten Kitchen" xmlUrl="https://smittenkitchen.com/feed/" htmlUrl="https://smittenkitchen.com/" imageUrl="https://i0.wp.com/smittenkitchen.com/wp-content/uploads//2017/09/cropped-smitten-kitchen-logo_no_text.jpg?fit=32%2C32&amp;quality=89&amp;ssl=1" description="Fearless cooking from a tiny NYC kitchen."/>
+    <outline type="rss" text="The Kitchn" xmlUrl="https://www.thekitchn.com/main.rss" htmlUrl="https://www.thekitchn.com/" description="Inspiring cooks, nourishing homes"/>
+    <outline type="rss" text="David Lebovitz" xmlUrl="https://www.davidlebovitz.com/feed/" htmlUrl="https://www.davidlebovitz.com/" description="Baking and cooking recipes for everyone"/>
+    <outline type="rss" text="Budget Bytes" xmlUrl="https://www.budgetbytes.com/feed/" htmlUrl="https://www.budgetbytes.com/" imageUrl="https://www.budgetbytes.com/wp-content/uploads/2022/05/cropped-cropped-favicon-32x32.png" description="Delicious Recipes Designed for Small Budgets"/>
+  </body>
+</opml>

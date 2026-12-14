@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Independent newsrooms</title>
+  </head>
+  <body>
+    <outline type="rss" text="Middle East Eye" xmlUrl="https://www.middleeasteye.net/rss" htmlUrl="https://www.middleeasteye.net/"/>
+    <outline type="rss" text="Zeteo" xmlUrl="https://zeteo.com/feed" htmlUrl="https://zeteo.com/" imageUrl="https://substackcdn.com/image/fetch/$s_!5OyY!,w_256,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5807300c-3f3c-4f58-aa47-e56389681c9e_328x328.png" description="Zeteo is a new media organization that seeks to answer the questions that really matter, while always striving for the truth. Some pieces are for subscribers."/>
+    <outline type="rss" text="Double Down News" xmlUrl="https://www.doubledown.news/watch?format=rss" htmlUrl="https://www.doubledown.news/watch/" description="Join the Future of Journalism. Mostly films."/>
+    <outline type="rss" text="Novara Media" xmlUrl="https://novaramedia.com/feed/" htmlUrl="https://novaramedia.com/" description="New Media for a Different Politics"/>
+    <outline type="rss" text="Declassified UK" xmlUrl="https://www.declassifieduk.org/feed/" htmlUrl="https://www.declassifieduk.org/" description="the leading media organisation uncovering the UK’s role in the world."/>
+    <outline type="rss" text="openDemocracy" xmlUrl="https://www.opendemocracy.net/rss/" htmlUrl="https://www.opendemocracy.net/" imageUrl="https://www.opendemocracy.net/favicon.png" description="Investigative and movement-focused journalism at the nexus of gender, geopolitics, migration, technology and rights."/>
+    <outline type="rss" text="Byline Times" xmlUrl="https://bylinetimes.com/feed/" htmlUrl="https://bylinetimes.com/" imageUrl="https://bylinetimes.com/wp-content/uploads/2026/09/bylinetimes-favicon-BY-2026-327x327.png" description="What the Papers Don‘t Say"/>
+    <outline type="rss" text="The Intercept" xmlUrl="https://theintercept.com/feed/" htmlUrl="https://theintercept.com/"/>
+    <outline type="rss" text="Democracy Now" xmlUrl="https://www.democracynow.org/democracynow.rss" htmlUrl="http://www.democracynow.org/" imageUrl="http://www.democracynow.org/assets/dn-logo-for-podcast-7372130f672a82cfeb392d7de1c62fa4183649c2770d4426b11573f81cd104a9.png" description="Democracy Now! is an independent daily TV &amp; radio news program, hosted by award-winning journalists Amy Goodman and Juan González."/>
+    <outline type="rss" text="Drop Site News" xmlUrl="https://www.dropsitenews.com/feed" htmlUrl="https://www.dropsitenews.com/" imageUrl="https://substackcdn.com/image/fetch/$s_!f28_!,w_256,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F51bfe038-47f8-46e8-93dc-4ca5a9421851_1280x1280.png" description="Independent news on politics and war"/>
+  </body>
+</opml>

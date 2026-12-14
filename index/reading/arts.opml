@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Reading: Arts, books and music</title>
+  </head>
+  <body>
+    <outline type="rss" text="Open Culture" xmlUrl="https://www.openculture.com/feed" htmlUrl="https://www.openculture.com/" imageUrl="https://cdn8.openculture.com/2017/06/17162746/OC-favicon.png" description="The best free cultural &amp; educational media on the web"/>
+    <outline type="rss" text="The Public Domain Review" xmlUrl="https://publicdomainreview.org/rss.xml" htmlUrl="https://publicdomainreview.org/" imageUrl="https://publicdomainreview.org/favicon-96x96.png" description="The Public Domain Review"/>
+    <outline type="rss" text="Literary Hub" xmlUrl="https://lithub.com/feed/" htmlUrl="https://lithub.com/" description="The best of the literary web"/>
+    <outline type="rss" text="Pitchfork" xmlUrl="https://pitchfork.com/feed/rss" htmlUrl="https://pitchfork.com/" description="The latest from pitchfork.com"/>
+    <outline type="rss" text="Colossal" xmlUrl="https://www.thisiscolossal.com/feed/" htmlUrl="https://www.thisiscolossal.com/" imageUrl="https://www.thisiscolossal.com/wp-content/uploads/2024/08/icon-crow-150x150.png" description="The best of art, craft, and visual culture since 2010."/>
+    <outline type="rss" text="The Marginalian" xmlUrl="https://feeds.feedburner.com/brainpickings/rss" htmlUrl="https://www.themarginalian.org/" imageUrl="https://i0.wp.com/www.themarginalian.org/wp-content/uploads/2021/10/cropped-tm_site_icon-1.png?fit=32%2C32&amp;ssl=1" description="Marginalia on the search for meaning."/>
+  </body>
+</opml>
