@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 36, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 37, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -957,13 +957,23 @@ the three dots at its top, and a Play button only while that entry is
 not the one in the player. The feed's own words are set as they come.
 The player opened full is in the trial as well: paper, not the dark
 wash of the shelf's colour. Its top has the way down, "Playing from
-Study" as a small label, and the swap between cover and notes. The
-notes are a sheet that takes the room there is. Under the line are the
+Study" as a small label. The notes take the room there is. Under the line are the
 speed (with a step either way on a shelf to work at) beside the
 buttons that play, then one row under a rule, each a mark over a word:
 Sleep, A–B, Clip 30s, Up next. While a stretch repeats, "Clip 30s"
-becomes "Clip A–B" and keeps that stretch. The cover layout is kept,
-on the same paper, with Notes in the row. The design's small label of each shelf's
+becomes "Clip A–B" and keeps that stretch.
+
+Changed 2026-12-14, from use: the player opened full has one layout on
+every shelf, not a cover layout and a notes layout to swap between.
+Its body is set like the entry's own page: what was kept from it,
+each a row that plays, then the feed's words with no box round them.
+The large cover and the button that swapped to it are gone. The
+two screens are built from the same parts under the same rules: a top
+row with a rule under it (the way down and "Playing from Study" where
+the page has Pin and its dots), the line saying where it is from, the
+title, the shelf and "On this device" as labels, the kept clips and
+the words, at an entry page's width, on the same paper. Only what is
+under them differs: the player's controls. The design's small label of each shelf's
 manner ("Skim & Queue") is left out, as there is nothing to say it
 from. A dark version was made up to match, since the design had none.
 

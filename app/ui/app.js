@@ -1287,7 +1287,7 @@ async function keep(e, shelf) {
 
 // The page's own player; on a phone, the phone's (phone-audio.js).
 const audio = window.foolscapAudio ?? $('audio');
-const player = { entry: null, loopFrom: null, loopTo: null, savedAt: 0, wantStart: 0, layouts: new Map(), sleep: null };
+const player = { entry: null, loopFrom: null, loopTo: null, savedAt: 0, wantStart: 0, sleep: null };
 const SPEEDS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2, 2.5, 3];
 
 $('skip-back').append(icon('back'), h('span', { class: 'n', 'aria-hidden': 'true' }));
@@ -1295,20 +1295,14 @@ $('skip-forward').append(icon('forward'), h('span', { class: 'n', 'aria-hidden':
 $('play').append(icon('play'));
 $('loop-from').prepend(icon('loop'));
 $('full-close').append(icon('down1'));
-$('full-swap').append(icon('page'));
 $('sleep-place').prepend(icon('moon'));
-$('notes-toggle').prepend(icon('page'));
 
 // The player opened full (SPEC.md §9.3): plain, with the cover leading, or
 // working, with the notes on screen, for going over the same thing.
-function layoutFor(e) {
-  if (e.clip) return 'plain';
-  return player.layouts.get(e.shelf) ?? (e.settings.repeat !== 'off' || e.pinned ? 'working' : 'plain');
-}
-
 function openFull() {
   if (!player.entry || document.body.dataset.full) return;
-  document.body.dataset.full = layoutFor(player.entry);
+  // One layout: what is playing, what was kept from it and its notes, then the controls.
+  document.body.dataset.full = 'working';
   // Opened full, the speed sits beside the buttons that play.
   document.querySelector('#player .controls').prepend($('stepper'));
   overOpened();
@@ -1318,7 +1312,6 @@ function openFull() {
 
 function shutFull() {
   delete document.body.dataset.full;
-  delete document.body.dataset.notes;
   document.querySelector('#player .extras').prepend($('stepper'));
   drawPlayer();
 }
@@ -1330,16 +1323,43 @@ function closeFull() {
 function drawNotes() {
   const e = player.entry;
   const notes = $('now-notes');
-  if (notes.dataset.key === e.key) return;
-  notes.dataset.key = e.key;
-  // Made safe by the shell, like any words from a feed; pictures held back.
-  if (e.clip) return notes.replaceChildren(h('p', { dir: 'auto', class: player.clip.note ? '' : 'none' }, player.clip.note || 'No note on this yet.'));
-  const holder = document.createElement('template');
-  holder.innerHTML = e.html ?? '';
-  holdPictures(holder.content, e.picturesHeld ?? {});
-  if (holder.content.textContent.trim()) notes.replaceChildren(holder.content);
-  else notes.replaceChildren(h('p', { class: 'none' }, 'This episode came with no notes.'));
-  notes.scrollTop = 0;
+  // The same parts as an entry's own page, in the same order: where it
+  // is from, its title, what is so, what was kept from it, its words.
+  const kept = e.clip ? [] : state.scrap.clips.filter((c) => c.sound && c.entry === e.key);
+  const sign = `${e.key}|${e.title}|${Boolean(e.downloaded)}|${kept.map((c) => c.id).join(',')}`;
+  if (notes.dataset.key === sign) return;
+  const fresh = !notes.dataset.key?.startsWith(`${e.key}|`);
+  notes.dataset.key = sign;
+  const words = h('div', { class: 'words', dir: 'auto' });
+  if (e.clip) {
+    words.append(h('p', { dir: 'auto', class: player.clip.note ? '' : 'none' }, player.clip.note || 'No note on this yet.'));
+  } else {
+    // Made safe by the shell, like any words from a feed; pictures held back.
+    const holder = document.createElement('template');
+    holder.innerHTML = e.html ?? '';
+    holdPictures(holder.content, e.picturesHeld ?? {});
+    if (holder.content.textContent.trim()) words.append(holder.content);
+    else words.append(h('p', { class: 'none' }, 'This episode came with no notes.'));
+  }
+  const place = notes.scrollTop;
+  notes.replaceChildren(...[
+    h('p', { class: 'meta' },
+      art(e.feed, e.feedTitle, 'tiny'),
+      h('strong', { dir: 'auto' }, e.feedTitle),
+      ...[e.clip ? null : day(e.published), !e.clip && e.seconds ? length(e.seconds) : null].filter(Boolean).map((w) => h('span', {}, w))),
+    h('h2', { dir: 'auto' }, e.title),
+    h('p', { class: 'chips-line' }, h('span', { class: 'on-shelf', dir: 'auto' }, e.clip ? e.shelfName : `${e.shelfName} shelf`)),
+    e.downloaded ? h('p', { class: 'state plain' }, h('span', { class: 'here' }, icon('held'), 'On this device')) : null,
+    kept.length ? h('section', { class: 'kept-from' },
+      h('h3', {}, `Kept from this · ${kept.length}`),
+      h('ol', {}, ...kept.map((c) => h('li', { class: 'clip', tabIndex: 0, 'data-clip': c.id, onclick: () => playClip(c), onkeydown: (ev) => { if (ev.key === 'Enter') playClip(c); } },
+        h('div', { class: 'what' },
+          h('span', { class: 'title', dir: 'auto' }, clipTitle(c)),
+          h('span', { class: 'meta', dir: 'auto' }, `${clock(c.from)} to ${clock(c.to)}`)),
+        h('span', { class: 'round play', 'aria-hidden': 'true' }, icon('play')))))) : null,
+    words,
+  ].filter(Boolean));
+  notes.scrollTop = fresh ? 0 : place;
 }
 
 // Sleep: stop by itself after a while, or at the end of this episode. For
@@ -1639,9 +1659,6 @@ function drawPlayer() {
   $('expand').setAttribute('aria-label', full ? 'Playing' : 'Open the player');
   $('expand').tabIndex = full ? -1 : 0;
   $('full-from').textContent = `Playing from ${e.shelfName}`;
-  $('full-swap').title = full === 'working' ? 'Show the cover, not the notes' : 'Show the notes, for working through it';
-  $('full-swap').setAttribute('aria-label', $('full-swap').title);
-  $('notes-toggle').setAttribute('aria-pressed', String('notes' in document.body.dataset));
   $('slower').disabled = speed.selectedIndex <= 0;
   $('faster').disabled = speed.selectedIndex >= speed.options.length - 1;
   drawNotes();
@@ -1794,18 +1811,6 @@ $('clip-keep').onclick = keepStretch;
 $('expand').onclick = openFull;
 $('expand').onkeydown = (ev) => { if (ev.key === 'Enter') openFull(); };
 $('full-close').onclick = closeFull;
-$('full-swap').onclick = () => {
-  const next = document.body.dataset.full === 'working' ? 'plain' : 'working';
-  player.layouts.set(player.entry.shelf, next);
-  document.body.dataset.full = next;
-  delete document.body.dataset.notes;
-  drawPlayer();
-};
-$('notes-toggle').onclick = () => {
-  if ('notes' in document.body.dataset) delete document.body.dataset.notes;
-  else document.body.dataset.notes = '';
-  drawPlayer();
-};
 $('slower').onclick = () => stepSpeed(-1);
 $('faster').onclick = () => stepSpeed(1);
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.body.dataset.full && !document.querySelector('dialog[open]')) closeFull(); });

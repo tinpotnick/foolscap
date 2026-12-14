@@ -125,7 +125,7 @@ test('the player offers one thing at a time for repeating a stretch', async ({ p
   await expect(page.locator('#loop-clear')).toHaveText('Cancel');
 });
 
-test('the player opens full: the cover on Keep, with the notes a press away', async ({ page, device }) => {
+test('the player opens full, the same on every shelf: what is playing, its notes set plainly, then the controls', async ({ page, device }) => {
   await device.follow(device.podcast, 'keep');
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
@@ -134,22 +134,33 @@ test('the player opens full: the cover on Keep, with the notes a press away', as
   await expect(page.locator('#full-head')).toBeHidden();
 
   await page.getByRole('button', { name: 'Open the player' }).click();
-  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
+  await expect(page.locator('body')).toHaveAttribute('data-full', 'working');
   await expect(page.locator('#full-from')).toHaveText('Playing from Keep');
-  // It fills the window, the cover is large, and it is still playing.
+  // It fills the window, and it is still playing.
   const box = await page.locator('#player').boundingBox();
   expect(box.width).toBe(page.viewportSize().width);
   expect(box.height).toBe(page.viewportSize().height);
-  expect((await page.locator('#now-art .art').boundingBox()).width).toBeGreaterThan(150);
   expect((await playing(page)).paused).toBe(false);
-  await expect(page.locator('#now-notes')).toBeHidden();
-  await expect(page.locator('#slower')).toBeHidden();
+  // In a wide window it is as wide as an entry's page, not a phone's width.
+  expect((await page.locator('#now-notes').boundingBox()).width).toBeGreaterThan(550);
+  expect((await page.locator('#bar').boundingBox()).width).toBeGreaterThan(500);
+  // The notes are there as on the entry's own page, with no box round
+  // them, and there is no second layout to swap to.
+  await expect(page.locator('#now-notes .words')).toHaveText('Notes for lesson 3.');
+  expect(await page.locator('#now-notes').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  // It is laid out as the entry's own page is: where it is from, the title, its shelf.
+  await expect(page.locator('#now-notes .meta')).toContainText('Arabic in Ten Minutes');
+  await expect(page.locator('#now-notes h2')).toHaveText('Lesson 3: At the market');
+  await expect(page.locator('#now-notes .on-shelf')).toHaveText('Keep shelf');
+  await expect(page.locator('#full-head button')).toHaveCount(1);
+  await expect(page.locator('#slower')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Notes', exact: true }).click();
-  await expect(page.locator('#now-notes')).toHaveText('Notes for lesson 3.');
-  await expect(page.locator('#now-art')).toBeHidden();
-  await page.getByRole('button', { name: 'Notes', exact: true }).click();
-  await expect(page.locator('#now-art')).toBeVisible();
+  // What is kept from it is listed above the notes, and plays from there.
+  await expect(page.locator('#now-notes .kept-from')).toHaveCount(0);
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(3.2);
+  await page.locator('#clip-quick').click();
+  await expect(page.locator('#now-notes .kept-from h3')).toHaveText('Kept from this · 1');
+  await expect(page.locator('#now-notes .kept-from li .meta')).toHaveText(/^0:00 to 0:0\d$/);
 
   // The same controls as the small player, not a second set.
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -170,8 +181,7 @@ test('on Study the player opens for working: notes on screen, slower and faster,
   await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.5);
   await page.getByRole('button', { name: 'Open the player' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-full', 'working');
-  await expect(page.locator('#now-notes')).toHaveText('Notes for lesson 1.');
-  await expect(page.locator('#notes-toggle')).toBeHidden();
+  await expect(page.locator('#now-notes .words')).toHaveText('Notes for lesson 1.');
   // The phone's way back closes the player and stays on the list.
   await page.goBack();
   // At rest its tools are spread evenly: the middle one sits in the middle.
@@ -219,12 +229,6 @@ test('on Study the player opens for working: notes on screen, slower and faster,
   const band = await page.locator('#bar').evaluate((el) => [parseFloat(el.style.getPropertyValue('--from')), parseFloat(el.style.getPropertyValue('--to'))]);
   expect(band[1]).toBeGreaterThan(band[0]);
 
-  // Swapped to the cover, it stays that way for the shelf.
-  await page.getByRole('button', { name: 'Show the cover, not the notes' }).click();
-  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
-  await page.getByRole('button', { name: 'Make the player small' }).click();
-  await page.getByRole('button', { name: 'Open the player' }).click();
-  await expect(page.locator('body')).toHaveAttribute('data-full', 'plain');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
 });
 

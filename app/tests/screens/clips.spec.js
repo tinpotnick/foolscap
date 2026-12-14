@@ -98,9 +98,9 @@ test('a stretch being repeated is kept as it is, with its ends moved, a note and
 
   // The episode says what was kept from it.
   await row(page, 'Lesson 1').click();
-  await expect(page.locator('.kept-from h3')).toHaveText('Kept from this · 1');
-  await expect(page.locator('.kept-from .title')).toHaveText('The first letters');
-  await page.locator('.kept-from li').click();
+  await expect(page.locator('#entry-body .kept-from h3')).toHaveText('Kept from this · 1');
+  await expect(page.locator('#entry-body .kept-from .title')).toHaveText('The first letters');
+  await page.locator('#entry-body .kept-from li').click();
   await expect(page.locator('#entry-body h2')).toHaveText('The first letters');
   // And the clip leads back to the place it was cut from.
   await page.getByRole('button', { name: 'Go there' }).click();
@@ -135,7 +135,7 @@ test('a passage is kept by selecting it, and stays marked in the article', async
   await dialog.getByRole('button', { name: 'Keep', exact: true }).click();
   await expect(page.locator('.words mark')).toHaveText('scrapbook is a kind');
   await expect(page.locator('.words')).toContainText('A scrapbook is a kind of memory.');
-  await expect(page.locator('.kept-from h3')).toHaveText('Kept from this · 1');
+  await expect(page.locator('#entry-body .kept-from h3')).toHaveText('Kept from this · 1');
   await expect(page.locator('#keep-passage')).toBeHidden();
 
   // Opened again another day, it is still marked.
