@@ -101,6 +101,8 @@ fn carried(address: &str) -> Option<&'static str> {
 
 /// How a failure to reach a site at all begins, as `net` words it.
 const UNREACHED: &str = "could not reach the site";
+/// A feed whose last fetch failed is tried again after this long.
+const FAILED_RETRY: Duration = Duration::from_secs(900);
 /// With nothing reached, the look for new things is tried again this soon.
 const DARK_RETRY: Duration = Duration::from_secs(300);
 /// Nothing reached for this long, and the failures are noted against the feeds.
@@ -764,8 +766,12 @@ impl Shell {
         let mut reached = false;
         let mut unreached = Vec::new();
         for feed in feeds {
-            let stale = feed.fetched.is_none_or(|at| (now - at) as f64 >= every.as_secs_f64());
-            let lately = self.work().tried.get(&feed.id).is_some_and(|at| at.elapsed() < every);
+            // One that failed last time is not left for the full wait: it
+            // is tried again soon, and as soon as the app is next opened.
+            let failed = feed.problem.is_some();
+            let wait = if failed { every.min(FAILED_RETRY) } else { every };
+            let stale = failed || feed.fetched.is_none_or(|at| (now - at) as f64 >= every.as_secs_f64());
+            let lately = self.work().tried.get(&feed.id).is_some_and(|at| at.elapsed() < wait);
             if !stale || lately {
                 continue;
             }
@@ -802,7 +808,7 @@ impl Shell {
         } else {
             // No connection: nothing is noted against any feed, and they
             // are tried again soon, not after the full wait.
-            let soon = Instant::now().checked_sub(every.saturating_sub(DARK_RETRY));
+            let soon = Instant::now().checked_sub(every.min(FAILED_RETRY).max(DARK_RETRY).saturating_sub(DARK_RETRY));
             let mut work = self.work();
             for (id, _) in unreached {
                 match soon {

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 42, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 43, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1220,7 +1220,10 @@ for an hour. Now, when a round of looking reaches nothing at all, it
 is taken as no connection: nothing is noted against any feed, and the
 round is tried again in five minutes. Only when some feeds answer and
 others cannot be reached, or nothing has been reached for a quarter
-of an hour, is the failure noted against the feed. A download that
+of an hour, is the failure noted against the feed. A feed marked as
+failing is tried again every quarter of an hour, and when the app is
+next opened, however long the device waits between looks: found in
+use, where looking once a day left the mark standing for a day. A download that
 could not reach its site is tried again after ten minutes, not an
 hour.
 

@@ -10,7 +10,11 @@ use std::time::Duration;
 
 /// A feed served from this machine until told to stop.
 fn serve(title: &'static str) -> (String, Arc<AtomicBool>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    serve_at(title, 0)
+}
+
+fn serve_at(title: &'static str, port: u16) -> (String, Arc<AtomicBool>) {
+    let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = format!("http://{}/feed.xml", listener.local_addr().unwrap());
     let stop = Arc::new(AtomicBool::new(false));
@@ -88,5 +92,33 @@ fn a_round_that_reaches_some_notes_the_failure_against_the_rest() {
     shell.start();
     std::thread::sleep(Duration::from_millis(900));
     assert_eq!(problems(&shell), [("Gone".to_string(), true), ("Here".to_string(), false)]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_feed_marked_as_failing_is_tried_again_when_the_app_is_next_opened() {
+    // Found in use: with a day between looks, the mark stood for a day.
+    std::env::set_var("FOOLSCAP_TICK_MS", "40");
+    let dir = std::env::temp_dir().join(format!("foolscap-dark-{}-c", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (here, _stop_here) = serve("Here");
+    let (gone, stop_gone) = serve("Gone");
+    {
+        let shell = Arc::new(Shell::open(&dir).unwrap());
+        shell.call("follow", &json!({ "address": here, "shelf": "news" })).unwrap();
+        shell.call("follow", &json!({ "address": gone, "shelf": "news" })).unwrap();
+        stop_gone.store(true, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(1100));
+        shell.call("device_set", &json!({ "setting": "fetch-every", "value": "0.002" })).unwrap();
+        shell.round(Duration::from_secs(30));
+        assert_eq!(problems(&shell), [("Gone".to_string(), true), ("Here".to_string(), false)]);
+        shell.call("device_set", &json!({ "setting": "fetch-every", "value": "1440" })).unwrap();
+    }
+    // The site is back, and the app is opened again.
+    let port = gone.rsplit(':').next().unwrap().split('/').next().unwrap().parse().unwrap();
+    let _back = serve_at("Gone", port);
+    let shell = Shell::open(&dir).unwrap();
+    shell.round(Duration::from_secs(30));
+    assert_eq!(problems(&shell), [("Gone".to_string(), false), ("Here".to_string(), false)]);
     let _ = std::fs::remove_dir_all(&dir);
 }
