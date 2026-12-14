@@ -415,3 +415,17 @@ test('an entry says what is so in one line, with the rest under its three dots',
   await page.locator('#entry-body h2').click();
   await expect(page.locator('#entry-menu')).toBeHidden();
 });
+
+test('the side menu on a phone runs the height of the screen, playing or not', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.setViewportSize({ width: 384, height: 824 });
+  await page.goto(device.url);
+  await page.locator('#home .bar:not(.plain)', { hasText: 'Keep' }).click();
+  await page.locator('#entries li', { hasText: 'Lesson 3' }).getByRole('button', { name: /^Play/ }).click();
+  await expect(page.locator('#player')).toBeVisible();
+  // The menu slides over the player, so it keeps no room for it.
+  await page.evaluate(() => { document.body.dataset.menu = ''; });
+  const more = await page.locator('#more').boundingBox();
+  expect(more.y + more.height).toBeGreaterThan(824 - 30);
+  await page.evaluate(() => document.getElementById('audio').pause());
+});

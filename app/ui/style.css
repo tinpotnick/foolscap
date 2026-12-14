@@ -315,7 +315,7 @@ dialog input[type=text] { border: 0; border-radius: 12px; background: var(--bg);
   box-shadow: var(--shadow);
 }
 #player[hidden] { display: none; }
-body[data-playing] #shelves { padding-bottom: 5.6rem; }
+body[data-playing] #shelves { padding-bottom: 5rem; }
 body[data-playing] #entries, body[data-playing] #entry-body { padding-bottom: 6rem; }
 .now { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .now > div { display: flex; flex-direction: column; min-width: 0; }
@@ -813,7 +813,8 @@ body[data-playing] #discover { padding-bottom: 6rem; }
   #player { left: .5rem; right: .5rem; bottom: .5rem; grid-template-columns: 1fr auto; gap: .4rem .8rem; padding: .55rem .7rem .7rem .55rem; }
   .scrub, .extras { grid-column: 1 / -1; padding-inline: .3rem; }
   .extras { flex-wrap: wrap; }
-  body[data-playing] #shelves { padding-bottom: 10.5rem; }
+  /* The menu slides over the player here, so it keeps no room for it. */
+  body[data-playing] #shelves { padding-bottom: calc(var(--bottom) + .8rem); }
   body[data-playing] #entries, body[data-playing] #entry-body { padding-bottom: 11rem; }
 }
 

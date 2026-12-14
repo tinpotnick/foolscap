@@ -291,3 +291,25 @@ test('Discover fits a narrow phone: nothing pushes the screen sideways', async (
   const box = await page.locator('.way').boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(360);
 });
+
+test('a feed link handed to the app is looked at in Discover, and nothing is followed by opening it', async ({ page, device }) => {
+  await page.goto(device.url);
+  await expect(page.locator('#shelf-list .shelf').first()).toBeVisible();
+  // As a browser hands it over: the feed's address behind feed:
+  expect(await page.evaluate((a) => window.foolscapOpen(`feed:${a}`), device.podcast)).toBe(true);
+  await expect(page.locator('#omnibox')).toHaveValue(device.podcast);
+  await expect(page.locator('#entry-body h2')).toHaveText('Arabic in Ten Minutes');
+  await expect(page.locator('#entry-body').getByRole('button', { name: 'Follow' })).toBeVisible();
+  expect((await device.call('overview')).shelves.flatMap((s) => s.feeds)).toHaveLength(0);
+
+  // Shared text with an address somewhere in it is taken the same way,
+  // feed: with slashes means the web, and text with no address is left alone.
+  expect(await page.evaluate((a) => window.foolscapOpen(`Worth a listen: ${a} (sent from a browser)`), device.podcast)).toBe(true);
+  expect(await page.evaluate(() => linkIn('feed://example.org/rss.xml'))).toBe('https://example.org/rss.xml');
+  expect(await page.evaluate(() => linkIn('podcast:https://example.org/show'))).toBe('https://example.org/show');
+  expect(await page.evaluate(() => window.foolscapOpen('nothing to open here'))).toBe(false);
+
+  // Followed from there, it goes on the shelf chosen.
+  await page.locator('#entry-body').getByRole('button', { name: 'Follow' }).click();
+  await expect.poll(async () => (await device.call('overview')).shelves.flatMap((s) => s.feeds).length).toBe(1);
+});

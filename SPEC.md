@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 37, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 38, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -472,6 +472,20 @@ onto shelves.
 
 There is no catalogue for blogs and news sites that answers without a
 key; those are found by address.
+
+**A link from somewhere else (decided 2026-12-14).** Foolscap is a
+place a feed's link can be opened. On a phone it is offered for links
+that begin `feed:`, `podcast:`, `pcast:`, `itpc:` and `rss:`, for web
+links whose content says it is a feed or a list, and in the Share
+sheet for any text with an address in it, which is the dependable way
+out of a browser: browsers mostly keep ordinary web links to
+themselves. On the desktop the app takes an address as its first word
+on the command line, and one already running is handed it; telling
+the desktop itself that Foolscap opens such links waits for the app
+being packaged. However it arrives, the address is put in Discover's
+box and looked at as any other is (§6.3, "A look before following"):
+nothing is followed by opening a link. A list's address opens the
+list.
 
 ### 6.4 Giving back
 

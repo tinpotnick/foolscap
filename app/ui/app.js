@@ -2558,7 +2558,7 @@ $('export').onclick = async () => {
 
 // ---- Starting ----------------------------------------------------------
 
-(async () => {
+const started = (async () => {
   try {
     await loadOverview();
     await loadList();
@@ -2570,3 +2570,44 @@ $('export').onclick = async () => {
     trouble(err);
   }
 })();
+
+// A link handed to the app from outside it: pressed in a browser, shared
+// from another app, or given on the command line (SPEC.md §6.3). The
+// address in it, as one the app can fetch; null if there is none.
+function linkIn(text) {
+  const found = String(text ?? '').match(/\b(?:feed|podcast|pcast|itpc|rss|https?):\S+/i);
+  if (!found) return null;
+  const whole = found[0];
+  // feed:https://example.org/rss and feed://example.org/rss are both written.
+  const inside = whole.match(/^(?:feed|podcast|pcast|itpc|rss):\/*(https?:\/\/\S+)$/i);
+  const address = inside ? inside[1] : whole.replace(/^(?:feed|podcast|pcast|itpc|rss):\/*/i, 'https://');
+  return /^https?:\/\/[^/\s]+/i.test(address) ? address : null;
+}
+let lastLink = { address: null, at: 0 };
+// Put in Discover's box and looked at, as an address typed there would
+// be. Nothing is followed by opening a link.
+window.foolscapOpen = async (text) => {
+  const address = linkIn(text);
+  if (!address) return false;
+  // The phone may hand the same link over twice as the app starts.
+  if (lastLink.address === address && Date.now() - lastLink.at < 3000) return true;
+  lastLink = { address, at: Date.now() };
+  await started;
+  if (document.body.dataset.full) closeFull();
+  closeDialog();
+  await show({ discover: true });
+  const box = $('omnibox');
+  if (box) {
+    box.value = address;
+    box.oninput();
+  }
+  openFound(/\.opml([?#]|$)/i.test(address) ? { list: address, trail: [] } : { peek: { title: hostOf(address), address } });
+  return true;
+};
+started.then(async () => {
+  // One that was waiting when the app started.
+  const waiting = window.FoolscapDevice?.link?.() || (tauri ? await tauri.core.invoke('first_link').catch(() => null) : null);
+  if (waiting) window.foolscapOpen(waiting);
+  // One handed to an app that was already running, on the desktop.
+  tauri?.event?.listen?.('link', (ev) => window.foolscapOpen(ev.payload)).catch?.(() => {});
+});

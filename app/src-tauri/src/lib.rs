@@ -81,9 +81,38 @@ fn note(words: String) {
     }
 }
 
+/// An address among the words the app was started with (SPEC.md §6.3).
+fn link_among(words: impl Iterator<Item = String>) -> Option<String> {
+    words.skip(1).find(|w| !w.starts_with('-') && w.contains(':'))
+}
+
+/// The address the app was started with, if there was one. Given once.
+#[tauri::command]
+fn first_link() -> Option<String> {
+    static TAKEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if TAKEN.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return None;
+    }
+    link_among(std::env::args())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Started again while it is running, the app that is running is shown
+    // and handed any address the second was started with.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, words, _dir| {
+        use tauri::{Emitter, Manager};
+        if let Some(link) = link_among(words.into_iter()) {
+            let _ = app.emit("link", link);
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("player")
@@ -107,7 +136,7 @@ pub fn run() {
             app.manage(App(shell));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![call, open_link, export_to_downloads, save_list, note, player])
+        .invoke_handler(tauri::generate_handler![call, first_link, open_link, export_to_downloads, save_list, note, player])
         .run(tauri::generate_context!())
         .expect("Foolscap could not start");
 }
