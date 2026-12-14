@@ -281,3 +281,13 @@ test('a shelf is shared as a list, which someone else can then follow', async ({
   expect([list.title, list.keeper]).toEqual(['Arabic for learners', 'Ada']);
   expect(list.names.map((n) => [n.title, n.about, n.followed])).toEqual([['Arabic in Ten Minutes', 'Short lessons for the bus.', 'Study']]);
 });
+
+test('Discover fits a narrow phone: nothing pushes the screen sideways', async ({ page, device }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(device.url);
+  await page.locator('#home .discover').click();
+  await expect(page.locator('#omnibox')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const box = await page.locator('.way').boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
