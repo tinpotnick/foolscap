@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 30, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 31, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -356,6 +356,11 @@ Open: who looks over proposals; who keeps each starting podcast list.
 - The open index is offered on the Follow screen until it is followed.
   Its address is built in and not yet real; `FOOLSCAP_INDEX` names a
   copy to try. A first copy is in `index/` (see its README).
+- The app carries the copy of the index it was built with. When the
+  index cannot be reached and nothing of it is kept yet, that copy is
+  shown, and says it is the copy that came with the app. So the lists
+  can be opened on a first run with no connection, and before the index
+  is published at all. Lists kept by others are not carried.
 
 Not built: asking a catalogue for a name (§6.3); a page for a feed not
 yet followed, to try it first; what your feeds recommend (§6.2); saving

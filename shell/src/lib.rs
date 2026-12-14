@@ -62,6 +62,20 @@ fn index_address() -> String {
     std::env::var("FOOLSCAP_INDEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| INDEX.to_string())
 }
 
+include!(concat!(env!("OUT_DIR"), "/carried.rs"));
+
+/// What is said of a list shown from the copy that came with the app.
+const CARRIED_COPY: &str = "carried";
+
+/// The copy of one of the open index's own lists that came with the app,
+/// for when the index cannot be reached and nothing of it is kept yet.
+fn carried(address: &str) -> Option<&'static str> {
+    let index = index_address();
+    let base = &index[..index.rfind('/')? + 1];
+    let path = address.strip_prefix(base)?;
+    CARRIED.iter().find(|(name, _)| *name == path).map(|(_, text)| *text)
+}
+
 /// A list kept here is looked at again when opened if it is older than this.
 const LIST_STALE: i64 = 6 * 3600;
 /// Followed lists are looked at again behind the scenes this often.
@@ -387,7 +401,14 @@ impl Shell {
         let kept = plain(self.library().list(&id))?.and_then(|l| l.fetched);
         if again || kept.is_none_or(|at| foolscap_core::now() - at > LIST_STALE) {
             if let (Err(e), None) = (self.fetch_list(address), kept) {
-                return Err(e);
+                // The open index comes with the app, so it can be read
+                // before it has ever been reached.
+                let Some(file) = carried(address).and_then(|text| opml::read_list(text, address).ok()) else {
+                    return Err(e);
+                };
+                let mut library = self.library();
+                plain(library.store_list(address, &file, foolscap_core::now()))?;
+                plain(library.note_list_problem(address, CARRIED_COPY))?;
             }
         }
         let library = self.library();

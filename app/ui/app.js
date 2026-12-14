@@ -1877,7 +1877,8 @@ async function openList(address, trail = [], again = false) {
   }
   const kept = [
     list.keeper ? `A list kept by ${list.keeper}, at ${hostOf(list.address)}.` : `A list kept at ${hostOf(list.address)}.`,
-    list.problem ? `It could not be reached just now (${list.problem}), so this is how it was on ${day(list.fetched)}.` : null,
+    list.problem === 'carried' ? 'It could not be reached, so this is the copy that came with the app.'
+      : list.problem ? `It could not be reached just now (${list.problem}), so this is how it was on ${day(list.fetched)}.` : null,
     feeds.length ? 'Nothing is followed from it unless you say so.' : null,
     list.more ? `It names ${list.more} more than Foolscap keeps from one list.` : null,
   ].filter(Boolean).join(' ');
@@ -1950,7 +1951,7 @@ async function openFollow() {
     problem.textContent = '';
     go.disabled = false;
   };
-  const listsNow = known.lists.map((l) => listRow(l.title, [l.keeper ? `kept by ${l.keeper}` : hostOf(l.address), l.count ? `names ${l.count}` : null, l.problem ? 'could not be reached' : null].filter(Boolean).join(' · '), l.new ? `${l.new} new` : null, () => openList(l.address)));
+  const listsNow = known.lists.map((l) => listRow(l.title, [l.keeper ? `kept by ${l.keeper}` : hostOf(l.address), l.count ? `names ${l.count}` : null, l.problem && l.problem !== 'carried' ? 'could not be reached' : null].filter(Boolean).join(' · '), l.new ? `${l.new} new` : null, () => openList(l.address)));
   if (known.index && !known.index.followed) {
     listsNow.push(listRow('The open index', 'Lists to start from, by subject, kept in the open', null, () => openList(known.index.address)));
   }
