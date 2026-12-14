@@ -144,15 +144,16 @@ input:focus { border-color: var(--acc); outline: 0; }
 #shelf-list .shelf { font-weight: 700; font-size: 1rem; margin-top: .55rem; padding-block: .55rem; }
 #shelf-list .shelf:first-child { margin-top: 0; }
 .shelf .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
-#shelf-list .scrap { font-weight: 700; font-size: 1rem; margin-top: 1.1rem; padding-block: .55rem; }
-#shelf-list .scrap svg { width: 1.05rem; height: 1.05rem; color: var(--soft); }
+#shelf-list .scrap, #shelf-list .discover { font-weight: 700; font-size: 1rem; padding-block: .55rem; }
+#shelf-list .scrap { margin-top: 1.1rem; }
+#shelf-list .scrap svg, #shelf-list .discover svg { width: 1.05rem; height: 1.05rem; color: var(--soft); }
 #shelf-list .scrap .count { color: var(--soft); font-weight: 600; }
 #shelf-list .feed { color: var(--soft); font-weight: 500; padding-inline-start: .65rem; }
 #shelf-list .feed.trouble > span:not(.art):not(.count)::after { content: "  !"; color: var(--acc); font-weight: 800; }
 #shelf-list [aria-current=true] { background: var(--card); color: var(--ink); }
 #shelf-list .count { font-variant-numeric: tabular-nums; font-size: .8rem; }
 #shelf-list .shelf .count { background: var(--acc); color: var(--on-acc); border-radius: 99px; padding: .05rem .5rem; font-weight: 700; }
-#shelves > footer { display: flex; align-items: center; justify-content: space-between; padding: .6rem .2rem 0; position: relative; }
+#shelves > footer { display: flex; align-items: center; justify-content: flex-end; padding: .6rem .2rem 0; position: relative; }
 .menu { position: absolute; bottom: 3.2rem; inset-inline-end: 0; display: flex; flex-direction: column; min-width: 13.5rem; padding: .4rem; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); z-index: 6; }
 .menu[hidden] { display: none; }
 .menu button { background: none; border-radius: 10px; justify-content: flex-start; font-weight: 500; }
@@ -444,31 +445,50 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-t
 dialog .buttons .left { margin-inline-end: auto; background: none; color: var(--soft); padding-inline: .3rem; }
 dialog .problem { color: var(--acc); min-height: 1.4em; margin-top: .5rem; font-weight: 500; }
 dialog p.note { padding: 0 0 .4rem; }
-/* Finding things to follow: lists, and what they name. */
-dialog:has(.finding) { width: min(36rem, calc(100vw - 2rem)); }
-.finding h4 { font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); margin: 1.1rem 0 .3rem; }
+/* ---- Discover: the ways in, and what one of them opened --------------- */
+#discover { flex: 1; overflow-y: auto; padding: 0 .4rem 2rem; scrollbar-width: thin; }
+body[data-playing] #discover { padding-bottom: 6rem; }
+.way { background: var(--card); border-radius: 20px; padding: 1rem 1.1rem 1.1rem; margin-bottom: .7rem; }
+.way h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em; }
+.way > p { color: var(--soft); font-size: .88rem; margin: .35rem 0 .75rem; }
+.way > p.problem { color: var(--acc); font-weight: 500; margin: .6rem 0 0; }
+.way > p.problem:empty { display: none; }
+.way form { display: flex; flex-wrap: wrap; gap: .45rem; }
+.way form input { flex: 1 1 11rem; }
+.way form select { background-color: var(--bg); }
+.way .lists { margin-bottom: .6rem; }
+.way .lists:empty { display: none; }
+.finding .mark { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--wash); color: var(--acc); }
+.finding .mark svg { width: 1.05rem; height: 1.05rem; }
+.finding h4 { font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); margin: 1.5rem 0 .3rem; }
 .finding ol { list-style: none; padding: 0; margin: 0; }
-.finding > ol { max-height: 52vh; overflow-y: auto; margin-top: .6rem; }
-.finding li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; }
-.finding li.under { font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); padding: .9rem 0 .15rem; }
-.finding li.gone .title { color: var(--soft); }
-.finding li .art { flex: none; }
-.finding li .what { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; background: none; padding: .15rem 0; text-align: start; border-radius: 10px; }
-.finding li .what.list { flex-direction: row; align-items: center; gap: .6rem; padding: .25rem 0; }
-.finding li .what.list { width: 100%; min-height: 0; font: inherit; color: inherit; }
-.finding li .what.list .round { background: var(--bg); flex: none; color: var(--acc); width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; padding: 0; }
-.finding li .what.list .round svg { width: 1.05rem; height: 1.05rem; }
+.finding li { display: flex; align-items: center; gap: .7rem; padding: .4rem 0; }
+.finding li.under { font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); padding: 1.3rem 0 .15rem; }
+.finding li.gone .name { color: var(--soft); }
+.finding li .thing { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; background: none; padding: .15rem 0; text-align: start; border-radius: 10px; font-weight: 400; }
+.finding li .thing.list { flex-direction: row; align-items: center; gap: .7rem; width: 100%; }
+.finding li .thing.list:hover { filter: none; }
+.finding li .thing.list:hover .name { color: var(--acc); }
 .finding li .named { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.finding li .title { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.finding li .meta { color: var(--soft); font-size: .84rem; font-weight: 400; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.finding li .meta.new { color: var(--acc); }
+.finding li .name { font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finding li .says { color: var(--soft); font-size: .84rem; font-weight: 400; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.finding li .says.new { color: var(--acc); }
 .finding li .count { flex: none; color: var(--acc); font-weight: 700; font-size: .84rem; }
 .finding li .act { flex: none; max-width: 45%; }
 .finding li .act button { padding: .35rem .9rem; font-size: .9rem; }
 .finding li .act .on { display: inline-flex; align-items: center; gap: .3rem; color: var(--acc); font-weight: 600; font-size: .88rem; }
 .finding li .act .on svg { width: 1rem; height: 1rem; }
-.finding li .act .problem { font-size: .84rem; margin: 0; min-height: 0; display: block; }
-.finding .buttons { flex-wrap: wrap; }
+.finding li .act .problem { font-size: .84rem; color: var(--acc); }
+.found .up { background: none; padding: .2rem .5rem .2rem 0; color: var(--soft); margin-bottom: .2rem; }
+.found .up:hover { color: var(--ink); filter: none; }
+#entry-body .found h2 { margin: .2rem 0 .5rem; }
+.found .kept { color: var(--soft); }
+.found > .problem { color: var(--acc); font-weight: 500; margin-bottom: .4rem; }
+.found .tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+.found .tools label { display: inline-flex; align-items: center; gap: .5rem; font-weight: 500; margin-inline-end: auto; }
+.found .tools select { background-color: var(--bg); }
+.found > .note { padding: 3rem 0; }
+.found .asked > .quiet { margin-top: .6rem; padding-inline: 0; }
 #notice {
   position: fixed;
   inset-inline-end: 1.2rem;
@@ -497,19 +517,28 @@ dialog:has(.finding) { width: min(36rem, calc(100vw - 2rem)); }
   #home > header .round { width: 2.6rem; height: 2.6rem; background: var(--card); }
   #home > header #home-follow { background: var(--acc); color: var(--on-acc); }
   #home-shelves { flex: 1; overflow-y: auto; padding: .2rem .8rem 2rem; }
-  /* A shelf's bar is its way in, and is not to be missed. */
-  .bar { --acc: hsl(var(--h) var(--s) var(--l)); display: flex; width: 100%; align-items: center; gap: .8rem; text-align: start; background: var(--acc); color: #fff; border-radius: 18px; padding: .75rem .8rem .75rem 1.1rem; margin-top: 1rem; min-height: 4rem; }
+  /* Covers stand on their shelf: a slim strip in its colour, which is
+     also the way in to all of it. */
+  .covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); gap: .55rem .5rem; padding: 1.1rem .5rem 0; }
+  .covers:first-child { padding-top: .4rem; }
+  .cover { position: relative; display: block; padding: 0; background: none; border-radius: 12px; min-width: 0; }
+  .cover .art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; font-size: 1.15rem; display: grid; }
+  .cover .count { --acc: hsl(var(--h) var(--s) var(--l)); position: absolute; top: -.3rem; inset-inline-end: -.3rem; min-width: 1.25rem; padding: 0 .3rem; line-height: 1.25rem; border-radius: 99px; background: var(--acc); color: #fff; font-size: .7rem; font-weight: 800; box-shadow: 0 0 0 2px var(--bg); }
+  .bar { --acc: hsl(var(--h) var(--s) var(--l)); display: flex; width: 100%; align-items: center; gap: .6rem; text-align: start; background: var(--acc); color: #fff; border-radius: 10px; padding: .4rem .5rem .4rem .8rem; margin-top: .3rem; min-height: 2.5rem; box-shadow: 0 5px 8px -6px #0007; }
+  .bar:not(.plain):not(.covers + .bar) { margin-top: 1.1rem; }
   .bar:first-child { margin-top: .2rem; }
-  .bar .name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .bar b { font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar .name span { font-size: .9rem; opacity: .9; }
-  .bar > svg { width: 2.2rem; height: 2.2rem; padding: .55rem; border-radius: 50%; background: #fff3; flex: none; transform: scaleX(-1); }
-  [dir=rtl] .bar > svg { transform: none; }
-  .covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem .7rem; padding: .8rem .1rem 0; }
-  .cover { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: .35rem; padding: 0; background: none; border-radius: 16px; text-align: center; min-width: 0; }
-  .cover .art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; font-size: 1.7rem; box-shadow: 0 6px 14px -10px #0008; }
-  .cover .title { font-size: .8rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .cover .count { --acc: hsl(var(--h) var(--s) var(--l)); position: absolute; top: -.35rem; inset-inline-end: -.3rem; min-width: 1.5rem; padding: 0 .4rem; line-height: 1.5rem; border-radius: 99px; background: var(--acc); color: #fff; font-size: .78rem; font-weight: 800; box-shadow: 0 0 0 2px var(--bg); }
+  .bar .name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .6rem; }
+  .bar b { font-size: 1rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .name span { font-size: .84rem; opacity: .9; margin-inline-start: auto; white-space: nowrap; }
+  .bar > svg:last-child { width: 1.1rem; height: 1.1rem; flex: none; transform: scaleX(-1); opacity: .85; }
+  [dir=rtl] .bar > svg:last-child { transform: none; }
+  /* The scrapbook and Discover are not shelves: plain rows, as in the menu. */
+  .bar.plain { background: none; color: var(--ink); box-shadow: none; padding-inline-start: .6rem; }
+  .bar.plain > svg:first-child { width: 1.05rem; height: 1.05rem; color: var(--soft); }
+  .bar.plain .name span { color: var(--soft); opacity: 1; }
+  .bar.plain > svg:last-child { color: var(--soft); }
+  .covers + .bar ~ .bar.plain, .bar + .bar.plain { margin-top: .2rem; }
+  .bar:not(.plain) + .bar.plain { margin-top: 1.2rem; }
   /* The side menu: the list of shelves and feeds, from the button only. */
   #shelves { position: fixed; inset-block: 0; inset-inline-start: 0; width: min(84vw, 20rem); z-index: 9; background: var(--bg); box-shadow: 0 0 40px #0006; transform: translateX(-105%); visibility: hidden; transition: transform .18s ease, visibility 0s .18s; }
   [dir=rtl] #shelves { transform: translateX(105%); }

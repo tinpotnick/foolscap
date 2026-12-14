@@ -445,6 +445,10 @@ impl Library {
     fn with(store: Store) -> Result<Library> {
         store.db.execute_batch(CACHE)?;
         store.db.execute_batch(crate::lists::CACHE)?;
+        // Lists kept before they could name a picture for each thing.
+        if store.db.prepare("SELECT picture FROM fetched_list_item LIMIT 0").is_err() {
+            store.db.execute_batch("ALTER TABLE fetched_list_item ADD COLUMN picture TEXT")?;
+        }
         // Stores made before feeds had authors: add the column, and forget
         // what the servers said last time so each feed is read afresh.
         let has_author = store.db.prepare("SELECT author FROM fetched_feed LIMIT 0").is_ok();
@@ -1689,8 +1693,8 @@ impl Library {
 /// This device's settings: name, what it starts as, least, most.
 /// `fetch-every` is minutes between looks for anything new (0 is never);
 /// `download-space` is the megabytes downloads may take.
-pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 2] =
-    [("fetch-every", 60.0, 0.0, 10080.0), ("download-space", 5000.0, 0.0, 4_000_000.0)];
+pub const DEVICE_SETTINGS: [(&str, f64, f64, f64); 3] =
+    [("fetch-every", 60.0, 0.0, 10080.0), ("download-space", 5000.0, 0.0, 4_000_000.0), ("ask-apple", 0.0, 0.0, 1.0)];
 
 fn mark_download(e: &mut Entry, downloads: &HashMap<String, DownloadRow>) {
     if let Some(row) = downloads.get(&e.key) {

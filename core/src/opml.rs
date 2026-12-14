@@ -24,6 +24,8 @@ pub struct Item {
     pub address: String,
     pub site: Option<String>,
     pub about: Option<String>,
+    /// Where a picture of it is kept, if the list says.
+    pub picture: Option<String>,
     /// It is another list, not a feed.
     pub list: bool,
     /// The heading it sits under.
@@ -93,6 +95,7 @@ pub fn read_list(text: &str, address: &str) -> Result<ListFile> {
                                         address,
                                         site: get.get(b"htmlurl".as_slice()).and_then(|s| whole(s)),
                                         about: get.get(b"description".as_slice()).cloned(),
+                                        picture: get.get(b"imageurl".as_slice()).and_then(|s| whole(s)),
                                         list,
                                         under: headings.iter().rev().flatten().next().cloned(),
                                     });

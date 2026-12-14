@@ -129,7 +129,7 @@ const listFile = (title, keeper, body) => `<?xml version="1.0" encoding="UTF-8"?
 const INDEX_LIST = listFile('The open index', 'People who use Foolscap',
   '<outline text="By subject"><outline type="include" text="Short lists" url="short.opml" description="A few things to begin with."/></outline>');
 export const shortList = (base, names = ['podcast', 'blog']) => listFile('Short lists', 'Ada', names.map((n) => ({
-  podcast: `<outline type="rss" text="Arabic in Ten Minutes" xmlUrl="${base}extra/podcast.xml" description="Short lessons for the bus."/>`,
+  podcast: `<outline type="rss" text="Arabic in Ten Minutes" xmlUrl="${base}extra/podcast.xml" imageUrl="${base}extra/cover.png" description="Short lessons for the bus."/>`,
   blog: `<outline type="rss" text="A Small Blog" xmlUrl="${base}extra/blog.xml"/>`,
   news: `<outline type="rss" text="The Long Field" xmlUrl="${base}extra/news.xml" description="Slow news."/>`,
 }[n])).join(''));
@@ -178,6 +178,11 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'quiet.xml'), mp3cast(baseUrl));
     writeFileSync(path.join(extra, 'index.opml'), INDEX_LIST);
     writeFileSync(path.join(extra, 'short.opml'), shortList(baseUrl));
+    // What Apple's catalogue would answer, whatever it is asked.
+    writeFileSync(path.join(extra, 'catalogue.json'), JSON.stringify({ results: [
+      { collectionName: 'Arabic in Ten Minutes', artistName: 'Layla and Sam', feedUrl: `${baseUrl}extra/podcast.xml`, primaryGenreName: 'Education' },
+      { collectionName: 'The Long Field', artistName: 'A Field Somewhere', feedUrl: `${baseUrl}extra/news.xml`, artworkUrl100: `${baseUrl}extra/cover.png`, primaryGenreName: 'News' },
+    ] }));
     for (const [slug, title] of STORIES) writeFileSync(path.join(extra, `${slug}.html`), storyPage(title, slug));
     const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
     writeFileSync(path.join(extra, 'pixel.png'), pixel);
@@ -185,7 +190,7 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'cover.png'), pixel);
     // The work behind the scenes looks around several times a second here,
     // where the app waits half a minute.
-    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml` } });
+    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml`, FOOLSCAP_CATALOGUE: `${baseUrl}extra/catalogue.json?term=` } });
     const device = new Device(port, dir, child);
     await expect.poll(() => fetch(device.url).then((r) => r.ok, () => false), { timeout: 10_000 }).toBe(true);
     await use(device);

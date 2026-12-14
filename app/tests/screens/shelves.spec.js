@@ -9,8 +9,8 @@ test('a new store has three shelves and says what to do', async ({ page, device 
 
 test('following a podcast from its address puts it on the chosen shelf', async ({ page, device }) => {
   await page.goto(device.url);
-  await page.getByRole('button', { name: 'Follow…' }).click();
-  await page.getByLabel('Its address').fill(device.podcast);
+  await page.getByRole('button', { name: 'Discover' }).click();
+  await page.getByLabel('An address to follow').fill(device.podcast);
   await page.getByLabel('Put it on').selectOption({ label: 'Study' });
   await page.getByRole('button', { name: 'Follow', exact: true }).click();
   await expect(page.locator('#list-heading')).toHaveText('Arabic in Ten Minutes');
@@ -21,11 +21,12 @@ test('following a podcast from its address puts it on the chosen shelf', async (
 
 test('an address with nothing behind it is refused in plain words', async ({ page, device }) => {
   await page.goto(device.url);
-  await page.getByRole('button', { name: 'Follow…' }).click();
-  await page.getByLabel('Its address').fill(`${device.url}extra/nothing-here`);
+  await page.getByRole('button', { name: 'Discover' }).click();
+  await page.getByLabel('An address to follow').fill(`${device.url}extra/nothing-here`);
   await page.getByRole('button', { name: 'Follow', exact: true }).click();
-  await expect(page.locator('dialog .problem')).toHaveText('Nothing is at that address any more.');
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('.way .problem')).toHaveText('Nothing is at that address any more.');
+  // What was typed is still there to be put right.
+  await expect(page.getByLabel('An address to follow')).toHaveValue(`${device.url}extra/nothing-here`);
 });
 
 test('on News only the newest few are new, and the rest are a press away', async ({ page, device }) => {
@@ -109,7 +110,7 @@ test('a shelf can be made, changed and removed, and refusals are shown', async (
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('#shelf-list .feed').click();
   await page.getByLabel('Shelf', { exact: true }).selectOption({ label: 'On Keep' });
-  await expect(page.locator('#shelf-list button:not(.scrap)')).toHaveText(['News', 'Keep', 'Arabic in Ten Minutes', 'Study', 'Music']);
+  await expect(page.locator('#shelf-list button:not(.scrap):not(.discover)')).toHaveText(['News', 'Keep', 'Arabic in Ten Minutes', 'Study', 'Music']);
   expect((await device.call('overview')).shelves.find((s) => s.id === 'keep').feeds[0].id).toBe(feed);
 });
 
@@ -141,24 +142,34 @@ test('in a narrow window there is one pane at a time, with a way back', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('on a phone the first screen is shelves as bars with covers beneath, and a side menu as the other way in', async ({ page, device }) => {
+test('on a phone the first screen is small covers standing on their shelves, and a side menu as the other way in', async ({ page, device }) => {
   await device.follow(device.blog);
   const podcast = await device.follow(device.podcast, 'study');
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(device.url);
-  // Each shelf is a wide bar saying what is waiting; the scrapbook is the last.
+  // Each shelf is a slim strip saying what is waiting; then the scrapbook, and Discover.
   const bars = page.locator('#home .bar');
-  await expect(bars.locator('b')).toHaveText(['News', 'Keep', 'Study', 'Scrapbook']);
+  await expect(bars.locator('b')).toHaveText(['News', 'Keep', 'Study', 'Scrapbook', 'Discover']);
   await expect(bars.nth(0)).toContainText('3 waiting');
   await expect(bars.nth(1)).toContainText('Nothing on this shelf yet');
   await expect(bars.nth(2)).toContainText('1 feed'); // Study does not count what is new
   await expect(page.getByRole('button', { name: /, 3 waiting$/ })).toHaveCount(1);
   const bar = await bars.first().boundingBox();
   expect(bar.width).toBeGreaterThan(340);
-  expect(bar.height).toBeGreaterThanOrEqual(60);
-  // Covers are big enough to press, three across.
+  // Slim, like a row of the side menu, but still easy to press.
+  expect(bar.height).toBeGreaterThanOrEqual(38);
+  expect(bar.height).toBeLessThanOrEqual(48);
+  // Covers are small, five across, big enough to press, and stand on
+  // their shelf: the strip is right under them.
   const cover = page.getByRole('button', { name: 'Arabic in Ten Minutes', exact: true });
-  expect((await cover.boundingBox()).width).toBeGreaterThan(100);
+  const box = await cover.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(56);
+  expect(box.width).toBeLessThan(80);
+  const study = await bars.nth(2).boundingBox();
+  expect(study.y).toBeGreaterThan(box.y + box.height - 1);
+  expect(study.y - (box.y + box.height)).toBeLessThan(10);
+  // The scrapbook and Discover are plain rows, not shelves.
+  await expect(page.locator('#home .bar.plain b')).toHaveText(['Scrapbook', 'Discover']);
   await expect(page.locator('#shelves')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -211,19 +222,21 @@ test('on a phone the first screen is shelves as bars with covers beneath, and a 
   await expect(page.locator('#list')).toBeVisible();
   expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
   await expect(page.locator('#home')).toBeVisible();
-  await page.getByRole('button', { name: 'Follow something' }).click();
-  await expect(page.locator('dialog')).toBeVisible();
-  expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
+  // Discover is a screen like a shelf's, not a box over the top.
+  await page.locator('#home').getByRole('button', { name: 'Discover' }).first().click();
+  await expect(page.locator('#list-heading')).toHaveText('Discover');
   await expect(page.locator('dialog')).toBeHidden();
+  expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
+  await expect(page.locator('#home')).toBeVisible();
   // The buttons on the screen and the phone's way back agree.
   await page.locator('#home .bar', { hasText: 'News' }).click();
   await expect(page.locator('#list')).toBeVisible();
   await page.getByRole('button', { name: 'Shelves' }).click();
   await expect(page.locator('#home')).toBeVisible();
   await expect.poll(() => page.evaluate(() => history.state.deep)).toBe(0);
-  // Follow is on the first screen too.
-  await page.getByRole('button', { name: 'Follow something' }).click();
-  await expect(page.locator('dialog')).toBeVisible();
+  // Discover is on the first screen twice: at the top, and with the shelves.
+  await page.locator('#home .bar', { hasText: 'Discover' }).click();
+  await expect(page.locator('#list-heading')).toHaveText('Discover');
   expect(podcast).toBeTruthy();
 });
 

@@ -1,29 +1,53 @@
-// Finding things to follow: lists that people keep, and a name looked for
-// in them (SPEC.md §6.1).
+// Discover: finding things to follow (SPEC.md §6). Lists that people
+// keep, a name looked for in them and then, if asked, in Apple's
+// catalogue, and an address. A screen of its own, with no dialogs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, shortList, PHONE } from './helpers.js';
 
-const openFollow = (page) => page.getByRole('button', { name: 'Follow…' }).click();
-const row = (page, title) => page.locator('dialog li', { hasText: title });
-const listRow = (page, title) => page.locator('dialog li .what.list', { hasText: title });
+const discover = (page) => page.locator('#shelf-list').getByRole('button', { name: 'Discover' }).click();
+const found = (page) => page.locator('#entry-body .found');
+const row = (page, title) => found(page).locator('li', { hasText: title });
+const listRow = (page, title) => page.locator('#discover li .thing.list', { hasText: title });
+
+test('Discover is in the menu beside the scrapbook, with three ways in of equal weight', async ({ page, device }) => {
+  await page.goto(device.url);
+  await expect(page.locator('#shelf-list > button').last()).toHaveText('Discover');
+  await expect(page.locator('#shelf-list > button').nth(-2)).toHaveText('Scrapbook');
+  await discover(page);
+  await expect(page.locator('#list-heading')).toHaveText('Discover');
+  await expect(page.locator('#shelf-list .discover')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.way h3')).toHaveText(['Look for a name', 'Follow an address', 'Browse lists']);
+  // Each is a card of the same kind and the same width: none is the main one.
+  const widths = await page.locator('.way').evaluateAll((ways) => ways.map((w) => w.getBoundingClientRect().width));
+  expect(new Set(widths).size).toBe(1);
+  const sizes = await page.locator('.way h3').evaluateAll((hs) => hs.map((x) => getComputedStyle(x).fontSize));
+  expect(new Set(sizes).size).toBe(1);
+  // Nothing is a dialog, and it fills the window beside the menu: in a
+  // wide window the open index is there to begin with.
+  await expect(page.locator('dialog')).toBeHidden();
+  await expect(found(page).locator('h2')).toHaveText('The open index');
+  // Going back to a shelf leaves nothing of it behind.
+  await page.locator('#shelf-list .shelf', { hasText: 'News' }).click();
+  await expect(page.locator('#discover')).toBeHidden();
+  await expect(page.locator('#entry-body')).toHaveText('Choose something to read or hear.');
+});
 
 test('the open index leads to a list, and a feed is followed from it onto a chosen shelf', async ({ page, device }) => {
   await page.goto(device.url);
-  await openFollow(page);
-  // Nothing is followed yet, so lists are explained and the index offered.
-  await expect(page.locator('dialog')).toContainText('A list is someone\'s own choice of feeds');
-  await page.getByRole('button', { name: /The open index/ }).click();
-  await expect(page.locator('dialog h3')).toHaveText('The open index');
-  await expect(page.locator('dialog .note').first()).toContainText('A list kept by People who use Foolscap, at 127.0.0.1');
-  await expect(page.locator('dialog li.under')).toHaveText(['By subject']);
+  await discover(page);
+  await expect(page.locator('.way').last()).toContainText('A list is someone\'s own choice of feeds');
+  await listRow(page, 'The open index').click();
+  await expect(found(page).locator('h2')).toHaveText('The open index');
+  await expect(found(page).locator('.kept')).toContainText('A list kept by People who use Foolscap, at 127.0.0.1');
+  await expect(found(page).locator('li.under')).toHaveText(['By subject']);
 
   // It points to another list by a path alone.
-  await page.getByRole('button', { name: /Short lists/ }).click();
-  await expect(page.locator('dialog h3')).toHaveText('Short lists');
-  await expect(page.locator('dialog .note').first()).toContainText('Nothing is followed from it unless you say so.');
-  await expect(page.locator('dialog li .title')).toHaveText(['Arabic in Ten Minutes', 'A Small Blog']);
-  await expect(row(page, 'Arabic in Ten Minutes').locator('.meta')).toHaveText('Short lessons for the bus.');
+  await found(page).getByRole('button', { name: /Short lists/ }).click();
+  await expect(found(page).locator('h2')).toHaveText('Short lists');
+  await expect(found(page).locator('.kept')).toContainText('Nothing is followed from it unless you say so.');
+  await expect(found(page).locator('li .name')).toHaveText(['Arabic in Ten Minutes', 'A Small Blog']);
+  await expect(row(page, 'Arabic in Ten Minutes').locator('.says')).toHaveText('Short lessons for the bus.');
   // Opening a list follows nothing.
   await expect(page.locator('#shelf-list .feed')).toHaveCount(0);
 
@@ -32,18 +56,35 @@ test('the open index leads to a list, and a feed is followed from it onto a chos
   await expect(row(page, 'Arabic in Ten Minutes').locator('.act')).toHaveText('On Study');
   await expect(page.locator('#shelf-list .feed')).toHaveText(['Arabic in Ten Minutes']);
   await expect(row(page, 'A Small Blog').getByRole('button')).toHaveText('Follow');
+  // Following from a list does not take you away from it.
+  await expect(page.locator('#list-heading')).toHaveText('Discover');
 
-  // Back is the list it came from.
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('dialog h3')).toHaveText('The open index');
+  // The way up is the list it came from.
+  await found(page).getByRole('button', { name: 'The open index' }).click();
+  await expect(found(page).locator('h2')).toHaveText('The open index');
 
   // Following the list itself puts it among yours.
   await page.getByRole('button', { name: 'Follow this list' }).click();
   await expect(page.locator('#notice')).toContainText('Following the list The open index');
   await expect(page.getByRole('button', { name: 'Stop following this list' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('dialog h4')).toContainText(['Your lists']);
-  await expect(page.locator('dialog li .what.list .title')).toHaveText(['The open index', 'Follow a list by its address']);
+  await expect(page.locator('#discover .lists .name')).toHaveText(['The open index']);
+  await expect(listRow(page, 'The open index').locator('.says')).toContainText('kept by People who use Foolscap');
+});
+
+test('a list shows each thing\'s own picture, fetched once it is on screen and then kept', async ({ page, device }) => {
+  await page.goto(device.url);
+  await discover(page);
+  await page.getByLabel('The address of a list').fill(device.short);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  // The podcast's picture is named by the list. The blog has none, and
+  // its site has no icon, so its initials stay.
+  await expect(row(page, 'Arabic in Ten Minutes').locator('.art img')).toBeVisible();
+  await expect(row(page, 'A Small Blog').locator('.art')).toHaveText('AS');
+  await expect(row(page, 'A Small Blog').locator('.art img')).toHaveCount(0);
+  // Kept: the shell hands it over again without the file being there.
+  writeFileSync(path.join(device.extra, 'cover.png'), 'gone');
+  expect(await device.call('art', { address: device.podcast, picture: `${device.url}extra/cover.png`, site: null })).toMatch(/^data:image\/png;base64,/);
+  expect(await device.call('art', { address: device.blog, picture: null, site: null })).toBeNull();
 });
 
 test('a followed list shows what its keeper added and dropped, until it has been looked at', async ({ page, device }) => {
@@ -54,90 +95,125 @@ test('a followed list shows what its keeper added and dropped, until it has been
   writeFileSync(path.join(device.extra, 'short.opml'), shortList(device.url, ['podcast', 'news']));
   await device.call('list_open', { address: device.short, again: true });
 
+  await page.setViewportSize(PHONE);
   await page.goto(device.url);
-  await openFollow(page);
-  await expect(page.locator('dialog h4')).toHaveText(['New in lists you follow', 'Your lists']);
-  await expect(row(page, 'The Long Field').locator('.meta')).toHaveText('added to Short lists · Slow news.');
+  await page.locator('#home .bar', { hasText: 'Discover' }).click();
   await expect(listRow(page, 'Short lists').locator('.count')).toHaveText('1 new');
 
-  await page.getByRole('button', { name: /Short lists/ }).click();
-  await expect(page.locator('dialog li .title')).toHaveText(['Arabic in Ten Minutes', 'The Long Field', 'A Small Blog']);
-  await expect(row(page, 'The Long Field').locator('.meta')).toHaveText('Added · Slow news.');
-  await expect(row(page, 'A Small Blog').locator('.meta')).toHaveText('Dropped from the list');
-  await expect(page.locator('dialog li.under')).toHaveText(['No longer on the list']);
+  await listRow(page, 'Short lists').click();
+  await expect(found(page).locator('li .name')).toHaveText(['Arabic in Ten Minutes', 'The Long Field', 'A Small Blog']);
+  await expect(row(page, 'The Long Field').locator('.says')).toHaveText('Added · Slow news.');
+  await expect(row(page, 'A Small Blog').locator('.says')).toHaveText('Dropped from the list');
+  await expect(found(page).locator('li.under')).toHaveText(['No longer on the list']);
 
   // Seen once, it is not news the next time.
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('dialog h4')).toHaveText(['Your lists']);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(listRow(page, 'Short lists')).toBeVisible();
   await expect(listRow(page, 'Short lists').locator('.count')).toHaveCount(0);
 
   // Stopping leaves what was followed from it alone.
-  await page.getByRole('button', { name: /Short lists/ }).click();
+  await listRow(page, 'Short lists').click();
   await page.getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
   await expect(row(page, 'Arabic in Ten Minutes').locator('.act')).toHaveText('On News');
   await page.getByRole('button', { name: 'Stop following this list' }).click();
   await expect(page.locator('#notice')).toContainText('What you followed from it stays.');
-  await expect(page.locator('#shelf-list .feed')).toContainText(['Arabic in Ten Minutes']);
   expect((await device.call('lists')).lists).toEqual([]);
+  expect((await device.call('overview')).shelves.flatMap((s) => s.feeds.map((f) => f.title))).toEqual(['Arabic in Ten Minutes']);
 });
 
-test('a name is looked for in the lists kept on the device, and nobody is asked', async ({ page, device }) => {
+test('a name is looked for in the lists kept on the device, and Apple is asked only when told to', async ({ page, device }) => {
   // The list was opened once, so it is kept here.
   await device.call('list_open', { address: device.short });
   await device.follow(device.blog, 'keep');
   await page.goto(device.url);
-  await openFollow(page);
-  const box = page.getByLabel('Its address');
-  const go = page.locator('dialog .buttons .primary');
-  await expect(go).toHaveText('Follow');
+  await discover(page);
+  const box = page.getByLabel('A name to look for');
+  const look = page.getByRole('button', { name: 'Look', exact: true });
   await box.fill('arabic ten');
-  await expect(go).toHaveText('Look for it');
-  await go.click();
-  await expect(page.locator('dialog .found h4')).toHaveText('In your lists · nobody was asked');
-  await expect(page.locator('dialog .found li .title')).toHaveText(['Arabic in Ten Minutes']);
-  await expect(page.locator('dialog .found li .meta')).toHaveText('in Short lists · Short lessons for the bus.');
-  await page.locator('dialog .found').getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
-  await expect(page.locator('dialog .found li .act')).toHaveText('On News');
+  await look.click();
+  await expect(found(page).locator('h2')).toHaveText('“arabic ten”');
+  await expect(found(page).locator('h4')).toHaveText(['In your lists · nobody was asked', 'Ask a catalogue']);
+  await expect(found(page).locator('li .name')).toHaveText(['Arabic in Ten Minutes']);
+  await expect(found(page).locator('li .says')).toHaveText('in Short lists · Short lessons for the bus.');
+  await expect(found(page).locator('.asked')).toContainText('Asking sends Apple the words you typed and nothing else.');
+  await found(page).getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
+  await expect(found(page).locator('li .act')).toHaveText('On News');
+  // What was typed is still in its box.
+  await expect(box).toHaveValue('arabic ten');
 
   // What is followed already is said to be, and is a press away.
   await box.fill('small');
-  await go.click();
-  await expect(page.locator('dialog .found li .meta')).toHaveText('You follow it, on Keep');
+  await look.click();
+  await expect(found(page).locator('li .says')).toHaveText('You follow it, on Keep');
 
-  // Not there: plain words, and what to do instead.
-  await box.fill('gardening');
-  await go.click();
-  await expect(page.locator('dialog .found h4')).toHaveText('Not in your lists');
-  await expect(page.locator('dialog .found .note')).toContainText('Type the address of its site instead');
+  // Not there: plain words, and Apple offered. Asked once, it answers
+  // with what is not already shown, and says who answered.
+  await box.fill('field');
+  await look.click();
+  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'Ask a catalogue']);
+  await found(page).getByRole('button', { name: 'Ask Apple this once' }).click();
+  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'From Apple\'s catalogue']);
+  // What it names that is followed already is said to be.
+  await expect(found(page).locator('.asked li .name')).toHaveText(['Arabic in Ten Minutes', 'The Long Field']);
+  await expect(found(page).locator('.asked li .says')).toHaveText(['Layla and Sam · Education', 'A Field Somewhere · News']);
+  await expect(found(page).locator('.asked li .act')).toHaveText(['On News', 'Follow']);
+  await expect(row(page, 'The Long Field').locator('.art img')).toBeVisible();
+  await expect(found(page).getByRole('button', { name: 'Stop asking Apple every time' })).toHaveCount(0);
 
-  // An address is still followed as before.
-  await box.fill(device.news);
-  await expect(go).toHaveText('Follow');
-  await go.click();
-  await expect(page.locator('#list-heading')).toHaveText('The Long Field');
+  // Once is once: the next name is not sent anywhere.
+  await box.fill('long');
+  await look.click();
+  await expect(found(page).locator('h4')).toHaveText(['Not in your lists', 'Ask a catalogue']);
+  // Always, and it is asked from then on, until told to stop.
+  await found(page).getByRole('button', { name: 'Always ask Apple' }).click();
+  await expect(found(page).locator('.asked li .name')).toContainText(['The Long Field']);
+  await box.fill('long field');
+  await look.click();
+  await expect(found(page).locator('.asked li .name')).toContainText(['The Long Field']);
+  await found(page).getByRole('button', { name: 'Follow The Long Field' }).click();
+  await expect(row(page, 'The Long Field').locator('.act')).toHaveText('On News');
+  await found(page).getByRole('button', { name: 'Stop asking Apple every time' }).click();
+  await expect(page.locator('#notice')).toHaveText('Apple will be asked only when you say.');
+  expect((await device.call('device')).settings['ask-apple']).toBe(0);
+
+  // An address typed where a name goes is followed all the same.
+  await box.fill(device.quiet);
+  await look.click();
+  await expect(page.locator('#list-heading')).not.toHaveText('Discover');
+  expect((await device.call('overview')).shelves.flatMap((s) => s.feeds).length).toBe(4);
 });
 
-test('a list is followed by its address, and one that is not a list is refused in plain words', async ({ page, device }) => {
+test('on a phone each list is a screen, and the way back goes up one list at a time', async ({ page, device }) => {
   await page.setViewportSize(PHONE);
   await page.goto(device.url);
-  await page.getByRole('button', { name: 'Follow something' }).click();
-  await page.getByRole('button', { name: 'Follow a list by its address' }).click();
-  await page.getByLabel('The list\'s address').fill(device.podcast);
-  await page.getByRole('button', { name: 'Open it' }).click();
-  await expect(page.locator('dialog h3')).toHaveText('That list could not be opened');
-  await expect(page.locator('dialog .problem')).toHaveText('That address does not hold a list of feeds.');
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Discover' }).first().click();
+  // Nothing is opened until asked for: the ways in have the screen.
+  await expect(page.locator('#discover')).toBeVisible();
+  await expect(page.locator('#entry')).toBeHidden();
+  // One that is not a list is refused in plain words.
+  await page.getByLabel('The address of a list').fill(device.podcast);
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(found(page).locator('h2')).toHaveText('That list could not be opened');
+  await expect(found(page).locator('.problem')).toHaveText('That address does not hold a list of feeds.');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByLabel('The address of a list')).toHaveValue(device.podcast);
 
-  await page.getByRole('button', { name: 'Follow a list by its address' }).click();
-  await page.getByLabel('The list\'s address').fill(device.short);
-  await page.getByRole('button', { name: 'Open it' }).click();
-  await expect(page.locator('dialog h3')).toHaveText('Short lists');
-  // On a phone the list fits the screen, with nothing off its side.
-  const fits = await page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= window.innerWidth);
+  await listRow(page, 'The open index').click();
+  await expect(found(page).locator('h2')).toHaveText('The open index');
+  await expect(page.locator('#discover')).toBeHidden();
+  await found(page).getByRole('button', { name: /Short lists/ }).click();
+  await expect(found(page).locator('h2')).toHaveText('Short lists');
+  // It fits the screen, with nothing off its side.
+  const fits = await page.locator('#entry').evaluate((d) => d.scrollWidth <= d.clientWidth && d.getBoundingClientRect().right <= window.innerWidth);
   expect(fits).toBe(true);
-  await page.getByRole('button', { name: 'Follow this list' }).click();
-  await expect(page.getByRole('button', { name: 'Stop following this list' })).toBeVisible();
-  expect((await device.call('lists')).lists.map((l) => l.title)).toEqual(['Short lists']);
+  // The phone's way back: the index, then the ways in, then the shelves.
+  expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
+  await expect(found(page).locator('h2')).toHaveText('The open index');
+  expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
+  await expect(page.locator('#discover')).toBeVisible();
+  expect(await page.evaluate(() => window.foolscapBack())).toBe(true);
+  await expect(page.locator('#home')).toBeVisible();
+  expect(await page.evaluate(() => window.foolscapBack())).toBe(false);
 });
 
 test('a shelf is shared as a list, which someone else can then follow', async ({ page, device }) => {

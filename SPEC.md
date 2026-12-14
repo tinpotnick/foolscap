@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 32, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 34, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -344,16 +344,16 @@ Open: who looks over proposals; who keeps each starting podcast list.
 - Opening a list fetches it if it is not kept, or is more than six
   hours old; followed lists are looked at again daily. A list that
   cannot be reached is shown as it was last kept, and says so.
-- What a keeper added since you last looked is marked, on the list and
-  on the Follow screen; what they dropped is shown as dropped. What a
+- What a keeper added since you last looked is marked on the list, and
+  counted beside it in Discover; what they dropped is shown as dropped. What a
   list held when first fetched is not news.
 - Nothing on a list is followed until asked, and the shelf is chosen on
   the list's page. Stopping following a list leaves what was followed
   from it.
-- A name typed into Follow is looked for in what you follow and in every
+- A name typed into Discover is looked for in what you follow and in every
   list kept on the device, opened or followed. Nobody is asked. An
   address is followed as before.
-- The open index is offered on the Follow screen until it is followed.
+- The open index is offered in Discover until it is followed.
   Its address is built in and not yet real; `FOOLSCAP_INDEX` names a
   copy to try. A first copy is in `index/` (see its README).
 - The app carries the copy of the index it was built with. When the
@@ -362,10 +362,38 @@ Open: who looks over proposals; who keeps each starting podcast list.
   can be opened on a first run with no connection, and before the index
   is published at all. Lists kept by others are not carried.
 
-Not built: asking a catalogue for a name (§6.3); a page for a feed not
-yet followed, to try it first; what your feeds recommend (§6.2);
-bringing feeds in with sorting; the first screen offering lists. The
-command line does not know lists yet.
+Not built: a page for a feed not yet followed, to try it first; what
+your feeds recommend (§6.2); bringing feeds in with sorting; the first
+screen offering lists. The command line does not know lists yet.
+
+**Networks and publishers (checked 2026-12-14, by fetching).** Asked
+whether those who make many shows publish a list of them that could be
+followed as it stands:
+
+- Only the BBC does: `podcasts.files.bbci.co.uk/podcasts.opml`, an OPML
+  file naming 853 feeds, dated the day it was fetched. It can be
+  followed as a list today, and could be pointed to from the index.
+- Feed addresses can be read from one page or one answer, with no key,
+  at Sveriges Radio (349, from its open programme listing), CBC (147)
+  and Deutschlandfunk (89). A list keeper could turn each into a list
+  with a few lines of script.
+- A page of shows plus a pattern, or one more fetch per show, gives the
+  feeds at Relay (about 50), The Incomparable (59), Maximum Fun (76),
+  Radiotopia from PRX (48), TWiT (15) and Radio France. Goalhanger's
+  site names only Apple's pages for its 13 shows; Apple's lookup, which
+  wants no key, gives each feed.
+- Nothing to read: Acast and the other hosting companies (Buzzsprout,
+  Transistor, Captivate, Podbean, Simplecast, Megaphone, Spotify) keep
+  no public catalogue of what they host. Libsyn has a directory, by
+  subject, not by publisher.
+- NPR, the Guardian and Wondery refused the plain request outright, the
+  Guardian even for a feed. Not known whether they would answer the app.
+- No feed fetched from any of these carries a podroll or names its
+  publisher (§6.2). One small publisher feed was found in the wild.
+
+So a network is best treated as one more list in the index, kept by
+whoever cares to keep it, and best of all by the network itself: the
+ask is one small file. The BBC shows it can be done.
 
 ### 6.2 What your feeds recommend
 
@@ -399,13 +427,18 @@ answer gave an address the feed had long since left. So search by name
 can be had with no key and nothing of ours in between, from Apple or
 fyyd; Podcast Index only for a person who has a key of their own.
 
-**Proposed, not yet decided** (`design/screens.html`, part 10): the first
-time a name is typed the person is told that searching means sending
-those words to someone who keeps a catalogue, and picks who (fyyd,
-Apple, or not at all). Results always say who was asked. Every way in
-leads to one page for a feed not yet followed, where it can be tried
-and its shelf chosen. Bringing feeds in from another app sorts them
-onto shelves as they come.
+**Decided 2026-12-14: Apple's catalogue, asked only when you say.** A
+name is looked for on the device first, and nobody is asked. Under what
+that finds, the person may ask Apple's podcast catalogue: once, or
+always from now on (a setting of this device, which can be turned off
+again where the answers are shown). Asking sends Apple the words typed,
+and the device's address on the internet as any request does; nothing
+else. Answers say they came from Apple. fyyd could be offered the same
+way later. Nothing is suggested from a catalogue unasked.
+
+Still proposed, not decided (`design/screens.html`, part 10): one page
+for a feed not yet followed, where it can be tried and its shelf
+chosen; bringing feeds in from another app sorted onto shelves.
 
 There is no catalogue for blogs and news sites that answers without a
 key; those are found by address.
@@ -423,6 +456,35 @@ kept goes in it. The app says plainly that it cannot hold the file:
 putting it somewhere with an address is the person's to do, and it is
 saved again when the shelf changes. Saved from the window it goes to
 Downloads. Not checked on a phone.
+
+### 6.5 Discover
+
+Decided 2026-12-14, after the first working copy was tried. Finding
+things is a place, not a box that pops up: **Discover** sits in the side
+menu beside the Scrapbook, and on a phone's first screen. It replaces
+the Follow button, since following is only one of the things done
+there.
+
+- Discover fills the window to the right of the side menu, in the app's
+  usual two parts: the ways in on the left, what one of them opened on
+  the right. On a phone each is a screen of its own, and the phone's
+  way back goes up one list at a time.
+- The ways in have equal weight, each a card of the same kind: a name
+  to look for, an address to follow, and lists to browse (yours, the
+  open index, and a list by its address). None is the main one.
+- No dialogs. A list, and what a name found, each open as a page.
+- A list's page and what a name found show each thing's own picture: a
+  podcast's cover, a site's icon. A list may name a picture for each
+  thing (`imageUrl` on the outline, as the open index does); without
+  one the site's icon is used. A picture is fetched only for a row that
+  is on screen, from wherever it is kept, and then kept on the device.
+  This tells that host, once, as visiting would. Initials stand in
+  until it comes, or if it never does.
+
+**As built (2026-12-14).** All of the above. A list that names other
+lists opens them in the same place, with the way up shown above its
+name. What a keeper added is counted on the list's row in Discover
+rather than set out there.
 
 ## 7. Data
 
@@ -821,6 +883,16 @@ button at the top left opens the side menu, which is the same list of
 shelves and feeds the desktop shows down its side, with Follow and More
 at its foot. It opens from the button only, never by swiping from the
 edge, which belongs to the phone's own way back.
+
+**Changed 2026-12-14, after use on a phone:** the first screen was too
+big and its bars took too much room. Now the covers stand *on* their
+shelf: a row of small covers, five across on a phone, and under them the
+shelf itself, a slim strip in its colour carrying its name and what is
+waiting. A shelf with nothing on it is the strip alone. Covers carry no
+names there (the side menu has them); a number on a cover is still what
+is new. The scrapbook and Discover are not shelves, so they are plain
+rows under the shelves, as they are in the side menu. This replaces
+"wide bar, three across" above and in the decision below.
 
 Still to do in this look: the phone's own screens (the full-screen player
 in the mock-up), choosing a shelf's colour, and movement between screens.

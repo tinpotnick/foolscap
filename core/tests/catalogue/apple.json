@@ -1,0 +1,7 @@
+{"resultCount":4,"results":[
+ {"wrapperType":"track","kind":"podcast","collectionName":"The History of Rome","artistName":"Mike Duncan","feedUrl":"https://feeds.example.org/rome","artworkUrl60":"https://img.example.org/rome60.jpg","artworkUrl100":"https://img.example.org/rome100.jpg","primaryGenreName":"History"},
+ {"wrapperType":"track","kind":"podcast","collectionName":"Rome, Mostly","artistName":" ","feedUrl":"http://feeds.example.org/mostly","primaryGenreName":"Society & Culture"},
+ {"wrapperType":"track","kind":"podcast","collectionName":"No Feed Of Its Own","artistName":"Someone"},
+ {"wrapperType":"track","kind":"podcast","collectionName":"The History of Rome (again)","artistName":"Mike Duncan","feedUrl":"https://feeds.example.org/rome"},
+ {"wrapperType":"track","kind":"podcast","collectionName":"Not The Web","feedUrl":"file:///etc/passwd"}
+]}

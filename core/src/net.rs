@@ -58,6 +58,14 @@ pub fn get(address: &str, etag: Option<&str>, modified: Option<&str>) -> Result<
     Ok(Some(Page { body, etag, modified }))
 }
 
+/// Ask a catalogue for a name. `base` is where it is asked.
+pub fn ask(base: &str, words: &str) -> Result<Vec<crate::catalogue::Answer>> {
+    match get(&crate::catalogue::question(base, words), None, None)? {
+        Some(page) => crate::catalogue::read(&String::from_utf8_lossy(&page.body)),
+        None => err("the catalogue gave no answer"),
+    }
+}
+
 /// Fetch the list at an address.
 pub fn list(address: &str) -> Result<crate::opml::ListFile> {
     let Some(page) = get(address.trim(), None, None)? else {

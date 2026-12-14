@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS fetched_list_item (
     place INTEGER NOT NULL, first_seen INTEGER NOT NULL, gone INTEGER,
     PRIMARY KEY (list, address)
 );
+CREATE TABLE IF NOT EXISTS fetched_art (
+    id TEXT PRIMARY KEY, picture BLOB, fetched INTEGER NOT NULL
+);
 ";
 
 /// A list as it is known here.
@@ -50,6 +53,8 @@ pub struct Named {
     pub address: String,
     pub site: Option<String>,
     pub about: Option<String>,
+    /// Where a picture of it is kept, if the list says.
+    pub picture: Option<String>,
     pub is_list: bool,
     /// The heading it sits under in the list, if the list has headings.
     pub under: Option<String>,
@@ -68,6 +73,32 @@ pub struct Found {
 }
 
 impl Library {
+    /// The picture kept for something a list or a catalogue named, by
+    /// the id its feed would have. `Some(None)` means it was looked for
+    /// and there was none, so nobody need be asked again today.
+    pub fn art(&self, id: &str, now: i64) -> Result<Option<Option<Vec<u8>>>> {
+        // That there was none is believed for a day: it may only have
+        // been out of reach.
+        Ok(self
+            .store()
+            .db
+            .query_row(
+                "SELECT picture FROM fetched_art WHERE id = ?1 AND (picture IS NOT NULL OR fetched > ?2)",
+                params![id, now - 86_400],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    pub fn store_art(&mut self, id: &str, picture: Option<&[u8]>, at: i64) -> Result<()> {
+        self.store().db.execute(
+            "INSERT INTO fetched_art (id, picture, fetched) VALUES (?1, ?2, ?3)
+             ON CONFLICT (id) DO UPDATE SET picture = excluded.picture, fetched = excluded.fetched",
+            params![id, picture, at],
+        )?;
+        Ok(())
+    }
+
     pub fn list_id(address: &str) -> String {
         short_hash(&["list", address.trim()])
     }
@@ -127,12 +158,12 @@ impl Library {
         tx.execute("UPDATE fetched_list_item SET gone = COALESCE(gone, ?2), place = -1 WHERE list = ?1", params![id, at])?;
         for (place, item) in file.items.iter().enumerate() {
             tx.execute(
-                "INSERT INTO fetched_list_item (list, address, title, site, about, is_list, under, place, first_seen, gone)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, NULL)
+                "INSERT INTO fetched_list_item (list, address, title, site, about, is_list, under, place, first_seen, gone, picture)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, NULL, ?10)
                  ON CONFLICT (list, address) DO UPDATE SET title = excluded.title, site = excluded.site,
                    about = excluded.about, is_list = excluded.is_list, under = excluded.under,
-                   place = excluded.place, gone = NULL",
-                params![id, item.address, item.title, item.site, item.about, item.list, item.under, place as i64, at],
+                   place = excluded.place, gone = NULL, picture = excluded.picture",
+                params![id, item.address, item.title, item.site, item.about, item.list, item.under, place as i64, at, item.picture],
             )?;
         }
         tx.commit()?;
@@ -221,7 +252,7 @@ impl Library {
             self.store().db.query_row("SELECT first FROM fetched_list WHERE id = ?1", params![id], |r| r.get(0)).optional()?.flatten();
         let since = if list.followed { first.unwrap_or(i64::MAX).max(self.looked(id)?) } else { i64::MAX };
         let mut q = self.store().db.prepare(
-            "SELECT title, address, site, about, is_list, under, first_seen, gone FROM fetched_list_item
+            "SELECT title, address, site, about, is_list, under, first_seen, gone, picture FROM fetched_list_item
              WHERE list = ?1 ORDER BY gone IS NOT NULL, place, title",
         )?;
         let rows = q.query_map(params![id], |r| {
@@ -231,6 +262,7 @@ impl Library {
                 address: r.get(1)?,
                 site: r.get(2)?,
                 about: r.get(3)?,
+                picture: r.get(8)?,
                 is_list: r.get(4)?,
                 under: r.get(5)?,
                 new: gone.is_none() && r.get::<_, i64>(6)? > since,
@@ -262,7 +294,7 @@ impl Library {
             return Ok(Vec::new());
         }
         let mut q = self.store().db.prepare(
-            "SELECT i.title, i.address, i.site, i.about, i.under, l.id, COALESCE(l.title, l.address)
+            "SELECT i.title, i.address, i.site, i.about, i.under, l.id, COALESCE(l.title, l.address), i.picture
              FROM fetched_list_item i JOIN fetched_list l ON l.id = i.list
              WHERE i.is_list = 0 AND i.gone IS NULL ORDER BY i.title",
         )?;
@@ -273,6 +305,7 @@ impl Library {
                     address: r.get(1)?,
                     site: r.get(2)?,
                     about: r.get(3)?,
+                    picture: r.get(7)?,
                     is_list: false,
                     under: r.get(4)?,
                     new: false,

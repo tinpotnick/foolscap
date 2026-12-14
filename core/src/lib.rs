@@ -11,6 +11,7 @@ pub mod article;
 pub mod cut;
 pub mod feed;
 pub mod library;
+pub mod catalogue;
 pub mod lists;
 pub mod net;
 pub mod opml;

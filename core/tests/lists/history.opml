@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <root><opml version="2.0"><head><title>History</title><dateCreated>Sun, 13 Dec 2026 23:12:03 +0000</dateCreated></head><body>
-<outline text="The Long View" title="The Long View" type="rss" xmlUrl="https://longview.example.org/feed" htmlUrl="https://longview.example.org/" description="How things came to be the way they are."/>
+<outline text="The Long View" title="The Long View" type="rss" xmlUrl="https://longview.example.org/feed" htmlUrl="https://longview.example.org/" description="How things came to be the way they are." imageUrl="/cover.png"/>
 <outline text="A Longer View" type="rss" xmlUrl="https://longer.example.org/rss"/>
 <outline text="A Longer View" type="rss" xmlUrl="https://longer.example.org/rss"/>
 <outline text="Clocks &amp; Calendars" type="rss" xmlUrl="https://clocks.example.org/feed.xml" description="A short show about time."/>

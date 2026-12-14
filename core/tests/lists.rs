@@ -40,6 +40,8 @@ fn a_list_names_feeds_and_other_lists_under_headings() {
             address: "https://longview.example.org/feed".into(),
             site: Some("https://longview.example.org/".into()),
             about: Some("How things came to be the way they are.".into()),
+            // A picture named by a path alone is beside the list, as a list is.
+            picture: Some("https://index.example.org/cover.png".into()),
             list: false,
             under: None,
         }
@@ -171,4 +173,17 @@ fn a_shelf_is_saved_as_a_list_that_can_be_followed() {
     let list = opml::read_list(&text, "https://ada.example.net/arabic.opml").unwrap();
     assert_eq!((list.title.as_str(), list.keeper), ("Study", None));
     assert!(opml::shelf_list(&library, "no-such-shelf", "", "").is_err());
+}
+
+#[test]
+fn a_picture_is_kept_and_that_there_was_none_is_believed_for_a_day() {
+    let mut library = Library::in_memory().unwrap();
+    assert_eq!(library.art("a", 1_000_000).unwrap(), None);
+    library.store_art("a", Some(b"png"), 1_000_000).unwrap();
+    library.store_art("b", None, 1_000_000).unwrap();
+    // Kept for good once there is one.
+    assert_eq!(library.art("a", 9_000_000).unwrap(), Some(Some(b"png".to_vec())));
+    // None: not asked again that day, asked again after.
+    assert_eq!(library.art("b", 1_000_100).unwrap(), Some(None));
+    assert_eq!(library.art("b", 1_000_000 + 86_401).unwrap(), None);
 }

@@ -54,6 +54,9 @@ still answers.
   keeps only the first 2,000 names of any one list.
 - A description is what the thing says about itself, in a sentence. No
   rankings and no praise.
+- A picture, if you have its address: `imageUrl` on the outline, pointing
+  at the podcast's own cover where its feed keeps it. Foolscap shows it
+  beside the name, and falls back to the site's icon without one.
 
 ## How the first set was made
 

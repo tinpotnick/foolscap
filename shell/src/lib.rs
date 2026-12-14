@@ -51,7 +51,8 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 12] = ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find", "shelf_list"];
+const LOOKS: [&str; 14] =
+    ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find", "shelf_list", "ask", "art"];
 
 /// Where the open index of lists is kept (SPEC.md §6.1). It is a list
 /// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
@@ -60,6 +61,12 @@ const INDEX: &str = "https://tinpotnick.github.io/foolscap-index/index.opml";
 
 fn index_address() -> String {
     std::env::var("FOOLSCAP_INDEX").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| INDEX.to_string())
+}
+
+/// Where a catalogue is asked for a name (SPEC.md §6.3).
+/// `FOOLSCAP_CATALOGUE` names another place, for trying it.
+fn catalogue_address() -> String {
+    std::env::var("FOOLSCAP_CATALOGUE").ok().filter(|a| !a.trim().is_empty()).unwrap_or_else(|| foolscap_core::catalogue::APPLE.to_string())
 }
 
 include!(concat!(env!("OUT_DIR"), "/carried.rs"));
@@ -96,6 +103,7 @@ fn list_line(l: &foolscap_core::lists::List) -> Value {
 fn named_line(n: &foolscap_core::lists::Named, followed: &HashMap<String, String>) -> Value {
     json!({
         "title": n.title, "address": n.address, "site": n.site, "about": n.about,
+        "feed": Library::feed_id(&n.address), "picture": n.picture,
         "list": n.is_list, "under": n.under, "new": n.new, "gone": n.gone,
         "followed": if n.is_list { None } else { followed.get(&Library::feed_id(&n.address)) },
     })
@@ -309,6 +317,8 @@ impl Shell {
             "list_unfollow" => self.change(|l| plain(l.unfollow_list(text(args, "id")?))),
             "list_looked" => self.change(|l| plain(l.list_looked(text(args, "id")?, foolscap_core::now()))),
             "find" => self.find(text(args, "words")?),
+            "ask" => self.ask(text(args, "words")?),
+            "art" => self.art(text(args, "address")?, args["picture"].as_str(), args["site"].as_str()),
             other => Err(format!("the app does not know how to \"{other}\"")),
         }
     }
@@ -442,9 +452,51 @@ impl Shell {
             .collect();
         let found = plain(library.find_in_lists(words))?;
         Ok(json!({
+            "asks": plain(library.device_setting("ask-apple"))? > 0.0,
             "yours": yours,
             "lists": found.iter().filter(|f| !followed.contains_key(&Library::feed_id(&f.named.address))).map(|f| found_line(f, &followed)).collect::<Vec<_>>(),
         }))
+    }
+
+    /// Ask Apple's catalogue for a name. This is the one thing here that
+    /// tells somebody what was typed, so it is done only when asked for.
+    fn ask(&self, words: &str) -> Reply {
+        let words = words.trim();
+        if words.is_empty() {
+            return Err("type a name to look for".into());
+        }
+        let found = plain(net::ask(&catalogue_address(), words))?;
+        let library = self.library();
+        let followed = self.followed_feeds(&library)?;
+        let results: Vec<Value> = found
+            .iter()
+            .map(|a| {
+                let feed = Library::feed_id(&a.address);
+                let about = [a.by.as_deref(), a.subject.as_deref()].iter().flatten().copied().collect::<Vec<_>>().join(" · ");
+                json!({
+                    "title": a.title, "address": a.address, "picture": a.picture,
+                    "about": about,
+                    "followed": followed.get(&feed), "feed": feed,
+                })
+            })
+            .collect();
+        Ok(json!({ "by": "Apple", "results": results }))
+    }
+
+    /// The picture of something a list or a catalogue named: the one it
+    /// was given, else the icon of its site. Fetched once and kept, and
+    /// handed over as a picture the page can show without asking anyone.
+    fn art(&self, address: &str, picture: Option<&str>, site: Option<&str>) -> Reply {
+        let id = Library::feed_id(address);
+        let data = |bytes: &[u8]| json!(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)));
+        if let Some(kept) = plain(self.library().art(&id, foolscap_core::now()))? {
+            return Ok(kept.as_deref().map(data).unwrap_or(Value::Null));
+        }
+        let web = |a: &&str| a.starts_with("http://") || a.starts_with("https://");
+        let found = net::cover(picture.filter(web), site.filter(web), address);
+        let bytes = found.as_ref().map(|(p, _)| p.as_slice());
+        plain(self.library().store_art(&id, bytes, foolscap_core::now()))?;
+        Ok(bytes.map(data).unwrap_or(Value::Null))
     }
 
     /// Look again at followed lists not looked at for a day.
