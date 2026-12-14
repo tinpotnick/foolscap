@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 34, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 35, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -909,6 +909,49 @@ names there (the side menu has them); a number on a cover is still what
 is new. The scrapbook and Discover are not shelves, so they are plain
 rows under the shelves, as they are in the side menu. This replaces
 "wide bar, three across" above and in the decision below.
+
+**On trial (2026-12-14, branch `stitch-first-screen`): Broadsheet Rack.**
+A first screen drawn by the project's owner in Stitch, built to see it
+in the real app. Not yet decided. Warm paper instead of the shelf's
+tint; a masthead in a serif (Newsreader) saying the day and what is
+waiting; a strip of the shelves with their counts; each shelf a tray of
+small named covers, scrolling sideways, with a place to add one, over a
+lip in the shelf's colour, and under the lip what is next on that shelf,
+which opens it. The scrapbook and Discover are rows under a rule. Body
+type is Plus Jakarta Sans and figures are JetBrains Mono; all three
+faces are open-licensed and carried in the app. Only the first screen
+and the front of Discover have this look so far: every other screen is
+still Shelf, so going in changes typeface and colour. Discover's front
+in this look has **one box** for a name, the address of a site or feed,
+or the address of a list; its button says which it will be (Go,
+Follow, Open), and an address that turns out to hold a list opens as
+one. The shelf to put a thing on is chosen by pressing its name. Lists
+you follow are tiles, with the open index above them and "Bring in
+feeds" from a file beside them. This sets aside the three equal cards
+of §6.5 for as long as the trial lasts. The design's own words for the
+box ("RSS, podcast, or OPML URL") are put plainly.
+
+The player and an entry's page are in the trial too (2026-12-14). At
+rest the player is docked along the foot of the window on paper, not a
+dark bar floating over it. Repeating a stretch is one control in three
+states: "A–B", then "A 1:58 → B" with A marked on the line, then
+"1:58–2:12" with both marked and the stretch coloured; pressing it
+again stops. "Clip 30s" keeps the last half minute and says so in the
+player with Undo, which takes it straight back out. An entry's page has
+a serif title, its shelf and "On this device" as small labels, Pin and
+the three dots at its top, and a Play button only while that entry is
+not the one in the player. The feed's own words are set as they come.
+The player opened full is in the trial as well: paper, not the dark
+wash of the shelf's colour. Its top has the way down, "Playing from
+Study" as a small label, and the swap between cover and notes. The
+notes are a sheet that takes the room there is. Under the line are the
+speed (with a step either way on a shelf to work at) beside the
+buttons that play, then one row under a rule, each a mark over a word:
+Sleep, A–B, Clip 30s, Up next. While a stretch repeats, "Clip 30s"
+becomes "Clip A–B" and keeps that stretch. The cover layout is kept,
+on the same paper, with Notes in the row. The design's small label of each shelf's
+manner ("Skim & Queue") is left out, as there is nothing to say it
+from. A dark version was made up to match, since the design had none.
 
 Still to do in this look: the phone's own screens (the full-screen player
 in the mock-up), choosing a shelf's colour, and movement between screens.

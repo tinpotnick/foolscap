@@ -81,7 +81,7 @@ test('a stretch can be repeated', async ({ page, device }) => {
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'to here' }).click();
   const to = (await playing(page)).at + 1.6;
-  await expect(page.locator('#loop-clear')).toContainText('Repeating');
+  await expect(page.locator('#loop-clear')).toHaveAttribute('aria-label', /^Repeating /);
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(500);
     const at = (await playing(page)).at;
@@ -174,6 +174,11 @@ test('on Study the player opens for working: notes on screen, slower and faster,
   await expect(page.locator('#notes-toggle')).toBeHidden();
   // The phone's way back closes the player and stays on the list.
   await page.goBack();
+  // At rest its tools are spread evenly: the middle one sits in the middle.
+  const [first, mid, last] = await Promise.all(['speed', 'loop-from', 'clip-quick'].map((id) => page.locator(`#${id}`).boundingBox()));
+  expect(Math.abs((mid.x - (first.x + first.width)) - (last.x - (mid.x + mid.width)))).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await page.goBack();
   await expect(page.locator('body')).not.toHaveAttribute('data-full');
   await expect(page.locator('#list')).toBeVisible();
   await page.getByRole('button', { name: 'Open the player' }).click();
@@ -184,6 +189,19 @@ test('on Study the player opens for working: notes on screen, slower and faster,
     const b = await page.locator(`#${id}`).boundingBox();
     expect(b.y + b.height, id).toBeLessThanOrEqual(780);
   }
+
+  // Opened full, the speed sits beside the buttons that play, on paper,
+  // and the rest is one row under them.
+  await expect(page.locator('#player .controls #speed')).toBeVisible();
+  expect(await page.locator('#player').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe('none');
+  const tools = await Promise.all(['sleep-place', 'loop-from', 'clip-quick', 'line-open'].map((id) => page.locator(`#${id}`).boundingBox()));
+  expect(new Set(tools.map((b) => Math.round(b.y))).size).toBe(1);
+  expect(tools[0].y).toBeGreaterThan((await page.locator('#play').boundingBox()).y);
+  // In that order, left to right.
+  expect(tools.map((b) => b.x)).toEqual([...tools.map((b) => b.x)].sort((a, b) => a - b));
+  // Each word sits in the middle of its place, Sleep's too.
+  const word = await page.locator('#sleep-word').boundingBox();
+  expect(Math.abs(word.x + word.width / 2 - (tools[0].x + tools[0].width / 2))).toBeLessThan(1.5);
 
   await page.getByRole('button', { name: 'Slower' }).click();
   await expect.poll(async () => (await playing(page)).rate).toBe(0.7);
@@ -197,7 +215,7 @@ test('on Study the player opens for working: notes on screen, slower and faster,
   await page.getByRole('button', { name: 'Repeat from here' }).click();
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'to here' }).click();
-  await expect(page.locator('#loop-clear')).toContainText('Repeating');
+  await expect(page.locator('#loop-clear')).toHaveAttribute('aria-label', /^Repeating /);
   const band = await page.locator('#bar').evaluate((el) => [parseFloat(el.style.getPropertyValue('--from')), parseFloat(el.style.getPropertyValue('--to'))]);
   expect(band[1]).toBeGreaterThan(band[0]);
 
@@ -267,4 +285,45 @@ test('sleep at the end of this episode stops there, even where the shelf plays i
   await page.waitForTimeout(800);
   expect((await playing(page)).paused).toBe(true);
   await expect(page.getByLabel('Sleep').locator('option:checked')).toHaveText('Sleep');
+});
+
+test('the docked player: one control marks and repeats a stretch, a clip can be taken back, and the page leaves play to the player', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.locator('#entries').getByText('Lesson 1: The alphabet').click();
+  // Not in the player yet: the page has the way to play it.
+  const pagePlay = page.locator('#entry-body .actions .primary');
+  await expect(pagePlay).toHaveText('Play');
+  await pagePlay.click();
+  // Now it is: the player's own button is the only one.
+  await expect(pagePlay).toHaveCount(0);
+  await expect(page.locator('#player').getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await expect(page.locator('#entry-body .on-shelf')).toHaveText('Study shelf');
+
+  // Off, the start marked, repeating: the one place says which.
+  await expect(page.locator('#loop-from')).toHaveText('A–B');
+  await expect(page.locator('#mark-a')).toBeHidden();
+  await page.locator('#loop-from').click();
+  await expect(page.locator('#loop-to')).toHaveText(/^A 0:0\d → B$/);
+  await expect(page.locator('#mark-a')).toBeVisible();
+  await expect(page.locator('#mark-b')).toBeHidden();
+  await page.waitForTimeout(1200);
+  await page.locator('#loop-to').click();
+  await expect(page.locator('#loop-clear')).toHaveText(/^0:0\d–0:0\d$/);
+  await expect(page.locator('#mark-b')).toBeVisible();
+  await page.locator('#loop-clear').click();
+  await expect(page.locator('#loop-from')).toBeVisible();
+  await expect(page.locator('#mark-a')).toBeHidden();
+
+  // The last half minute is kept in one press, said in the player, and can be taken back.
+  await expect.poll(() => page.evaluate(() => document.getElementById('audio').currentTime)).toBeGreaterThan(3.2);
+  await page.locator('#clip-quick').click();
+  await expect(page.locator('#clip-toast span')).toHaveText(/^Kept 0:00 to 0:0\d in the scrapbook\.$/);
+  expect((await device.call('clips')).clips.length).toBe(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('#clip-toast')).toBeHidden();
+  await expect(page.locator('#notice')).toHaveText('Taken back out of the scrapbook.');
+  expect((await device.call('clips')).clips.length).toBe(0);
+  await page.locator('#player').getByRole('button', { name: 'Pause', exact: true }).click();
 });

@@ -15,7 +15,7 @@ test('the last half minute is kept in one press, then noted, filed, played and t
   await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
   await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(3.2);
   await page.getByRole('button', { name: 'Keep the last 30 s' }).click();
-  await expect(page.locator('#notice')).toHaveText(/^Kept 0:00 to 0:0[3-5] in the scrapbook\.$/);
+  await expect(page.locator('#clip-toast span')).toHaveText(/^Kept 0:00 to 0:0[3-5] in the scrapbook\.$/);
   await expect(scrapbook(page).locator('.count')).toHaveText('1');
   // The episode plays on, and is brought onto the device for the clip to play from.
   expect((await playing(page)).paused).toBe(false);

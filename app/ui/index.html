@@ -12,7 +12,7 @@
 <section id="home" aria-label="Your shelves">
   <header>
     <button id="menu" class="round" aria-label="Menu" aria-expanded="false" aria-controls="shelves"></button>
-    <h1>Foolscap</h1>
+    <div class="masthead"><h1>Foolscap</h1><p id="home-edition"></p></div>
     <button id="home-follow" class="round" aria-label="Discover"></button>
   </header>
   <div id="home-shelves"></div>
@@ -58,6 +58,7 @@
 </article>
 
 <footer id="player" hidden aria-label="Player">
+  <div id="clip-toast" hidden role="status"><span></span><button id="clip-undo">Undo</button></div>
   <div id="full-head" class="full-only">
     <button id="full-close" class="round" aria-label="Make the player small"></button>
     <span id="full-from"></span>
@@ -78,21 +79,27 @@
   </div>
   <div class="scrub">
     <span id="time-at">0:00</span>
-    <input id="bar" type="range" min="0" max="1000" value="0" aria-label="Position">
+    <div class="track">
+      <input id="bar" type="range" min="0" max="1000" value="0" aria-label="Position">
+      <span id="mark-a" hidden aria-hidden="true">A</span>
+      <span id="mark-b" hidden aria-hidden="true">B</span>
+    </div>
     <span id="time-left">0:00</span>
   </div>
   <div class="extras">
-    <select id="speed" aria-label="Speed"></select>
-    <button id="slower" class="working-only">Slower</button>
-    <button id="faster" class="working-only">Faster</button>
-    <select id="sleep" class="full-only" aria-label="Sleep"></select>
+    <span class="stepper" id="stepper">
+      <button id="slower" class="working-only" aria-label="Slower" title="Slower">−</button>
+      <select id="speed" aria-label="Speed"></select>
+      <button id="faster" class="working-only" aria-label="Faster" title="Faster">+</button>
+    </span>
+    <label class="tool full-only" id="sleep-place"><span id="sleep-word" aria-hidden="true">Sleep</span><select id="sleep" aria-label="Sleep"></select></label>
     <button id="notes-toggle" class="plain-only" aria-pressed="false">Notes</button>
-    <button id="loop-from" title="Repeat a stretch: mark where it starts">Repeat from here</button>
-    <button id="loop-to" hidden>to here</button>
+    <button id="loop-from" aria-label="Repeat from here" title="Repeat a stretch: mark where it starts, then where it ends">A–B</button>
+    <button id="loop-to" hidden aria-label="to here" title="Mark where the stretch ends"></button>
     <button id="loop-clear" hidden>Stop repeating</button>
-    <button id="clip-keep" hidden title="Keep the stretch being repeated in the scrapbook">Keep this bit</button>
+    <button id="clip-keep" hidden aria-label="Keep this bit" title="Keep the stretch being repeated in the scrapbook">Clip A–B</button>
     <button id="line-open" hidden title="What is lined up to play after this">Up next</button>
-    <button id="clip-quick" title="Keep the last 30 seconds in the scrapbook, to trim or note later">Keep the last 30 s</button>
+    <button id="clip-quick" aria-label="Keep the last 30 s" title="Keep the last 30 seconds in the scrapbook, to trim or note later">Clip 30s</button>
   </div>
   <audio id="audio" preload="metadata"></audio>
 </footer>

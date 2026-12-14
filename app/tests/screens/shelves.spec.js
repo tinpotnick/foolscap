@@ -10,8 +10,8 @@ test('a new store has three shelves and says what to do', async ({ page, device 
 test('following a podcast from its address puts it on the chosen shelf', async ({ page, device }) => {
   await page.goto(device.url);
   await page.getByRole('button', { name: 'Discover' }).click();
-  await page.getByLabel('An address to follow').fill(device.podcast);
-  await page.getByLabel('Put it on').selectOption({ label: 'Study' });
+  await page.getByLabel('A name or an address').fill(device.podcast);
+  await page.getByRole('radio', { name: 'Study' }).click();
   await page.getByRole('button', { name: 'Follow', exact: true }).click();
   await expect(page.locator('#list-heading')).toHaveText('Arabic in Ten Minutes');
   // Study: oldest first, the whole history on show.
@@ -22,11 +22,11 @@ test('following a podcast from its address puts it on the chosen shelf', async (
 test('an address with nothing behind it is refused in plain words', async ({ page, device }) => {
   await page.goto(device.url);
   await page.getByRole('button', { name: 'Discover' }).click();
-  await page.getByLabel('An address to follow').fill(`${device.url}extra/nothing-here`);
+  await page.getByLabel('A name or an address').fill(`${device.url}extra/nothing-here`);
   await page.getByRole('button', { name: 'Follow', exact: true }).click();
   await expect(page.locator('.way .problem')).toHaveText('Nothing is at that address any more.');
   // What was typed is still there to be put right.
-  await expect(page.getByLabel('An address to follow')).toHaveValue(`${device.url}extra/nothing-here`);
+  await expect(page.getByLabel('A name or an address')).toHaveValue(`${device.url}extra/nothing-here`);
 });
 
 test('on News only the newest few are new, and the rest are a press away', async ({ page, device }) => {
@@ -71,7 +71,7 @@ test('one entry can be kept on another shelf and put back', async ({ page, devic
   await page.getByText('Lesson 2: Greetings').click();
   await page.locator('#entry-more').click();
   await page.getByLabel('Keep on a shelf').selectOption({ label: 'Study' });
-  await expect(page.locator('#entry-body .meta')).toContainText('on Study');
+  await expect(page.locator('#entry-body .on-shelf')).toHaveText('Study shelf');
   await expect(page.locator('#entries .title')).toHaveText(['Lesson 3: At the market', 'Lesson 1: The alphabet']);
   await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
   await expect(page.locator('#entries .title')).toHaveText(['Lesson 2: Greetings']);
@@ -142,33 +142,46 @@ test('in a narrow window there is one pane at a time, with a way back', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('on a phone the first screen is small covers standing on their shelves, and a side menu as the other way in', async ({ page, device }) => {
+test('on a phone the first screen is trays of covers, each with its shelf as a coloured lip, and a side menu as the other way in', async ({ page, device }) => {
   await device.follow(device.blog);
   const podcast = await device.follow(device.podcast, 'study');
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(device.url);
-  // Each shelf is a slim strip saying what is waiting; then the scrapbook, and Discover.
+  // The masthead says the day and what is waiting in all.
+  await expect(page.locator('#home-edition')).toHaveText(/^\w+day edition · 3 waiting$/);
+  // At a glance: each shelf, with a number where the shelf counts what is new.
+  await expect(page.locator('.glance button')).toHaveText(['News3', 'Keep', 'Study']);
+  // Each shelf is a tray with its lip beneath; then the scrapbook, and Discover.
   const bars = page.locator('#home .bar');
   await expect(bars.locator('b')).toHaveText(['News', 'Keep', 'Study', 'Scrapbook', 'Discover']);
-  await expect(bars.nth(0)).toContainText('3 waiting');
+  await expect(bars.nth(0)).toContainText('1 feed · 3 waiting');
   await expect(bars.nth(1)).toContainText('Nothing on this shelf yet');
   await expect(bars.nth(2)).toContainText('1 feed'); // Study does not count what is new
   await expect(page.getByRole('button', { name: /, 3 waiting$/ })).toHaveCount(1);
   const bar = await bars.first().boundingBox();
   expect(bar.width).toBeGreaterThan(340);
-  // Slim, like a row of the side menu, but still easy to press.
-  expect(bar.height).toBeGreaterThanOrEqual(38);
-  expect(bar.height).toBeLessThanOrEqual(48);
-  // Covers are small, five across, big enough to press, and stand on
-  // their shelf: the strip is right under them.
+  expect(bar.height).toBeGreaterThanOrEqual(40);
+  expect(bar.height).toBeLessThanOrEqual(52);
+  // Covers are small tiles with their names, standing in the tray above the lip.
   const cover = page.getByRole('button', { name: 'Arabic in Ten Minutes', exact: true });
   const box = await cover.boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(56);
   expect(box.width).toBeLessThan(80);
+  await expect(cover.locator('.title')).toHaveText('Arabic in Ten Minutes');
   const study = await bars.nth(2).boundingBox();
   expect(study.y).toBeGreaterThan(box.y + box.height - 1);
-  expect(study.y - (box.y + box.height)).toBeLessThan(10);
-  // The scrapbook and Discover are plain rows, not shelves.
+  expect(study.y - (box.y + box.height)).toBeLessThan(24);
+  // Under the lip, what is next on the shelf, in the shelf's own order.
+  await expect(page.locator('#rack-study .next')).toHaveText(/^NextLesson 1: The alphabet/);
+  await expect(page.locator('#rack-keep .next')).toHaveCount(0);
+  // A shelf with more covers than fit scrolls sideways in its own tray;
+  // the screen itself never goes off the side.
+  await page.locator('#rack-news .covers').evaluate((c) => { for (let i = 0; i < 12; i++) c.append(c.firstElementChild.cloneNode(true)); });
+  expect(await page.evaluate(() => document.querySelector('#home-shelves').scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await page.locator('#rack-news .covers').evaluate((c) => c.scrollWidth > c.clientWidth)).toBe(true);
+  // Every tray has a place for another, which leads to Discover.
+  await expect(page.locator('.cover.add')).toHaveCount(3);
+  // The scrapbook and Discover are rows, not shelves.
   await expect(page.locator('#home .bar.plain b')).toHaveText(['Scrapbook', 'Discover']);
   await expect(page.locator('#shelves')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

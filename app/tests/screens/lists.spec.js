@@ -8,21 +8,35 @@ import { test, expect, shortList, PHONE } from './helpers.js';
 const discover = (page) => page.locator('#shelf-list').getByRole('button', { name: 'Discover' }).click();
 const found = (page) => page.locator('#entry-body .found');
 const row = (page, title) => found(page).locator('li', { hasText: title });
-const listRow = (page, title) => page.locator('#discover li .thing.list', { hasText: title });
+const listRow = (page, title) => page.locator('#discover .tile', { hasText: title });
+const box = (page) => page.getByLabel('A name or an address');
 
-test('Discover is in the menu beside the scrapbook, with three ways in of equal weight', async ({ page, device }) => {
+test('Discover is in the menu beside the scrapbook, with one box for a name or an address, and lists to browse', async ({ page, device }) => {
   await page.goto(device.url);
   await expect(page.locator('#shelf-list > button').last()).toHaveText('Discover');
   await expect(page.locator('#shelf-list > button').nth(-2)).toHaveText('Scrapbook');
   await discover(page);
   await expect(page.locator('#list-heading')).toHaveText('Discover');
   await expect(page.locator('#shelf-list .discover')).toHaveAttribute('aria-current', 'true');
-  await expect(page.locator('.way h3')).toHaveText(['Look for a name', 'Follow an address', 'Browse lists']);
-  // Each is a card of the same kind and the same width: none is the main one.
-  const widths = await page.locator('.way').evaluateAll((ways) => ways.map((w) => w.getBoundingClientRect().width));
-  expect(new Set(widths).size).toBe(1);
-  const sizes = await page.locator('.way h3').evaluateAll((hs) => hs.map((x) => getComputedStyle(x).fontSize));
-  expect(new Set(sizes).size).toBe(1);
+  // The one box says what it will do with what is typed.
+  const go = page.locator('.omnibox .primary');
+  await expect(go).toHaveText('Go');
+  await box(page).fill('example.org');
+  await expect(go).toHaveText('Follow');
+  await box(page).fill('https://example.org/mine.opml');
+  await expect(go).toHaveText('Open');
+  await box(page).fill('in our time');
+  await expect(go).toHaveText('Go');
+  await box(page).fill('');
+  // A shelf is chosen in one press, and says which is chosen.
+  await expect(page.getByRole('radio')).toHaveText(['News', 'Keep', 'Study']);
+  await expect(page.getByRole('radio', { name: 'News' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: 'Keep' }).click();
+  await expect(page.getByRole('radio', { name: 'Keep' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'News' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('.way .private')).toHaveText('Your lists are looked in first. Nobody else is asked unless you say so.');
+  await expect(page.locator('.browse h3')).toHaveText('Browse lists');
+  await expect(page.locator('.tile .name')).toHaveText(['The open index', 'Bring in feeds']);
   // Nothing is a dialog, and it fills the window beside the menu: in a
   // wide window the open index is there to begin with.
   await expect(page.locator('dialog')).toBeHidden();
@@ -36,7 +50,7 @@ test('Discover is in the menu beside the scrapbook, with three ways in of equal 
 test('the open index leads to a list, and a feed is followed from it onto a chosen shelf', async ({ page, device }) => {
   await page.goto(device.url);
   await discover(page);
-  await expect(page.locator('.way').last()).toContainText('A list is someone\'s own choice of feeds');
+  await expect(page.locator('.browse')).toContainText('A list is someone\'s own choice of feeds');
   await listRow(page, 'The open index').click();
   await expect(found(page).locator('h2')).toHaveText('The open index');
   await expect(found(page).locator('.kept')).toContainText('A list kept by People who use Foolscap, at 127.0.0.1');
@@ -67,14 +81,15 @@ test('the open index leads to a list, and a feed is followed from it onto a chos
   await page.getByRole('button', { name: 'Follow this list' }).click();
   await expect(page.locator('#notice')).toContainText('Following the list The open index');
   await expect(page.getByRole('button', { name: 'Stop following this list' })).toBeVisible();
-  await expect(page.locator('#discover .lists .name')).toHaveText(['The open index']);
+  await expect(page.locator('#discover .tile .name')).toHaveText(['The open index', 'Bring in feeds']);
   await expect(listRow(page, 'The open index').locator('.says')).toContainText('kept by People who use Foolscap');
+  await expect(listRow(page, 'The open index').locator('.count')).toHaveText('names 1');
 });
 
 test('a list shows each thing\'s own picture, fetched once it is on screen and then kept', async ({ page, device }) => {
   await page.goto(device.url);
   await discover(page);
-  await page.getByLabel('The address of a list').fill(device.short);
+  await box(page).fill(device.short);
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   // The podcast's picture is named by the list. The blog has none, and
   // its site has no icon, so its initials stay.
@@ -109,7 +124,7 @@ test('a followed list shows what its keeper added and dropped, until it has been
   // Seen once, it is not news the next time.
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(listRow(page, 'Short lists')).toBeVisible();
-  await expect(listRow(page, 'Short lists').locator('.count')).toHaveCount(0);
+  await expect(listRow(page, 'Short lists').locator('.count')).toHaveText('names 2');
 
   // Stopping leaves what was followed from it alone.
   await listRow(page, 'Short lists').click();
@@ -127,8 +142,8 @@ test('a name is looked for in the lists kept on the device, and Apple is asked o
   await device.follow(device.blog, 'keep');
   await page.goto(device.url);
   await discover(page);
-  const box = page.getByLabel('A name to look for');
-  const look = page.getByRole('button', { name: 'Look', exact: true });
+  const box = page.getByLabel('A name or an address');
+  const look = page.locator('.omnibox .primary');
   await box.fill('arabic ten');
   await look.click();
   await expect(found(page).locator('h2')).toHaveText('“arabic ten”');
@@ -211,12 +226,18 @@ test('on a phone each list is a screen, and the way back goes up one list at a t
   await expect(page.locator('#discover')).toBeVisible();
   await expect(page.locator('#entry')).toBeHidden();
   // One that is not a list is refused in plain words.
-  await page.getByLabel('The address of a list').fill(device.podcast);
+  await box(page).fill(`${device.url}extra/podcast.xml?as=list.opml`);
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(found(page).locator('h2')).toHaveText('That list could not be opened');
   await expect(found(page).locator('.problem')).toHaveText('That address does not hold a list of feeds.');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByLabel('The address of a list')).toHaveValue(device.podcast);
+  await expect(box(page)).toHaveValue(`${device.url}extra/podcast.xml?as=list.opml`);
+  // A list whose address does not say it is one is opened all the same.
+  writeFileSync(path.join(device.extra, 'plain-list'), shortList(device.url));
+  await box(page).fill(`${device.url}extra/plain-list`);
+  await page.getByRole('button', { name: 'Follow', exact: true }).click();
+  await expect(found(page).locator('h2')).toHaveText('Short lists');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
 
   await listRow(page, 'The open index').click();
   await expect(found(page).locator('h2')).toHaveText('The open index');

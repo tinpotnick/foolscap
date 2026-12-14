@@ -39,6 +39,8 @@ const ICONS = {
   back: ['<path d="M11 6.5 7 3.5v6Z" fill="currentColor"/><path d="M7.5 6.6A7.5 7.5 0 1 1 4.6 12.6"/>'],
   forward: ['<path d="M13 6.5l4-3v6Z" fill="currentColor"/><path d="M16.5 6.6A7.5 7.5 0 1 0 19.4 12.6"/>'],
   plus: ['<path d="M12 5v14M5 12h14"/>'],
+  lock: ['<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'],
+  paste: ['<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/>'],
   search: ['<circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6 20 20"/>'],
   list: ['<path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.6" cy="7" r="1.1" fill="currentColor"/><circle cx="4.6" cy="12" r="1.1" fill="currentColor"/><circle cx="4.6" cy="17" r="1.1" fill="currentColor"/>'],
   menu: ['<path d="M4 7h16M4 12h16M4 17h16"/>'],
@@ -51,6 +53,7 @@ const ICONS = {
   swap: ['<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M5 15h14M5 19h9"/>'],
   chevron: ['<path d="M15 5l-7 7 7 7"/>'],
   pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.5l3-3.3Z"/><path d="M12 14v6"/>'],
+  moon: ['<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'],
   page: ['<path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/>'],
   clip: ['<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 20 17M8.6 15.6 20 7"/>'],
   line: ['<path d="M4 6h11M4 12h11M4 18h7"/><path d="M17 14l4 3-4 3z" fill="currentColor"/>'],
@@ -74,7 +77,7 @@ function icon(name) {
 const HUES = { news: 'clay', keep: 'plum', study: 'moss' };
 const SPARE_HUES = ['sea', 'gold', 'rose', 'clay', 'plum', 'moss'];
 const SCRAP_HUE = 'gold';
-const DISCOVER_HUE = 'sea';
+const DISCOVER_HUE = 'clay';
 function hueOf(shelfId) {
   if (HUES[shelfId]) return HUES[shelfId];
   const others = state.overview.shelves.filter((s) => !HUES[s.id]).map((s) => s.id);
@@ -238,7 +241,7 @@ window.addEventListener('popstate', (ev) => {
   // one before.
   if (state.view.discover && !over) {
     if (ev.state?.found) drawFound(ev.state.found);
-    else if (ways?.index && matchMedia('(min-width: 861px)').matches) drawFound({ list: ways.index, trail: [] });
+    else if (ways?.address && matchMedia('(min-width: 861px)').matches) drawFound({ list: ways.address, trail: [] });
     else drawFound(null);
   }
 });
@@ -301,30 +304,56 @@ function drawShelves() {
 // The first screen in a narrow window: each shelf a wide bar saying what
 // is waiting, the covers of its feeds beneath it. The side menu holds
 // the same things as a list, for those who would sooner have that.
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// Only a narrow window has the first screen; a wide one has the side
+// menu instead, and is not given a second copy of everything to carry.
+const narrow = matchMedia('(max-width: 860px)');
+narrow.addEventListener('change', () => drawHome());
 function drawHome() {
   const home = $('home-shelves');
-  const bar = (hue, name, says, view, mark = null) => h('button', { class: mark ? 'bar plain' : 'bar', 'data-hue': hue, onclick: () => show(view) },
-    mark ? icon(mark) : null,
-    h('span', { class: 'name' }, h('b', { dir: 'auto' }, name), h('span', {}, says)), icon('chevron'));
-  const parts = [];
-  for (const shelf of state.overview.shelves) {
+  if (!narrow.matches) return home.replaceChildren();
+  const shelves = state.overview.shelves;
+  const waiting = shelves.reduce((sum, s) => sum + (s.settings['count-new'] ? s.waiting : 0), 0);
+  $('home-edition').textContent = `${DAYS[new Date().getDay()]} edition · ${waiting ? `${waiting} waiting` : 'nothing new'}`;
+  // At a glance: each shelf and what is waiting on it. Pressing one
+  // brings its rack into view.
+  const glance = h('div', { class: 'glance' }, ...shelves.map((shelf) => h('button', {
+    'data-hue': hueOf(shelf.id),
+    'aria-label': `Go to ${shelf.name}`,
+    onclick: () => document.getElementById(`rack-${shelf.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+  }, h('span', { dir: 'auto' }, shelf.name), shelf.settings['count-new'] ? h('i', {}, String(shelf.waiting)) : null)));
+  const racks = shelves.map((shelf) => {
     const counted = shelf.settings['count-new'];
     const feeds = shelf.feeds.length === 1 ? '1 feed' : `${shelf.feeds.length} feeds`;
-    const says = !shelf.feeds.length ? 'Nothing on this shelf yet' : !counted ? feeds : shelf.waiting ? `${shelf.waiting} waiting` : 'Nothing new';
-    // The covers stand on their shelf, so they come first.
-    if (shelf.feeds.length) parts.push(h('div', { class: 'covers', 'data-hue': hueOf(shelf.id) }, ...shelf.feeds.map((feed) => h('button', {
-      class: 'cover',
-      'aria-label': counted && feed.waiting ? `${feed.title}, ${feed.waiting} waiting` : feed.title,
-      onclick: () => show({ feed: feed.id }),
-    },
-      art(feed.id, feed.title),
-      counted && feed.waiting ? h('span', { class: 'count' }, String(feed.waiting)) : null))));
-    parts.push(bar(hueOf(shelf.id), shelf.name, says, { shelf: shelf.id }));
-  }
+    const says = !shelf.feeds.length ? 'Nothing on this shelf yet' : !counted ? feeds
+      : shelf.waiting ? (shelf.feeds.length === 1 ? `1 feed · ${shelf.waiting} waiting` : `${shelf.waiting} waiting`) : 'Nothing new';
+    const next = shelf.next;
+    return h('section', { class: 'rack', id: `rack-${shelf.id}`, 'data-hue': hueOf(shelf.id) },
+      // The tray: covers standing in it, and a place to put another.
+      h('div', { class: 'tray' }, h('div', { class: 'covers' },
+        ...shelf.feeds.map((feed) => h('button', {
+          class: 'cover',
+          'aria-label': counted && feed.waiting ? `${feed.title}, ${feed.waiting} waiting` : feed.title,
+          onclick: () => show({ feed: feed.id }),
+        },
+          h('span', { class: 'tile' }, art(feed.id, feed.title), counted && feed.waiting ? h('span', { class: 'count' }, String(feed.waiting)) : null),
+          h('span', { class: 'title', dir: 'auto' }, feed.title))),
+        h('button', { class: 'cover add', 'aria-label': `Find something for ${shelf.name}`, onclick: () => { state.view = { shelf: shelf.id }; show({ discover: true }); } },
+          h('span', { class: 'tile' }, icon('plus')), h('span', { class: 'title' }, 'Add feed')))),
+      // The lip of the shelf, in its colour: the way in to all of it.
+      h('button', { class: 'bar', onclick: () => show({ shelf: shelf.id }) },
+        h('span', { class: 'name' }, h('b', { dir: 'auto' }, shelf.name), h('span', {}, says)), icon('chevron')),
+      next ? h('button', { class: 'next', 'aria-label': `Next on ${shelf.name}: ${next.title}`, onclick: async () => { await show({ shelf: shelf.id }); openEntry(next.key); } },
+        h('i', {}, 'Next'), h('span', { dir: 'auto' }, next.title), next.seconds ? h('time', {}, length(next.seconds)) : null) : null);
+  });
   const kept = state.scrap.clips.length;
-  parts.push(bar(SCRAP_HUE, 'Scrapbook', kept ? `${kept} kept` : 'What you cut out and keep', { scrapbook: true, heading: null }, 'clip'));
-  parts.push(bar(DISCOVER_HUE, 'Discover', 'Find something to follow', { discover: true }, 'search'));
-  home.replaceChildren(...parts);
+  const row = (cls, mark, name, count, says, view) => h('button', { class: `bar plain ${cls}`, onclick: () => show(view) },
+    h('span', { class: 'mark' }, icon(mark)),
+    h('span', { class: 'name' }, h('span', {}, h('b', {}, name), count ? h('i', {}, count) : null), h('span', {}, says)),
+    icon('chevron'));
+  home.replaceChildren(glance, ...racks, h('div', { class: 'places' },
+    row('scrapbook', 'clip', 'Scrapbook', kept ? (kept === 1 ? '1 clip' : `${kept} clips`) : null, 'What you cut out and keep', { scrapbook: true, heading: null }),
+    row('discover', 'search', 'Discover', null, 'Find something to follow', { discover: true })));
 }
 
 function drawSideMenu(open) {
@@ -364,7 +393,7 @@ async function show(view) {
   await loadList();
   pane('list');
   // In a wide window the open index is there to begin with.
-  if (view.discover && ways?.index && matchMedia('(min-width: 861px)').matches) drawFound({ list: ways.index, trail: [] });
+  if (view.discover && ways?.address && matchMedia('(min-width: 861px)').matches) drawFound({ list: ways.address, trail: [] });
 }
 
 async function loadList() {
@@ -1058,12 +1087,14 @@ function drawEntry() {
       art(e.feed, e.feedTitle, 'tiny'),
       followed ? h('button', { dir: 'auto', title: 'Everything from this', onclick: () => show({ feed: e.feed }) }, e.feedTitle)
         : h('span', { dir: 'auto' }, e.feedTitle),
-      ...[day(e.published), e.audio ? length(e.seconds) : null, `on ${e.shelfName}`].filter(Boolean).map((w) => h('span', {}, w))),
+      ...[day(e.published), e.audio ? length(e.seconds) : null].filter(Boolean).map((w) => h('span', {}, w))),
     h('h2', { dir: 'auto' }, e.title),
+    h('p', { class: 'chips-line', 'data-hue': hueOf(e.shelf) }, h('span', { class: 'on-shelf', dir: 'auto' }, `${e.shelfName} shelf`)),
     stateLine(e, verb),
     h('div', { class: 'actions' },
-      e.audio ? h('button', { class: 'primary', onclick: () => (playingThis ? toggle() : play(e.key)) },
-        icon(on ? 'pause' : 'play'), on ? 'Pause' : e.start > 0 ? `Play from ${clock(e.start)}` : 'Play') : null,
+      // Once it is the one in the player, the player's own button is the one to press.
+      e.audio && !playingThis ? h('button', { class: 'primary', onclick: () => play(e.key) },
+        icon('play'), e.start > 0 ? `Play from ${clock(e.start)}` : 'Play') : null,
       h('button', {
         'aria-pressed': String(e.pinned),
         title: e.pinned ? 'Let it go back to its place' : 'Keep it at the top of its shelf and on this device while you work on it',
@@ -1264,7 +1295,9 @@ $('skip-forward').append(icon('forward'), h('span', { class: 'n', 'aria-hidden':
 $('play').append(icon('play'));
 $('loop-from').prepend(icon('loop'));
 $('full-close').append(icon('down1'));
-$('full-swap').append(icon('swap'));
+$('full-swap').append(icon('page'));
+$('sleep-place').prepend(icon('moon'));
+$('notes-toggle').prepend(icon('page'));
 
 // The player opened full (SPEC.md §9.3): plain, with the cover leading, or
 // working, with the notes on screen, for going over the same thing.
@@ -1276,6 +1309,8 @@ function layoutFor(e) {
 function openFull() {
   if (!player.entry || document.body.dataset.full) return;
   document.body.dataset.full = layoutFor(player.entry);
+  // Opened full, the speed sits beside the buttons that play.
+  document.querySelector('#player .controls').prepend($('stepper'));
   overOpened();
   drawPlayer();
   $('full-close').focus();
@@ -1284,6 +1319,7 @@ function openFull() {
 function shutFull() {
   delete document.body.dataset.full;
   delete document.body.dataset.notes;
+  document.querySelector('#player .extras').prepend($('stepper'));
   drawPlayer();
 }
 function closeFull() {
@@ -1329,9 +1365,11 @@ function drawSleep() {
   if (!sleep) {
     first.textContent = 'Sleep';
     delete $('sleep').dataset.set;
+    delete $('sleep-place').dataset.set;
   } else {
     first.textContent = 'Do not stop';
     $('sleep').dataset.set = '';
+    $('sleep-place').dataset.set = '';
   }
   // While set, the choice itself says how long is left.
   const chosen = $('sleep').selectedOptions[0];
@@ -1340,6 +1378,8 @@ function drawSleep() {
     const left = sleep?.at != null && option === chosen ? Math.max(0, (sleep.at - Date.now()) / 1000) : null;
     option.textContent = left != null ? `Stops in ${clock(left)}` : sleep?.end && option === chosen ? 'Stops at the end' : label;
   }
+  // The word shown is the choice's own, set in the middle like its neighbours.
+  $('sleep-word').textContent = ($('sleep').selectedOptions[0] ?? first).textContent;
   $('sleep').title = sleep ? 'Playing will stop by itself' : 'Stop playing by itself after a while';
 }
 
@@ -1457,9 +1497,27 @@ async function keepLast() {
   const to = audio.currentTime;
   const from = Math.max(0, to - 30);
   try {
+    const before = new Set(state.scrap.clips.map((c) => c.id));
     await call('clip_keep', { key: e.key, from, to, note: '', headings: [] });
-    notice(`Kept ${clock(from)} to ${clock(to)} in the scrapbook.`);
     await refreshClips();
+    // Said in the player, where the button is, with a way to take it back.
+    const made = state.scrap.clips.find((c) => !before.has(c.id) && c.entry === e.key);
+    const toast = $('clip-toast');
+    toast.firstElementChild.textContent = `Kept ${clock(from)} to ${clock(to)} in the scrapbook.`;
+    toast.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { toast.hidden = true; }, 7000);
+    $('clip-undo').hidden = !made;
+    $('clip-undo').onclick = async () => {
+      toast.hidden = true;
+      try {
+        await call('clip_remove', { id: made.id });
+        await refreshClips();
+        notice('Taken back out of the scrapbook.');
+      } catch (err) {
+        trouble(err);
+      }
+    };
   } catch (err) {
     trouble(err);
   }
@@ -1568,7 +1626,14 @@ function drawPlayer() {
   $('line-open').lastChild.textContent = lined ? `Up next · ${lined}` : 'Up next';
   $('clip-keep').hidden = !looping || Boolean(e.clip);
   $('clip-quick').hidden = looping || marking || Boolean(e.clip);
-  $('loop-clear').textContent = looping ? `Repeating ${clock(player.loopFrom)} to ${clock(player.loopTo)} · stop` : 'Cancel';
+  // One control in three states: off, the start marked, repeating.
+  $('loop-to').replaceChildren(icon('loop'), marking ? `A ${clock(player.loopFrom)} → B` : '');
+  $('loop-clear').replaceChildren(...(looping ? [icon('loop'), `${clock(player.loopFrom)}–${clock(player.loopTo)}`] : [icon('cross'), 'Cancel']));
+  if (looping) $('loop-clear').setAttribute('aria-label', `Repeating ${clock(player.loopFrom)} to ${clock(player.loopTo)} · stop`);
+  else $('loop-clear').removeAttribute('aria-label');
+  $('loop-clear').classList.toggle('on', looping);
+  $('mark-a').hidden = !(looping || marking) || Boolean(e.clip);
+  $('mark-b').hidden = !looping || Boolean(e.clip);
   $('player').dataset.hue = e.clip ? SCRAP_HUE : hueOf(e.shelf);
   const full = document.body.dataset.full;
   $('expand').setAttribute('aria-label', full ? 'Playing' : 'Open the player');
@@ -1604,6 +1669,8 @@ function drawTime() {
   }
   $('bar').style.setProperty('--from', player.loopFrom == null ? '0%' : share(player.loopFrom));
   $('bar').style.setProperty('--to', player.loopFrom == null ? '0%' : share(player.loopTo ?? Math.max(player.loopFrom, audio.currentTime)));
+  $('mark-a').style.insetInlineStart = share(player.loopFrom ?? 0);
+  $('mark-b').style.insetInlineStart = share(player.loopTo ?? 0);
 }
 
 async function savePosition() {
@@ -1934,53 +2001,82 @@ function drawDiscover() {
   $('list-note').textContent = '';
   $('about').hidden = true;
   document.querySelector('#list > .toggle')?.remove();
+  $('list-tools').replaceChildren(h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'Foolscap'));
   if (!ways) {
-    const way = (mark, title, says, ...rest) => h('section', { class: 'way' },
-      h('h3', {}, h('span', { class: 'mark', 'aria-hidden': 'true' }, icon(mark)), title),
-      h('p', {}, says), ...rest);
-
-    const name = h('input', { type: 'text', 'aria-label': 'A name to look for', placeholder: 'The name of a podcast or a site', required: true, spellcheck: false });
-    const address = h('input', { type: 'text', 'aria-label': 'An address to follow', placeholder: 'example.org', required: true, autocapitalize: 'off', spellcheck: false });
-    const shelf = shelfChoice(state.was?.shelf ?? 'news');
-    shelf.setAttribute('aria-label', 'Put it on');
+    // One box takes a name, the address of a site or a feed, or the
+    // address of a list, and its button says which it will be.
+    const box = h('input', { type: 'text', 'aria-label': 'A name or an address', placeholder: 'bbc.co.uk, or "In Our Time"', required: true, autocapitalize: 'off', spellcheck: false });
+    const mark = h('span', { class: 'kind', 'aria-hidden': 'true' }, icon('search'));
+    const go = h('button', { class: 'primary', type: 'submit' }, 'Go');
+    const kindOf = (words) => (/\.opml([?#]|$)/i.test(words) ? 'list' : looksLikeAddress(words) ? 'address' : 'name');
+    box.oninput = () => {
+      const kind = kindOf(box.value.trim());
+      go.textContent = { list: 'Open', address: 'Follow', name: 'Go' }[kind];
+      mark.replaceChildren(icon({ list: 'list', address: 'plus', name: 'search' }[kind]));
+    };
+    const paste = navigator.clipboard?.readText ? h('button', {
+      class: 'round', type: 'button', 'aria-label': 'Paste an address', title: 'Paste',
+      onclick: async () => {
+        try {
+          box.value = (await navigator.clipboard.readText()).trim();
+          box.oninput();
+          box.focus();
+        } catch {
+          notice('The clipboard could not be read. Paste into the box instead.');
+        }
+      },
+    }, icon('paste')) : null;
+    // The shelf a new thing goes on: one press.
+    let chosen = state.overview.shelves.some((x) => x.id === state.was?.shelf) ? state.was.shelf : 'news';
+    const pills = h('div', { class: 'pills', role: 'radiogroup', 'aria-label': 'Put it on' });
+    const drawPills = () => pills.replaceChildren(...state.overview.shelves.map((x) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(x.id === chosen), 'data-hue': hueOf(x.id),
+      onclick: () => { chosen = x.id; drawPills(); },
+    }, h('span', { dir: 'auto' }, x.name))));
+    drawPills();
     const problem = h('p', { class: 'problem', role: 'alert' });
-    const follow = h('button', { class: 'primary', type: 'submit' }, 'Follow');
-    const byAddress = async (ev) => {
-      ev?.preventDefault();
-      follow.disabled = true;
+    const submit = async (ev) => {
+      ev.preventDefault();
+      const words = box.value.trim();
+      const kind = kindOf(words);
+      problem.textContent = '';
+      if (kind === 'name') return openFound({ name: words });
+      if (kind === 'list') return openFound({ list: words, trail: [] });
+      go.disabled = true;
       problem.textContent = 'Looking…';
       try {
-        const got = await call('follow', { address: address.value.trim(), shelf: shelf.value });
+        const got = await call('follow', { address: words, shelf: chosen });
         notice(`Following ${got.title}.`);
         await loadOverview();
         await show({ feed: got.feed });
       } catch (err) {
+        go.disabled = false;
+        // It may be a list at an address that does not say so.
+        const address = /^https?:/i.test(words) ? words : `https://${words}`;
+        const list = await call('list_open', { address }).catch(() => null);
+        if (list?.names.length) {
+          problem.textContent = '';
+          return openFound({ list: address, trail: [] });
+        }
         problem.textContent = sentence(err);
-        follow.disabled = false;
       }
     };
-    const listAddress = h('input', { type: 'text', 'aria-label': 'The address of a list', placeholder: 'https://example.org/list.opml', required: true, autocapitalize: 'off', spellcheck: false });
-    const lists = h('ol', { class: 'lists' });
-    ways = { lists };
+    const tiles = h('div', { class: 'tiles' });
+    const index = h('div', {});
+    ways = { tiles, index, shelf: () => chosen };
     $('discover').replaceChildren(h('div', { class: 'finding' },
-      way('search', 'Look for a name', 'It is looked for in your lists first. Nobody else is asked unless you say so.',
-        h('form', {
-          onsubmit: (ev) => {
-            ev.preventDefault();
-            const words = name.value.trim();
-            if (!looksLikeAddress(words)) return openFound({ name: words });
-            // An address typed here is followed all the same.
-            address.value = words;
-            byAddress();
-          },
-        }, name, h('button', { class: 'primary', type: 'submit' }, 'Look'))),
-      way('plus', 'Follow an address', 'Of a podcast, a site or a feed. Foolscap finds the feed there.',
-        h('form', { onsubmit: byAddress }, address, shelf, follow),
-        problem),
-      way('list', 'Browse lists', 'A list is someone\'s own choice of feeds, kept at an address. Nothing on one is followed unless you say so.',
-        lists,
-        h('form', { onsubmit: (ev) => { ev.preventDefault(); openFound({ list: listAddress.value.trim(), trail: [] }); } },
-          listAddress, h('button', { class: 'primary', type: 'submit' }, 'Open')))));
+      h('section', { class: 'way' },
+        h('form', { onsubmit: submit },
+          h('label', { for: 'omnibox' }, 'A name, or the address of a site, a feed or a list'),
+          h('div', { class: 'omnibox' }, mark, Object.assign(box, { id: 'omnibox' }), paste, go),
+          h('div', { class: 'onto' }, h('span', {}, 'Put it on'), pills)),
+        problem,
+        h('p', { class: 'private' }, icon('lock'), 'Your lists are looked in first. Nobody else is asked unless you say so.')),
+      h('section', { class: 'browse' },
+        h('h3', {}, 'Browse lists'),
+        h('p', {}, 'A list is someone\'s own choice of feeds, kept at an address. Nothing on one is followed until you pick it.'),
+        index,
+        tiles)));
   }
   return drawLists();
 }
@@ -1988,7 +2084,6 @@ function drawDiscover() {
 /// The lists that are yours, and the open index until it is one of them.
 async function drawLists() {
   if (!ways) return;
-  const { lists } = ways;
   let known;
   try {
     known = await call('lists');
@@ -1996,14 +2091,23 @@ async function drawLists() {
     note(`could not read the lists: ${err}`);
     return;
   }
-  ways.index = known.index?.address ?? null;
-  const rows = known.lists.map((l) => listRow(l.title,
-    [l.keeper ? `kept by ${l.keeper}` : hostOf(l.address), l.count ? `names ${l.count}` : null, l.problem && l.problem !== 'carried' ? 'could not be reached' : null].filter(Boolean).join(' · '),
-    l.new ? `${l.new} new` : null, () => openFound({ list: l.address, trail: [] })));
+  ways.index.replaceChildren();
+  ways.address = known.index?.address ?? null;
+  const card = (title, says, open) => h('button', { class: 'tile index', type: 'button', onclick: open },
+    h('span', { class: 'mark', 'aria-hidden': 'true' }, icon('page')),
+    h('span', { class: 'named' }, h('span', { class: 'name', dir: 'auto' }, title), h('span', { class: 'says', dir: 'auto' }, says)),
+    icon('chevron'));
   if (known.index && !known.index.followed) {
-    rows.push(listRow('The open index', 'Lists to start from, by subject, kept in the open', null, () => openFound({ list: known.index.address, trail: [] })));
+    ways.index.append(card('The open index', 'Lists to start from, by subject, kept in the open', () => openFound({ list: known.index.address, trail: [] })));
   }
-  lists.replaceChildren(...rows);
+  ways.tiles.replaceChildren(
+    ...known.lists.map((l) => h('button', { class: 'tile', type: 'button', title: l.keeper ? `Kept by ${l.keeper}` : hostOf(l.address), onclick: () => openFound({ list: l.address, trail: [] }) },
+      h('span', { class: `count${l.new ? ' new' : ''}` }, l.new ? `${l.new} new` : l.problem && l.problem !== 'carried' ? 'out of reach' : l.count === 1 ? 'names 1' : `names ${l.count}`),
+      h('span', { class: 'name', dir: 'auto' }, l.title),
+      h('span', { class: 'says', dir: 'auto' }, l.keeper ? `kept by ${l.keeper}` : hostOf(l.address)))),
+    // Feeds brought in from another app, as a file.
+    h('button', { class: 'tile file', type: 'button', onclick: () => $('import-file').click() },
+      h('span', { class: 'count' }, 'From a file'), h('span', { class: 'name' }, 'Bring in feeds')));
 }
 
 // The right: what was opened. Each is a step in the window's history,

@@ -576,8 +576,10 @@ impl Shell {
                     })
                 })
                 .collect();
+            // What would come next on this shelf, in its own order.
+            let next = entries.iter().find(|e| !e.done && !e.before).map(|e| json!({ "key": e.key, "title": e.title, "seconds": e.seconds }));
             shelves.push(json!({
-                "id": shelf.id, "name": shelf.name, "settings": settings(&shelf),
+                "id": shelf.id, "name": shelf.name, "settings": settings(&shelf), "next": next,
                 "waiting": waiting(None), "total": entries.len(), "feeds": on_shelf,
             }));
         }
