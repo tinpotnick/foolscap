@@ -995,7 +995,7 @@ fn line(e: &Entry) -> Value {
         "key": e.key, "title": e.title, "feed": e.feed, "feedTitle": e.feed_title,
         "shelf": e.shelf, "kept": e.kept, "published": e.published,
         "audio": e.audio.is_some(), "seconds": e.seconds,
-        "whole": e.has_whole, "downloaded": e.downloaded, "asked": e.asked, "pinned": e.pinned,
+        "whole": e.has_whole, "downloaded": e.downloaded, "asked": e.asked, "stuck": e.stuck, "pinned": e.pinned,
         "done": e.done, "before": e.before, "position": e.position, "times": e.times, "lastFinished": e.last_finished,
     })
 }

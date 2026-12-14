@@ -15,6 +15,12 @@ pub struct Page {
     pub modified: Option<String>,
 }
 
+/// How many times an address may send us on to another before we give
+/// up. A podcast's audio often passes through one counting service after
+/// another on its way to the file: six were met in use, which was one
+/// more than the five allowed by default. Browsers allow twenty.
+const REDIRECTS: u32 = 20;
+
 /// Fetch an address. `None` means the server says it has not changed since
 /// the `etag` and `modified` it was shown.
 pub fn get(address: &str, etag: Option<&str>, modified: Option<&str>) -> Result<Option<Page>> {
@@ -22,6 +28,7 @@ pub fn get(address: &str, etag: Option<&str>, modified: Option<&str>) -> Result<
         .timeout_connect(Duration::from_secs(15))
         .timeout(Duration::from_secs(60))
         .user_agent(concat!("Foolscap/", env!("CARGO_PKG_VERSION")))
+        .redirects(REDIRECTS)
         .build();
     let mut request = agent.get(address);
     if let Some(e) = etag {
@@ -193,6 +200,7 @@ pub fn download(
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(60))
         .user_agent(concat!("Foolscap/", env!("CARGO_PKG_VERSION")))
+        .redirects(REDIRECTS)
         .build();
     let response = match agent.get(address).call() {
         Ok(r) => r,

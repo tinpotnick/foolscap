@@ -836,6 +836,7 @@ function stateLine(e, verb) {
   const parts = [];
   if (e.downloaded) parts.push(h('span', { class: 'here' }, icon('held'), 'On this device'));
   else if (coming) parts.push(h('span', { 'data-dl-button': e.key }, coming));
+  else if (e.stuck) parts.push(h('span', {}, 'Could not be downloaded yet: it will be tried again'));
   else if (e.asked) parts.push(h('span', {}, behind.noRoom ? 'No room to download' : 'Waiting to download'));
   if (state.fetchingWhole === e.key) parts.push(h('span', {}, 'Fetching the whole article'));
   else if (e.whole) parts.push(h('span', {}, 'Whole article, fetched from its site'));
@@ -985,6 +986,7 @@ function downloadMark(e) {
   const mark = h('span', { class: 'dl', 'data-dl': e.key });
   if (e.downloaded) mark.append(h('span', { class: 'held', role: 'img', 'aria-label': 'On this device', title: 'On this device: plays with no connection' }, icon('held')));
   else if (coming) mark.append(coming.toLowerCase());
+  else if (e.stuck) mark.append('could not be downloaded yet');
   else if (e.asked) mark.append(behind.noRoom ? 'no room to download' : 'waiting to download');
   return mark;
 }

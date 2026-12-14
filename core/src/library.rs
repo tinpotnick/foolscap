@@ -255,6 +255,8 @@ pub struct Entry {
     pub downloaded: bool,
     /// A download was asked for by hand and has not arrived yet.
     pub asked: bool,
+    /// Its download was tried and did not arrive; it is tried again later.
+    pub stuck: bool,
 }
 
 pub enum Scope<'a> {
@@ -1710,6 +1712,7 @@ fn mark_download(e: &mut Entry, downloads: &HashMap<String, DownloadRow>) {
     if let Some(row) = downloads.get(&e.key) {
         e.downloaded = row.file.is_some();
         e.asked = row.asked.is_some() && row.file.is_none();
+        e.stuck = row.failed && row.file.is_none();
     }
 }
 
