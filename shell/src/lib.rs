@@ -42,6 +42,8 @@ struct Work {
     /// When each download was last played from, so it is not removed
     /// from under the player.
     served: HashMap<String, Instant>,
+    /// Since when a look for new things has reached nothing at all.
+    dark: Option<Instant>,
     /// When each feed was last tried, so a failing one is not hammered.
     tried: HashMap<String, Instant>,
 }
@@ -86,6 +88,13 @@ fn carried(address: &str) -> Option<&'static str> {
     let path = address.strip_prefix(base)?;
     CARRIED.iter().find(|(name, _)| *name == path).map(|(_, text)| *text)
 }
+
+/// How a failure to reach a site at all begins, as `net` words it.
+const UNREACHED: &str = "could not reach the site";
+/// With nothing reached, the look for new things is tried again this soon.
+const DARK_RETRY: Duration = Duration::from_secs(300);
+/// Nothing reached for this long, and the failures are noted against the feeds.
+const DARK_FOR: Duration = Duration::from_secs(900);
 
 /// A list kept here is looked at again when opened if it is older than this.
 const LIST_STALE: i64 = 6 * 3600;
@@ -710,6 +719,8 @@ impl Shell {
         }
         let now = foolscap_core::now();
         let mut any = false;
+        let mut reached = false;
+        let mut unreached = Vec::new();
         for feed in feeds {
             let stale = feed.fetched.is_none_or(|at| (now - at) as f64 >= every.as_secs_f64());
             let lately = self.work().tried.get(&feed.id).is_some_and(|at| at.elapsed() < every);
@@ -717,12 +728,48 @@ impl Shell {
                 continue;
             }
             self.work().tried.insert(feed.id.clone(), Instant::now());
-            let _ = self.refresh(&feed.id);
             any = true;
+            let Ok((address, etag, modified)) = self.library().fetch_details(&feed.id) else { continue };
+            let outcome = net::fetch(&address, etag.as_deref(), modified.as_deref());
+            // One that could not be reached waits until the round is over:
+            // if nothing could be, it is the connection and not the feed.
+            if outcome.as_ref().is_err_and(|e| e.0.starts_with(UNREACHED)) {
+                unreached.push((feed.id, outcome));
+                continue;
+            }
+            reached = true;
+            let _ = net::keep(&mut self.library(), &feed.id, outcome);
+            self.fetch_cover(&feed.id);
         }
-        if any {
-            self.changed();
+        if !any {
+            return;
         }
+        let long_dark = {
+            let mut work = self.work();
+            if reached || unreached.is_empty() {
+                work.dark = None;
+            } else if work.dark.is_none() {
+                work.dark = Some(Instant::now());
+            }
+            work.dark.is_some_and(|since| since.elapsed() >= DARK_FOR)
+        };
+        if reached || long_dark {
+            for (id, outcome) in unreached {
+                let _ = net::keep(&mut self.library(), &id, outcome);
+            }
+        } else {
+            // No connection: nothing is noted against any feed, and they
+            // are tried again soon, not after the full wait.
+            let soon = Instant::now().checked_sub(every.saturating_sub(DARK_RETRY));
+            let mut work = self.work();
+            for (id, _) in unreached {
+                match soon {
+                    Some(at) => work.tried.insert(id, at),
+                    None => work.tried.remove(&id),
+                };
+            }
+        }
+        self.changed();
     }
 
     /// Fetch one article whole from its site, now, because it was asked for.

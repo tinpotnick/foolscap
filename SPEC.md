@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 40, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 41, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1191,6 +1191,17 @@ Not built yet:
 - **Only on wi-fi**, and only while charging: rules for the phone, to come
   with the Android app.
 - Downloads from the command line.
+
+**No connection is not a feed's fault (decided 2026-12-14, from use
+on a phone).** A phone asleep often has no network for the app, and
+the look for new things that fell then marked every feed as failing
+for an hour. Now, when a round of looking reaches nothing at all, it
+is taken as no connection: nothing is noted against any feed, and the
+round is tried again in five minutes. Only when some feeds answer and
+others cannot be reached, or nothing has been reached for a quarter
+of an hour, is the failure noted against the feed. A download that
+could not reach its site is tried again after ten minutes, not an
+hour.
 
 ### 9.5 Whole articles
 

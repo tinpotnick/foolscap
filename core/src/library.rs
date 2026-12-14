@@ -301,6 +301,9 @@ const ARTICLE_STAYS: i64 = 86400;
 
 /// A download that failed is tried again after this long, in seconds.
 const DOWNLOAD_TRY_AGAIN: i64 = 3600;
+/// One whose site could not be reached at all is tried again sooner:
+/// most often it was the connection.
+const DOWNLOAD_TRY_SOON: i64 = 600;
 
 /// An episode to download.
 #[derive(Debug, Clone, PartialEq)]
@@ -387,6 +390,8 @@ struct DownloadRow {
     refused: Option<i64>,
     tried: Option<i64>,
     failed: bool,
+    /// It failed because its site could not be reached at all.
+    unreached: bool,
 }
 
 /// A feed with no cover is asked again after this long, in seconds.
@@ -953,7 +958,7 @@ impl Library {
 
     fn download_rows(&self) -> Result<HashMap<String, DownloadRow>> {
         let mut q = self.store.db.prepare_cached(
-            "SELECT key, file, bytes, at, asked, refused, tried, problem IS NOT NULL FROM fetched_download",
+            "SELECT key, file, bytes, at, asked, refused, tried, problem IS NOT NULL, COALESCE(problem LIKE 'could not reach%', 0) FROM fetched_download",
         )?;
         let rows = q.query_map([], |r| {
             Ok((
@@ -966,6 +971,7 @@ impl Library {
                     refused: r.get(5)?,
                     tried: r.get(6)?,
                     failed: r.get(7)?,
+                    unreached: r.get(8)?,
                 },
             ))
         })?;
@@ -1032,7 +1038,8 @@ impl Library {
                     Some(_) => {}
                     None => {
                         let refused = row.refused.is_some() && !by_hand;
-                        let lately = row.failed && row.tried.is_some_and(|t| time - t < DOWNLOAD_TRY_AGAIN);
+                        let wait = if row.unreached { DOWNLOAD_TRY_SOON } else { DOWNLOAD_TRY_AGAIN };
+                        let lately = row.failed && row.tried.is_some_and(|t| time - t < wait);
                         if (covered || by_hand) && !over && !refused && !lately {
                             let want = Wanted {
                                 key: e.key.clone(),
