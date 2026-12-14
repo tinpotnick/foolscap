@@ -506,18 +506,50 @@ body[data-full] #bar::-webkit-slider-thumb { width: 17px; height: 17px; margin-t
 body[data-full] #bar::-moz-range-thumb { width: 17px; height: 17px; background: #fff; }
 
 /* ---- Dialogs and notices ---------------------------------------------- */
+/* What used to be a box over the screen is a page (SPEC.md §9.3): the
+   whole screen on a phone, the right-hand pane on the desktop. */
 dialog {
-  border: 0;
-  border-radius: 24px;
-  background: var(--card);
-  color: var(--ink);
-  padding: 1.6rem 1.7rem;
-  width: min(31rem, calc(100vw - 2rem));
-  box-shadow: var(--shadow);
+  position: fixed; inset: 0; z-index: 7;
+  width: auto; height: auto; max-width: none; max-height: none; margin: 0;
+  border: 0; border-radius: 0; box-shadow: none;
+  background: var(--raised); color: var(--ink);
+  padding: calc(var(--top) + .8rem) 1.3rem calc(var(--bottom) + 2rem);
+  overflow-y: auto; scrollbar-width: thin;
+  font-family: "Plus Jakarta Sans", Figtree, system-ui, sans-serif;
 }
-dialog::backdrop { background: hsl(var(--h) 30% 10% / .45); }
-dialog h3 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.015em; margin-bottom: 1rem; }
-dialog label { display: grid; grid-template-columns: 11rem 1fr; align-items: center; gap: .6rem; margin: .5rem 0; font-weight: 500; }
+dialog:not([open]) { display: none; }
+@media (min-width: 861px) {
+  dialog { position: relative; inset: auto; grid-area: entry; z-index: 3; min-width: 0; margin: .7rem .7rem 0 .4rem; border-radius: 22px 22px 0 0; padding: 1.6rem 2.6rem 4rem; }
+  body[data-playing] dialog { padding-bottom: 6rem; }
+}
+.sheet { max-width: 36.8rem; margin: 0 auto; }
+.sheet .away { background: none; color: var(--muted); padding: .4rem .5rem .4rem 0; margin-bottom: .6rem; font-weight: 500; }
+.sheet .away:hover { color: var(--ink); filter: none; }
+.sheet h3 { font-family: Newsreader, Georgia, serif; font-size: 1.7rem; font-weight: 600; letter-spacing: -.012em; line-height: 1.15; }
+.sheet h4 { margin: 1.4rem 0 .4rem; font: 600 .69rem/1.4 "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+/* Settings as a phone sets them out: rows that touch make one group,
+   the name on the left and its choice on the right. */
+.sheet label:not(.wide) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.1rem; margin: 0; padding: .35rem .5rem .35rem 1rem; background: var(--paper); border: 1px solid var(--rule); font-size: .94rem; font-weight: 500; }
+.sheet label:not(.wide) + label:not(.wide) { border-top: 0; }
+.sheet label:not(.wide):not(label + label) { border-radius: 14px 14px 0 0; }
+.sheet label:not(.wide):not(:has(+ label)) { border-radius: 0 0 14px 14px; }
+.sheet label:not(.wide):not(label + label):not(:has(+ label)) { border-radius: 14px; }
+.sheet label:not(.wide) select, .sheet label:not(.wide) input { flex: 0 1 auto; min-width: 0; max-width: 58%; background-color: transparent; color: var(--muted); font-weight: 500; font-size: .9rem; text-align: end; text-align-last: end; border: 0; }
+.sheet label:not(.wide) input[type=number] { width: 5.5rem; }
+.sheet label:not(.wide) input[type=text] { flex: 1; max-width: 65%; }
+.sheet label:not(.wide) select { text-overflow: ellipsis; }
+.sheet .buttons { margin-top: 1.6rem; }
+@media (max-width: 860px) {
+  /* On a phone what can be done is a column, the main thing first. */
+  .sheet .buttons { flex-direction: column-reverse; align-items: stretch; gap: .6rem; }
+  .sheet .buttons button { justify-content: center; padding-block: .75rem; }
+  .sheet .buttons .left { margin: .4rem 0 0; }
+}
+.sheet label.wide input[type=text], .sheet .keeping input[type=text], .sheet textarea { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: .7rem .9rem; }
+.sheet p.note { color: var(--muted); font-size: .84rem; padding: .6rem .2rem; }
+dialog h3 { margin-bottom: 1rem; }
+dialog label { font-weight: 500; }
+dialog label.wide { display: grid; margin: .5rem 0; }
 dialog label.wide { grid-template-columns: 1fr; gap: .3rem; }
 dialog select { border-radius: 12px; background-color: var(--bg); font-weight: 500; }
 dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.3rem; }

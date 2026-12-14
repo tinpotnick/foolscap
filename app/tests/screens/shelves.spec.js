@@ -429,3 +429,37 @@ test('the side menu on a phone runs the height of the screen, playing or not', a
   expect(more.y + more.height).toBeGreaterThan(824 - 30);
   await page.evaluate(() => document.getElementById('audio').pause());
 });
+
+test('a shelf\'s settings are a page, not a box over the screen: the whole screen on a phone, with the phone\'s way back', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await page.setViewportSize({ width: 384, height: 824 });
+  await page.goto(device.url);
+  await page.locator('#home .bar:not(.plain)', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: 'Shelf settings' }).click();
+  const sheet = page.locator('dialog');
+  await expect(sheet.locator('h3')).toHaveText('How this shelf treats things');
+  const box = await sheet.boundingBox();
+  expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, 384, 824]);
+  // Rows in groups under small headings, the name on the left and its choice on the right.
+  await expect(sheet.locator('h4')).toHaveText(['What is on it', 'Playing', 'Downloads', 'Reading']);
+  const row = await sheet.locator('label', { hasText: 'When one ends' }).boundingBox();
+  const choice = await sheet.locator('label', { hasText: 'When one ends' }).locator('select').boundingBox();
+  expect(choice.x).toBeGreaterThan(row.x + row.width / 3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(384);
+  // A change takes effect as it is made, and the phone's way back closes the page and nothing more.
+  await sheet.locator('label', { hasText: 'When one ends' }).locator('select').selectOption('shelf');
+  await expect.poll(async () => (await device.call('overview')).shelves.find((s) => s.id === 'study').settings.repeat).toBe('shelf');
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#list-heading')).toHaveText('Study');
+  await expect(page.locator('#list')).toBeVisible();
+
+  // On the desktop it is the right-hand pane, beside the list.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Shelf settings' }).click();
+  const wide = await sheet.boundingBox();
+  const list = await page.locator('#list').boundingBox();
+  expect(wide.x).toBeGreaterThanOrEqual(list.x + list.width - 1);
+  await sheet.getByRole('button', { name: 'Back' }).click();
+  await expect(sheet).toBeHidden();
+});

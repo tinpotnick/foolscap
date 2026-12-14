@@ -232,6 +232,11 @@ function overClosed() {
 window.addEventListener('popstate', (ev) => {
   deep = ev.state?.deep ?? 0;
   over = Boolean(ev.state?.over);
+  // Stepped back out of a page laid over the rest: it goes, and that is all.
+  if ($('dialog').open && !ev.state?.sheet) {
+    $('dialog').close();
+    return;
+  }
   if (!over) {
     drawSideMenu(false);
     if (document.body.dataset.full) shutFull();
@@ -1834,13 +1839,31 @@ document.addEventListener('keydown', (ev) => {
 
 // ---- Following, fetching, shelves --------------------------------------
 
+// A page laid over what is there: the whole screen on a phone, the
+// right-hand pane on the desktop. Never a box floating over the screen
+// (SPEC.md §9.3). It is a step of its own, so the phone's way back
+// closes it and nothing else.
 function dialog(...children) {
   const d = $('dialog');
-  d.replaceChildren(...children.filter(Boolean));
-  d.showModal();
+  d.replaceChildren(h('div', { class: 'sheet' },
+    h('button', { class: 'away', type: 'button', onclick: closeDialog }, icon('chevron'), 'Back'),
+    ...children.filter(Boolean)));
+  if (!d.open) {
+    d.show();
+    history.pushState({ deep, pane: document.body.dataset.pane, over, sheet: true }, '');
+  }
+  d.scrollTop = 0;
+  // A page that asks for words starts in the box for them; one of settings starts nowhere.
+  d.querySelector('form input[type=text]')?.focus({ preventScroll: true });
   return d;
 }
-const closeDialog = () => $('dialog').close();
+const closeDialog = () => {
+  const d = $('dialog');
+  if (!d.open) return;
+  d.close();
+  if (history.state?.sheet) history.back();
+};
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('dialog').open) closeDialog(); });
 $('more').append(icon('more'));
 const moreMenu = (open) => {
   $('more-menu').hidden = !open;
@@ -2450,18 +2473,22 @@ function shelfSettings(shelf) {
       problem.textContent = `${String(err).replace(/^./, (c) => c.toUpperCase())}.`;
     }
   };
-  const rows = SETTINGS.map(([setting, label, choices]) => {
+  const row = ([setting, label, choices]) => {
     const now = shelf.settings[setting];
     const control = 'min' in choices
       ? h('input', { type: 'number', ...choices, value: now, onchange: (e) => set(setting, e.target.value) })
       : h('select', { onchange: (e) => set(setting, e.target.value) },
         ...Object.entries(choices).map(([value, words]) => h('option', { value, selected: String(now) === value }, words)));
     return h('label', {}, label, control);
-  });
+  };
+  const group = (heading, names) => [h('h4', {}, heading), ...SETTINGS.filter(([setting]) => names.includes(setting)).map(row)];
   dialog(
     h('h3', {}, 'How this shelf treats things'),
     h('label', {}, 'Name', h('input', { type: 'text', value: shelf.name, onchange: (e) => set('name', e.target.value) })),
-    ...rows,
+    ...group('What is on it', ['finished', 'finished-days', 'order', 'count-new']),
+    ...group('Playing', ['restart', 'repeat', 'speed', 'skip-back', 'skip-forward']),
+    ...group('Downloads', ['download', 'download-count', 'remove', 'remove-days']),
+    ...group('Reading', ['pictures']),
     problem,
     h('div', { class: 'buttons' },
       h('button', {

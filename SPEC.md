@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 38, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 39, 2026-12-14. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1069,6 +1069,17 @@ itself add words to the line, not buttons. The same on a phone and a
 computer.
 Then clips and the scrapbook, lists and search, devices, first run, and
 grouping the shelf settings.
+
+**No dialogs (decided 2026-12-14, from use on a phone).** Nothing in
+the app opens as a box floating over the screen. What used to (a
+shelf's settings, fetching and downloads, a new shelf, sharing a
+shelf, keeping a clip, up next, and the questions asked before
+something is removed) is a page: the whole screen on a phone, with a
+way back at its top and the phone's own way back working; the
+right-hand pane on the desktop, where an entry's page goes. Settings
+are set out as a phone sets them out: rows in groups under small
+headings, the name of the thing on the left and its choice on the
+right, taking effect as they are changed.
 
 ### 9.4 Working with no connection
 
