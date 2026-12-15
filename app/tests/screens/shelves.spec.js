@@ -582,3 +582,17 @@ test('on a phone an article opens at its top, wherever the last one was left', a
   expect(await page.locator('#entry').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
   expect(await page.locator('#entry').evaluate((el) => el.scrollTop)).toBe(0);
 });
+
+test('About says what the app is, and its two links leave by the front door', async ({ page, device }) => {
+  await page.goto(device.url);
+  await page.evaluate(() => { window.opened = []; window.open = (a) => window.opened.push(a); });
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'About Foolscap…' }).click();
+  await expect(page.locator('.sheet h3')).toHaveText('About Foolscap');
+  await expect(page.locator('#about-version')).toHaveText(/^Version \d+\.\d+\.\d+\. Free to use, change and share, under the MIT licence\.$/);
+  await page.locator('#about-code').click();
+  await page.locator('#about-coffee').click();
+  expect(await page.evaluate(() => window.opened)).toEqual(['https://github.com/tinpotnick/foolscap', 'https://buymeacoffee.com/tinpotnick']);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('dialog')).toBeHidden();
+});

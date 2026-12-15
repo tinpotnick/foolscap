@@ -750,6 +750,15 @@ body[data-playing] #discover { padding-bottom: 6rem; }
 .finding li .act .problem { font-size: .84rem; color: var(--acc); }
 .found .up { background: none; padding: .2rem .5rem .2rem 0; color: var(--soft); margin-bottom: .2rem; }
 .found .up:hover { color: var(--ink); filter: none; }
+/* About: what it is, and two ways out of the app. */
+.sheet .about-says { font-family: Newsreader, Georgia, serif; font-size: 1.15rem; line-height: 1.4; }
+.sheet .way-out { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: start; padding: .8rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); font-weight: 400; }
+.sheet .way-out + .way-out { margin-top: .5rem; }
+.sheet .way-out .mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: hsl(14 71% 39% / .12); color: hsl(14 71% 39%); }
+.sheet .way-out .mark svg { width: 1.2rem; height: 1.2rem; }
+.sheet .way-out .named { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sheet .way-out .says { font-size: .82rem; color: var(--muted); }
+.sheet .way-out > svg { flex: none; width: 1.05rem; height: 1.05rem; color: var(--dim); }
 /* A page with its own way back, one step, does not also show the pane's. */
 #entry:has(.found .up) > .back { display: none; }
 #entry-body .found h2 { margin: .2rem 0 .5rem; }

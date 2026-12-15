@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 49, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 50, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1274,6 +1274,11 @@ leaves the app. A frame in an article (a video, most often) is never
 shown, being someone else's page run inside this one. In its place
 is a line to press, "Watch the video on YouTube" or "Open what was
 embedded here, from" its site, which leaves the app the same way.
+
+**About (2026-12-15).** Under More, a page that says what Foolscap
+is, its version and licence, and two ways out: to its code on GitHub,
+and to buy its maker a coffee. Nothing is asked for and nothing is
+sent; each is a link, opened in the browser.
 
 ### 9.5 Whole articles
 

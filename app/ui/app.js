@@ -55,6 +55,7 @@ const ICONS = {
   swap: ['<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M5 15h14M5 19h9"/>'],
   chevron: ['<path d="M15 5l-7 7 7 7"/>'],
   into: ['<path d="M9 5l7 7-7 7"/>'],
+  heart: ['<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>'],
   pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.5l3-3.3Z"/><path d="M12 14v6"/>'],
   moon: ['<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'],
   page: ['<path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/>'],
@@ -1986,6 +1987,27 @@ $('device').onclick = async () => {
     h('p', { class: 'note', id: 'held' }, held.count ? `${held.count === 1 ? 'One download' : `${held.count} downloads`} on this device, taking ${megabytes(held.bytes)}.` : 'Nothing is downloaded yet.'),
     h('p', { class: 'note' }, 'When the room runs out, downloads a shelf no longer asks for go first, oldest first. What you asked for by hand, and what you have not heard, is never removed to make room.'),
     problem,
+    h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
+  );
+};
+
+// About the app: what it is, where its code is kept, and a way to say
+// thank you. The links leave the app, as any link does.
+const CODE = 'https://github.com/tinpotnick/foolscap';
+const COFFEE = 'https://buymeacoffee.com/tinpotnick';
+$('about-app').onclick = async () => {
+  const { version } = await call('about').catch(() => ({ version: null }));
+  const way = (id, mark, name, says, address) => h('button', { class: 'thing way-out', id, type: 'button', onclick: () => openLink(address) },
+    h('span', { class: 'mark', 'aria-hidden': 'true' }, icon(mark)),
+    h('span', { class: 'named' }, h('b', {}, name), h('span', { class: 'says' }, says)),
+    icon('out'));
+  dialog(
+    h('h3', {}, 'About Foolscap'),
+    h('p', { class: 'about-says' }, 'A podcast player and feed reader that is yours. No account, no server, and nobody in the middle deciding what you see.'),
+    h('p', { class: 'note', id: 'about-version' }, [version ? `Version ${version}.` : null, 'Free to use, change and share, under the MIT licence.'].filter(Boolean).join(' ')),
+    way('about-code', 'list', 'The code, on GitHub', 'Read it, report a fault, or help', CODE),
+    way('about-coffee', 'heart', 'Buy me a coffee', 'If Foolscap is useful to you', COFFEE),
+    h('p', { class: 'note' }, 'Each opens in your browser.'),
     h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
   );
 };

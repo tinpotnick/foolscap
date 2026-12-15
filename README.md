@@ -3,9 +3,9 @@
 **A podcast player and feed reader that is yours.** No account, no
 server, and nobody in the middle deciding what you see.
 
-> **Early days.** There is a first desktop app for trying things out, a
-> command line, and a test that a player can run properly in the
-> background on Android. No phone app yet, and nothing to install.
+> **Early days.** There is a desktop app and a first Android app, both
+> for trying things out, and a command line. Nothing to install yet:
+> they are built from this code.
 
 ## What it is for
 

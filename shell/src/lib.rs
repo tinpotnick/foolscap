@@ -63,8 +63,8 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 15] =
-    ["overview", "entries", "entry", "covers", "export", "status", "device", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
+const LOOKS: [&str; 16] =
+    ["overview", "entries", "entry", "covers", "export", "status", "device", "about", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
 
 /// Where the open index of lists is kept (SPEC.md §6.1). It is a list
 /// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
@@ -348,6 +348,7 @@ impl Shell {
             "download_remove" => self.download_remove(text(args, "key")?),
             "status" => self.status(),
             "device" => self.device(),
+            "about" => Ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
             "connection" => {
                 self.connection(args["metered"].as_bool().ok_or("say whether the connection is metered")?);
                 Ok(Value::Null)
