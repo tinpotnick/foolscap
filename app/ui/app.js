@@ -2040,7 +2040,7 @@ function namedArt(n) {
 /// A feed that a list names, or that was found by name, with a way to
 /// follow it on the shelf chosen above.
 function namedRow(n, shelf, under) {
-  const row = h('li', { class: n.gone ? 'gone' : '' });
+  const row = h('li', { class: n.gone ? 'gone' : '', 'data-address': n.address });
   const act = h('span', { class: 'act' });
   const followed = (name) => act.replaceChildren(h('span', { class: 'on' }, icon('check'), name ? `On ${name}` : 'Followed'));
   const offer = () => {
@@ -2209,7 +2209,20 @@ async function drawLists() {
 
 // The right: what was opened. Each is a step in the window's history,
 // so the phone's way back goes up one list at a time.
+// A page stepped on from is kept as it was drawn, with its place, so
+// that stepping back shows it as it was left: what a catalogue answered
+// is not asked for again, and nothing has to be looked for twice.
+const keptPages = new Map();
+const pageKey = (what) => JSON.stringify(what ?? null);
+// What was followed from a page further on, to say so on the way back.
+const followedSince = new Map();
 function openFound(what, nested = false) {
+  const now = $('entry-body').querySelector(':scope > .found');
+  if (nested && now && history.state?.found) keptPages.set(pageKey(history.state.found), { node: now, place: $('entry').scrollTop, turn: drawing });
+  else if (!nested) {
+    keptPages.clear();
+    followedSince.clear();
+  }
   if (document.body.dataset.pane === 'entry' && deep >= DEPTH.entry) {
     if (nested) {
       deep += 1;
@@ -2225,10 +2238,26 @@ function openFound(what, nested = false) {
 }
 
 let drawing = 0; // so that a slow answer does not draw over a later page
+let turns = 0; // never given out twice, though a page kept may be shown again
 function drawFound(what) {
   state.open = null;
   state.clip = null;
-  const turn = ++drawing;
+  const kept = keptPages.get(pageKey(what));
+  if (kept && state.view.discover) {
+    keptPages.delete(pageKey(what));
+    // Its own turn again, so that what it does next can still draw.
+    drawing = kept.turn;
+    for (const row of kept.node.querySelectorAll('li[data-address]')) {
+      if (!followedSince.has(row.dataset.address)) continue;
+      const name = followedSince.get(row.dataset.address);
+      row.querySelector('.act')?.replaceChildren(h('span', { class: 'on' }, icon('check'), name ? `On ${name}` : 'Followed'));
+    }
+    $('entry-body').replaceChildren(kept.node);
+    $('entry').scrollTop = kept.place;
+    return undefined;
+  }
+  turns += 1;
+  const turn = drawing = turns;
   const page = (...children) => {
     if (turn !== drawing || !state.view.discover) return;
     $('entry-body').replaceChildren(h('div', { class: 'finding found' }, ...children.filter(Boolean)));
@@ -2323,6 +2352,7 @@ async function drawPeek(n, page) {
         try {
           const got = await call('follow', { address: it.address, shelf: shelf.value });
           on(state.overview.shelves.find((x) => x.id === got.shelf)?.name);
+          followedSince.set(n.address, state.overview.shelves.find((x) => x.id === got.shelf)?.name);
           refreshAfterChange().catch(() => {});
         } catch (err) {
           go.disabled = false;

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 45, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 46, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -480,6 +480,12 @@ it, what it says of itself, the latest eight things in its feed, and
 Follow with the shelf to put it on. The feed is fetched to show this,
 which tells its site as following would; nothing is kept. It cannot be
 played from there yet.
+
+**Back to what was found (2026-12-15, from use).** Stepping back from
+a look at one thing shows the page it was opened from as it was left:
+what a catalogue answered is still there, at the same place, and
+nobody is asked again. A page with its own way back, one step, does
+not also show the pane's.
 
 Still proposed, not decided (`design/screens.html`, part 10): playing
 one thing before following; bringing feeds in from another app sorted

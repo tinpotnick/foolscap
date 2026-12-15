@@ -317,3 +317,34 @@ test('a feed link handed to the app is looked at in Discover, and nothing is fol
   await page.locator('#entry-body').getByRole('button', { name: 'Follow' }).click();
   await expect.poll(async () => (await device.call('overview')).shelves.flatMap((s) => s.feeds).length).toBe(1);
 });
+
+test('on a phone, back from looking at one thing shows what was found as it was left, with one way back', async ({ page, device }) => {
+  // Found in use: two Backs on the page, and back to nothing, to look again.
+  await page.setViewportSize({ width: 384, height: 420 });
+  await page.goto(device.url);
+  await page.getByRole('button', { name: 'Discover' }).first().click();
+  await box(page).fill('arabic');
+  await page.locator('.omnibox .primary').click();
+  await found(page).getByRole('button', { name: 'Ask Apple this once' }).click();
+  await expect(found(page).locator('h4').nth(1)).toHaveText('From Apple\'s catalogue');
+  const names = await found(page).locator('li .name').allTextContents();
+  expect(names.length).toBeGreaterThan(0);
+  // Part way down, one is looked at.
+  await page.locator('#entry').evaluate((el) => { el.scrollTop = 120; });
+  const place = await page.locator('#entry').evaluate((el) => el.scrollTop);
+  expect(place).toBeGreaterThan(20);
+  await found(page).locator('li .thing').first().click();
+  await expect(found(page).locator('.about-it h2')).toHaveText(names[0]);
+  await expect(page.locator('#entry button:visible', { hasText: /^Back$/ })).toHaveCount(1);
+  await page.locator('#entry button:visible', { hasText: /^Back$/ }).click();
+  // What Apple answered is still there, at the same place, and nobody was asked again.
+  await expect(found(page).locator('h2')).toHaveText('“arabic”');
+  await expect(found(page).locator('li .name')).toHaveText(names);
+  await expect(found(page).locator('h4').nth(1)).toHaveText('From Apple\'s catalogue');
+  expect(await page.locator('#entry').evaluate((el) => el.scrollTop)).toBe(place);
+  // The phone's own way back does the same.
+  await found(page).locator('li .thing').first().click();
+  await expect(found(page).locator('.about-it h2')).toHaveText(names[0]);
+  await page.goBack();
+  await expect(found(page).locator('li .name')).toHaveText(names);
+});
