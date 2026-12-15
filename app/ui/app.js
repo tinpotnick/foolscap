@@ -1653,6 +1653,10 @@ async function takeUpPlaying() {
     if (left) {
       // Those it finished and went on from, then where it is now.
       for (const key of left.done) await call('done', { key }).catch(() => {});
+      // Those left part way for something chosen from a car's screen.
+      for (const was of left.parted) {
+        await call('position', { key: was.key, seconds: Math.round(was.position / 100) / 10 }).catch(() => {});
+      }
       await call('position', { key: left.key, seconds: Math.round(left.seconds * 10) / 10 });
       if (left.ended) await call('done', { key: left.key });
       await call('line_remove', { key: left.key }).catch(() => {});
@@ -1787,6 +1791,7 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('playing', tellStretch);
 audio.addEventListener('moved', (ev) => movedOn(ev.detail.from, ev.detail.to));
+audio.addEventListener('elsewhere', () => takeUpPlaying());
 // The phone's player has played the same one again: it was heard once more.
 audio.addEventListener('again', async () => {
   const e = player.entry;
