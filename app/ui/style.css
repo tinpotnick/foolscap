@@ -363,8 +363,10 @@ body[data-playing] #entries, body[data-playing] #entry-body { padding-bottom: 6r
 #loop-to, #loop-clear { background: var(--acc); color: var(--on-acc); }
 #expand { cursor: pointer; border-radius: 14px; }
 #skip-back, #skip-forward { position: relative; }
-#skip-back .n, #skip-forward .n { position: absolute; inset: 0; display: grid; place-items: center; font-size: .5rem; font-weight: 800; padding-top: .12rem; font-variant-numeric: tabular-nums; pointer-events: none; }
-body[data-full] #player .round .n { font-size: .68rem; padding-top: .16rem; }
+#skip-back svg, #skip-forward svg { width: 1.85rem; height: 1.85rem; stroke-width: 1.5; flex: none; }
+#skip-back .n, #skip-forward .n { position: absolute; inset: 0; display: grid; place-items: center; font-size: .56rem; font-weight: 700; letter-spacing: -.02em; padding-top: .16rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+body[data-full] #player #skip-back svg, body[data-full] #player #skip-forward svg { width: 2.5rem; height: 2.5rem; stroke-width: 1.4; }
+body[data-full] #player .round .n { font-size: .74rem; padding-top: .2rem; }
 #sleep[data-set] { background-color: var(--acc); color: var(--on-acc); }
 .full-only, .working-only, .plain-only { display: none; }
 

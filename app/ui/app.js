@@ -36,8 +36,10 @@ function h(tag, props = {}, ...children) {
 const ICONS = {
   play: ['<path d="M8 5.2v13.6a.7.7 0 0 0 1.06.6l11.1-6.8a.7.7 0 0 0 0-1.2L9.06 4.6A.7.7 0 0 0 8 5.2Z"/>', true],
   pause: ['<rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/>', true],
-  back: ['<path d="M11 6.5 7 3.5v6Z" fill="currentColor"/><path d="M7.5 6.6A7.5 7.5 0 1 1 4.6 12.6"/>'],
-  forward: ['<path d="M13 6.5l4-3v6Z" fill="currentColor"/><path d="M16.5 6.6A7.5 7.5 0 1 0 19.4 12.6"/>'],
+  // A wide ring with room in it for the number of seconds, and the
+  // arrowhead on the ring, clear of the number.
+  back: ['<path d="M12.4 1.9v5.2L8.6 4.5Z" fill="currentColor" stroke-width="1.2"/><path d="M12 4.5A8.5 8.5 0 1 1 4.64 8.75"/>'],
+  forward: ['<path d="M11.6 1.9v5.2l3.8-2.6Z" fill="currentColor" stroke-width="1.2"/><path d="M12 4.5A8.5 8.5 0 1 0 19.36 8.75"/>'],
   plus: ['<path d="M12 5v14M5 12h14"/>'],
   lock: ['<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'],
   paste: ['<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9.5 5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/>'],
