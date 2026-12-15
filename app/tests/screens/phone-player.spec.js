@@ -1,0 +1,59 @@
+// The phone's player is a service the page talks to (phone-audio.js).
+// Here something stands in for it, so that what the page does with what
+// it is told can be tested.
+import { test, expect } from './helpers.js';
+
+// A service that plays ten-minute episodes, by the clock.
+const service = () => {
+  const s = { connected: true, key: '', at: 0, since: 0, playing: false, gone: false };
+  const where = () => (s.playing ? s.at + (Date.now() - s.since) : s.at);
+  const state = () => (s.gone ? { connected: false } : {
+    connected: true, key: s.key, position: Math.round(where()), duration: s.key ? 600000 : -1,
+    playing: s.playing, wantsToPlay: s.playing, stage: s.key ? 'ready' : 'idle', speed: 1, rounds: 0,
+  });
+  window.fakeService = s;
+  window.fakeService.pauseAt = (ms) => { s.at = ms; s.playing = false; };
+  window.foolscapPlayerAsk = async (command, args = {}) => {
+    if (s.gone) return command === 'left' ? {} : state();
+    if (command === 'load') Object.assign(s, { key: args.key, at: args.position ?? 0, since: Date.now(), playing: true });
+    if (command === 'play') Object.assign(s, { since: Date.now(), playing: true });
+    if (command === 'pause') Object.assign(s, { at: where(), playing: false });
+    if (command === 'seek') Object.assign(s, { at: args.position, since: Date.now() });
+    if (command === 'left') return {};
+    return state();
+  };
+};
+
+const position = async (device, title) => (await device.entries({ shelf: 'study' })).find((e) => e.title.startsWith(title)).position;
+
+test('stopped part way on the phone with the app out of sight, an episode is not recorded as heard to its end', async ({ page, device }) => {
+  // Found in use: stopped midway, another played, and the first was back at its beginning.
+  await page.addInitScript(service);
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: /^Play Lesson 1/ }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.key)).not.toBe('');
+  await expect.poll(() => page.evaluate(() => window.foolscapAudio.duration)).toBe(600);
+
+  // The screen goes off and the page is not run. Two minutes in it is
+  // stopped from the headphones. An hour later the app is looked at again.
+  await page.evaluate(() => {
+    window.fakeService.pauseAt(120000);
+    window.foolscapAudio.heard -= 3600 * 1000;
+  });
+  // The page has not been told yet, and another is played at once.
+  await page.getByRole('button', { name: /^Play Lesson 2/ }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.at)).toBe(0);
+  expect(await position(device, 'Lesson 1')).toBe(120);
+
+  // Lesson 2 plays; the service is stopped by the phone and is gone when
+  // the page is next run, long after. Where it had got to is not made up.
+  await page.evaluate(() => {
+    window.fakeService.gone = true;
+    window.foolscapAudio.heard -= 3600 * 1000;
+  });
+  await page.getByRole('button', { name: /^Play Lesson 3/ }).click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('#player .title, #now-title')?.textContent ?? '')).toContain('Lesson 3');
+  expect(await position(device, 'Lesson 2')).toBeLessThan(60);
+});

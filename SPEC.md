@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 47, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 48, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -870,6 +870,16 @@ instead); a release build and signing; fetching and downloading while the
 app is closed; what plays next with the app gone; the name and icon on
 the home screen checked by eye. Plain `http` is allowed throughout, since
 feeds use it and so does the app's own file server.
+
+**Where playing got to is asked for, not guessed (2026-12-15, from
+use).** Between hearings from the phone's player the page works out
+where playing is from the time gone by. With the app out of sight the
+page is not run, and an hour later that sum put a stopped episode at
+its end: it was recorded as heard through, and next began again from
+the beginning. The sum is now trusted for a quarter of a minute and
+no longer; the player is asked before a place is recorded, and as
+soon as the app is looked at again; and if it does not answer while
+the page believes it is playing, nothing is recorded.
 
 ### 9.3 Look and feel
 

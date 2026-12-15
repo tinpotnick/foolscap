@@ -6,8 +6,15 @@
 // but the Android app this file does nothing.
 (() => {
   const tauri = window.__TAURI__;
-  if (!tauri || !window.FoolscapDevice) return;
-  const ask = (command, args = {}) => tauri.core.invoke('player', { command, args });
+  // The screen tests stand something in for the service.
+  const stood = window.foolscapPlayerAsk;
+  if (!stood && (!tauri || !window.FoolscapDevice)) return;
+  const ask = stood ?? ((command, args = {}) => tauri.core.invoke('player', { command, args }));
+  // Between hearings from the service, where playing has got to is
+  // worked out from the time gone by: for this long and no longer. Not
+  // heard from in that time, the page was not being run, or the service
+  // has gone, and the time gone by says nothing about what was played.
+  const TRUST = 15000;
   const ms = (seconds) => Math.round(seconds * 1000);
 
   class PhoneAudio extends EventTarget {
@@ -42,7 +49,7 @@
 
     get currentTime() {
       if (!this.moving) return this.at;
-      const now = this.at + ((performance.now() - this.heard) / 1000) * this.rate;
+      const now = this.at + (Math.min(performance.now() - this.heard, TRUST) / 1000) * this.rate;
       return this.duration > 0 ? Math.min(now, this.duration) : now;
     }
     set currentTime(seconds) {
@@ -173,6 +180,16 @@
       }
       if (this.moving && !was) this.emit('playing');
       this.emit('timeupdate');
+    }
+
+    // Ask the service where things are, now. Says whether it answered
+    // for what the page believes is loaded: if not, and the page thinks
+    // it is playing, where it has got to is only a guess.
+    async sync() {
+      if (!this.loaded) return false;
+      const said = await ask('state').catch(() => null);
+      this.take(said);
+      return Boolean(said?.connected && (said.key ?? '') === this.key);
     }
 
     // The app has been opened while the service was already playing

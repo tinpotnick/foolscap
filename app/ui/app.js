@@ -1751,6 +1751,11 @@ function drawTime() {
 async function savePosition() {
   const e = player.entry;
   if (!e || e.clip || !isFinite(audio.currentTime) || audio.readyState === 0) return;
+  // A phone's player is asked where it is, not guessed at: the page may
+  // not have been run for hours. If it does not answer, only a place
+  // the page was told (it is paused) is worth recording.
+  if (audio.sync && !(await audio.sync()) && !audio.paused) return;
+  if (player.entry !== e) return;
   player.savedAt = Date.now();
   try {
     await call('position', { key: e.key, seconds: Math.round(audio.currentTime * 10) / 10 });
@@ -1874,7 +1879,11 @@ $('faster').onclick = () => stepSpeed(1);
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.body.dataset.full && !document.querySelector('dialog[open]')) closeFull(); });
 
 window.addEventListener('pagehide', () => { savePosition(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) savePosition();
+  // Back on the screen: what the phone's player did meanwhile is asked for at once.
+  else audio.sync?.();
+});
 
 // ---- Keys --------------------------------------------------------------
 
