@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 44, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 45, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -756,6 +756,11 @@ Decisions made in building it:
 - **An article is finished by being opened**, on a shelf where finished
   things go. It stays in the list, greyed, until the list is next loaded.
   On a shelf where things stay it is finished only when marked so.
+  An article already finished, opened again from a list, is read once
+  more and counted so, on any shelf (from use, 2026-12-15: it stayed at
+  "read once"). Drawing it again while it is open counts nothing.
+  Since opening it is itself a reading, its page says when it was last
+  read before this one, not "today" every time.
 - **An episode is finished when it plays to its end.** What happens next
   is the shelf's "when one ends": stop, play it again, or play the next on
   the shelf.

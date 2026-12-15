@@ -878,7 +878,8 @@ function stateLine(e, verb) {
   else if (e.asked) parts.push(h('span', {}, behind.noRoom ? 'No room to download' : 'Waiting to download'));
   if (state.fetchingWhole === e.key) parts.push(h('span', {}, 'Fetching the whole article'));
   else if (e.whole) parts.push(h('span', {}, 'Whole article, fetched from its site'));
-  if (e.times) parts.push(h('span', { class: 'heard' }, `${verb} ${times(e.times)}, last ${day(e.lastFinished).replace('Today', 'today')}`));
+  const last = readBefore?.key === e.key ? readBefore.at : e.lastFinished;
+  if (e.times) parts.push(h('span', { class: 'heard' }, `${verb} ${times(e.times)}, last ${day(last).replace('Today', 'today')}`));
   else if (e.done) parts.push(h('span', {}, 'Finished'));
   if (!parts.length) return null;
   return h('p', { class: 'state', title: 'What can be done about this', onclick: (ev) => { ev.stopPropagation(); entryMenu(state.entryMenu !== e.key); } }, ...parts);
@@ -1074,6 +1075,7 @@ setInterval(watchBehind, 1500);
 
 // ---- One entry ---------------------------------------------------------
 
+let readBefore = null;
 async function openEntry(key) {
   let e;
   try {
@@ -1085,7 +1087,13 @@ async function openEntry(key) {
   state.clip = null;
   // An article on a shelf where finished things go is finished by being
   // opened. It stays in the list, greyed, until the list is next loaded.
-  if (!e.audio && !e.done && e.goesWhenFinished) {
+  // One already finished, opened again, is read once more. Only where
+  // it was not the one already open: this is the person opening it.
+  const again = !e.audio && e.done && $('entry-body').dataset.key !== e.key;
+  // Opening it is itself a reading, so "last today" would always be
+  // what it said. What is shown is when it was last read before this.
+  readBefore = again && e.lastFinished ? { key: e.key, at: e.lastFinished } : readBefore?.key === e.key ? readBefore : null;
+  if (!e.audio && ((!e.done && e.goesWhenFinished) || again)) {
     await call('done', { key });
     e = state.open = await call('entry', { key });
     const line = state.list?.entries.find((x) => x.key === key);

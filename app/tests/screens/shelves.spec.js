@@ -55,6 +55,19 @@ test('reading an article on News finishes it, and its words are made safe', asyn
   expect(await page.evaluate(() => window.stolen)).toBeUndefined();
   expect(await page.evaluate(() => window.opened)).toEqual([`${device.url}extra/elsewhere`]);
   await expect(page.locator('.words script, .words [onclick], .words [onerror]')).toHaveCount(0);
+  // Found in use: read again, it stayed at once. Another is opened, and
+  // then this one a second time and a third.
+  for (const said of ['Read twice', 'Read 3 times']) {
+    await page.getByText('First post').click();
+    await expect(page.locator('#entry-body h2')).toHaveText('First post');
+    await page.locator('#entries').getByText('On keeping things').click();
+    await expect(page.locator('#entry-body .heard')).toContainText(said);
+  }
+  // Drawn again while it is open, nothing more is counted.
+  await page.locator('#entries').getByText('On keeping things').click();
+  await expect(page.locator('#entry-body h2')).toHaveText('On keeping things');
+  await page.waitForTimeout(300);
+  await expect(page.locator('#entry-body .heard')).toContainText('Read 3 times');
 });
 
 test('Arabic runs right to left', async ({ page, device }) => {
