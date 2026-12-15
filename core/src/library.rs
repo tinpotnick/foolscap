@@ -32,6 +32,16 @@ pub enum Finished {
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
 #[serde(rename_all = "kebab-case")]
+pub enum Show {
+    /// Everything on the shelf in one list.
+    #[default]
+    List,
+    /// Each feed, with the one entry that is next (SPEC.md §4).
+    ByFeed,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Order {
     #[default]
     Newest,
@@ -118,6 +128,8 @@ pub struct Shelf {
     /// Whether new entries here count towards "unread".
     pub count_new: bool,
     pub pictures: Pictures,
+    #[serde(default)]
+    pub show: Show,
 }
 
 impl Default for Shelf {
@@ -139,6 +151,7 @@ impl Default for Shelf {
             remove_days: 30,
             count_new: true,
             pictures: Pictures::Ask,
+            show: Show::List,
         }
     }
 }
@@ -155,6 +168,7 @@ impl Shelf {
                 id: "keep".into(),
                 name: "Keep".into(),
                 finished: Finished::Stays,
+                show: Show::ByFeed,
                 download: Download::WhenAsked,
                 remove: Remove::Never,
                 count_new: false,

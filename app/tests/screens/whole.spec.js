@@ -35,6 +35,7 @@ test('the whole of an article can be fetched from its site, and the feed gone ba
 
 test('a page with no article in it is said so in plain words', async ({ page, device }) => {
   await device.follow(device.news, 'keep');
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   rmSync(path.join(device.extra, 'ferry.html'));
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();

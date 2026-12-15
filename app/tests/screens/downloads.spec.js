@@ -25,6 +25,7 @@ test('a shelf downloads the next few by itself, and they play with the site gone
 
 test('where a shelf downloads only when asked, a download is asked for and removed by hand', async ({ page, device }) => {
   await device.follow(device.podcast, 'keep');
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
   await page.waitForTimeout(600);
@@ -58,6 +59,7 @@ test('on News a download goes once it has been heard', async ({ page, device }) 
 test('with no room, nothing is downloaded and the entry says why', async ({ page, device }) => {
   await device.call('device_set', { setting: 'download-space', value: '0' });
   await device.follow(device.podcast, 'keep');
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
   await page.locator('#entries').getByText('Lesson 2: Greetings').click();
@@ -145,6 +147,7 @@ test('an article can be downloaded, and then its pictures come from this device'
 
 test('something pinned stays at the top, stays when finished, and is downloaded', async ({ page, device }) => {
   await device.follow(device.podcast, 'keep');
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
   await expect(page.locator('#entries .title').first()).toHaveText('Lesson 3: At the market');

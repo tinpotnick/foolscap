@@ -52,6 +52,7 @@ const ICONS = {
   down1: ['<path d="M5 9l7 7 7-7"/>'],
   swap: ['<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M5 15h14M5 19h9"/>'],
   chevron: ['<path d="M15 5l-7 7 7 7"/>'],
+  into: ['<path d="M9 5l7 7-7 7"/>'],
   pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.5l3-3.3Z"/><path d="M12 14v6"/>'],
   moon: ['<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'],
   page: ['<path d="M7 3.5h7L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/>'],
@@ -718,6 +719,7 @@ function drawList() {
   if (state.view.discover) return drawDiscover();
   if (state.view.scrapbook) return drawScrapbook();
   const { heading, shelf, entries, total } = state.list;
+  const groups = state.list.groups ?? null;
   $('list-heading').textContent = heading;
   const tools = $('list-tools');
   tools.replaceChildren();
@@ -757,14 +759,14 @@ function drawList() {
   } else {
     const waiting = state.overview.shelves.find((x) => x.id === shelf.id)?.waiting ?? 0;
     const count = goes && !state.everything ? (waiting ? `${waiting} new` : '') : `${total} in all`;
-    $('list-sub').textContent = [count, ORDER_WORDS[shelf.settings.order]].filter(Boolean).join(' · ');
+    $('list-sub').textContent = [groups ? null : count, groups ? 'by feed' : null, ORDER_WORDS[shelf.settings.order]].filter(Boolean).join(' · ');
     about.hidden = true;
     about.replaceChildren();
     tools.append(h('button', { class: 'round', 'aria-label': 'Shelf settings', title: 'How this shelf treats things', onclick: () => shelfSettings(shelf) }, icon('sliders')));
   }
   $('list-note').textContent = feed?.problem ? `The last fetch failed: ${feed.problem}.` : '';
   document.querySelector('#list > .toggle')?.remove();
-  if (goes) {
+  if (goes && !groups) {
     $('entries').before(h('button', {
       class: 'toggle',
       'aria-pressed': String(state.everything),
@@ -779,6 +781,39 @@ function drawList() {
       allFeeds().length === 0 ? 'Nothing is followed yet. Discover, in the menu, is where to find a podcast or a site to follow.'
         : goes && !state.everything ? 'Nothing new here.' : 'Nothing here yet.'));
   }
+  if (groups) {
+    list.classList.add('by-feed');
+    if (!groups.length) list.append(h('p', { class: 'note' }, 'Nothing here yet.'));
+    // What is pinned is being worked on: it stays at the top, as in a list.
+    for (const e of entries.filter((x) => x.pinned)) list.append(row(e, true));
+    for (const g of groups) {
+      // One pane for each feed, made as a shelf is on the phone's first
+      // screen: its cover and what it says of itself, its name on the
+      // lip with how many wait, and what is next along the bottom.
+      const open = () => show({ feed: g.feed });
+      const about = allFeeds().find((f) => f.id === g.feed)?.about;
+      const next = g.next;
+      const playingThis = next && player.entry?.key === next.key;
+      const on = playingThis && !audio.paused;
+      list.append(h('li', { class: 'pane', 'data-feed': g.feed },
+        h('button', { class: 'pane-top', tabIndex: -1, 'aria-hidden': 'true', onclick: open },
+          art(g.feed, g.title), h('span', { class: 'about', dir: 'auto' }, about || g.title)),
+        h('button', { class: 'pane-bar', 'aria-label': `${g.title}: all of it`, onclick: open },
+          h('b', { dir: 'auto' }, g.title),
+          h('span', {}, g.waiting ? `${g.waiting} waiting` : 'nothing waiting'), icon('into')),
+        next ? h('div', { class: 'pane-next', 'data-key': next.key },
+          h('button', { class: 'what', 'aria-label': `Next from ${g.title}: ${next.title}`, onclick: () => openEntry(next.key) },
+            h('i', {}, 'Next'), h('span', { class: 'title', dir: 'auto' }, next.title),
+            next.audio && next.seconds ? h('time', {}, length(next.seconds)) : null, downloadMark(next)),
+          next.audio ? h('button', {
+            class: `round play${on ? ' on' : ''}`,
+            'aria-label': on ? `Pause ${next.title}` : `Play ${next.title}`,
+            onclick: () => (playingThis ? toggle() : play(next.key)),
+          }, icon(on ? 'pause' : 'play')) : null) : null));
+    }
+    return;
+  }
+  list.classList.remove('by-feed');
   for (const e of entries) list.append(row(e, !feed));
   if (total > entries.length) {
     list.append(h('li', { class: 'more', onclick: async () => { state.limit += 300; await loadList(); } },
@@ -2468,6 +2503,7 @@ const SETTINGS = [
   ['finished', 'When finished', { goes: 'it goes away', 'stays-a-while': 'it stays for a while', stays: 'it stays' }],
   ['finished-days', '…for how many days', { min: 0, max: 365, step: 1 }],
   ['order', 'Order', { newest: 'newest first', oldest: 'oldest first' }],
+  ['show', 'Show', { list: 'everything in one list', 'by-feed': 'each feed, with what is next' }],
   ['restart', 'Playing a finished one', { beginning: 'starts from the beginning', 'where-stopped': 'carries on where it stopped' }],
   ['repeat', 'When one ends', { off: 'stop', one: 'play it again', shelf: 'play the next on the shelf' }],
   ['speed', 'Speed', { min: 0.25, max: 4, step: 0.05 }],
@@ -2509,7 +2545,7 @@ function shelfSettings(shelf) {
   dialog(
     h('h3', {}, 'How this shelf treats things'),
     h('label', {}, 'Name', h('input', { type: 'text', value: shelf.name, onchange: (e) => set('name', e.target.value) })),
-    ...group('What is on it', ['finished', 'finished-days', 'order', 'count-new']),
+    ...group('What is on it', ['finished', 'finished-days', 'order', 'show', 'count-new']),
     ...group('Playing', ['restart', 'repeat', 'speed', 'skip-back', 'skip-forward']),
     ...group('Downloads', ['download', 'download-count', 'remove', 'remove-days']),
     ...group('Reading', ['pictures']),

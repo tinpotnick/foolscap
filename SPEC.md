@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 43, 2026-12-14. Built: the playback spike (§9.1), the core with its
+Draft 44, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -72,6 +72,7 @@ Settings a shelf has:
 |---|---|
 | When finished | goes away / stays for a while (a number of days, a week unless changed) / stays |
 | Order | newest first / oldest first / as arranged by hand |
+| Show | everything in one list / each feed, with what is next |
 | Starting a finished one | from the beginning / where it stopped |
 | Repeat | off / this one / the shelf |
 | Speed, skip back, skip forward | per shelf, so lessons can be slow with a 5 second skip |
@@ -79,6 +80,20 @@ Settings a shelf has:
 | Removing downloads | after finishing / *n* days after finishing / never (§9.4) |
 | New entries | counted as unread / not counted |
 | Pictures in articles | ask each time / show them / leave them out (§9.2) |
+
+**Each feed, with what is next (decided 2026-12-15, from use).** A
+shelf of serials read as one list is two hundred episodes of one
+followed by two hundred of the next, whatever the order: such feeds
+arrive all at once. Shown by feed, the shelf is one pane for each
+feed, made as a shelf is on the phone's first screen: its cover
+beside as much of what it says of itself as fits, its name on the
+lip with how many wait, and along the bottom, marked Next, the one
+entry that is next: the one part heard, or else the first not
+finished in the shelf's order. Pressing the cover or the lip opens
+that feed's own list. The
+feed being worked through comes first, then those heard from most
+lately. Keep starts this way; News and Study, and a shelf newly
+made, are one list.
 
 **Pinning.** Any entry can be pinned. Study is the reason: a lesson is
 worked on over days or weeks, and should not have to be found again each

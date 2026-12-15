@@ -7,6 +7,7 @@ const nearEnd = (page) => page.evaluate(() => { document.getElementById('audio')
 
 test('things are lined up from a page or a row, put in order, and play one after another across shelves', async ({ page, device }) => {
   await device.follow(device.podcast, 'keep'); // Keep stops when one ends
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   await device.follow(device.quiet, 'news');
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();

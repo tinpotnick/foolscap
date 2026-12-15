@@ -389,6 +389,7 @@ test('the lesser things to do are under More, out of the way', async ({ page, de
 
 test('an entry says what is so in one line, with the rest under its three dots', async ({ page, device }) => {
   await device.follow(device.podcast, 'keep');
+  await device.call('shelf_set', { shelf: 'keep', setting: 'show', value: 'list' }); // one list: by feed has a test of its own
   await page.goto(device.url);
   await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
   await page.locator('#entries').getByText('Lesson 2: Greetings').click();
@@ -500,4 +501,50 @@ test('on a phone, a page asked for from the side menu takes the menu\'s place', 
   await expect(page.locator('#list-heading')).toHaveText('Cooking');
   await page.goBack();
   await expect(page.locator('#home')).toBeVisible();
+});
+
+test('Keep shows each feed with what is next, and a shelf can be set either way', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await device.follow(device.blog, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  // One line for each feed, and under it the one entry that is next.
+  await expect(page.locator('#entries .pane .pane-bar b')).toHaveText(['A Small Blog', 'Arabic in Ten Minutes']);
+  await expect(page.locator('#entries .pane-next i')).toHaveText(['Next', 'Next']);
+  await expect(page.locator('#entries .pane-next .title')).toHaveCount(2);
+  await expect(page.locator('#list-sub')).toContainText('by feed');
+  const lessons = page.locator('#entries .pane', { hasText: 'Arabic in Ten Minutes' });
+  // What the feed says of itself is in its pane, with its cover.
+  await expect(lessons.locator('.pane-top .about')).toContainText('Short lessons');
+  await expect(lessons.locator('.pane-top .art')).toBeVisible();
+  const waiting = (await device.entries({ feed: (await device.call('overview')).shelves.find((s) => s.id === 'keep').feeds.find((f) => f.title.startsWith('Arabic')).id, everything: true })).length;
+  await expect(lessons.locator('.pane-bar span')).toHaveText(`${waiting} waiting`);
+
+  // Part heard, a feed comes first and that entry is what is next.
+  const all = await device.entries({ shelf: 'keep', everything: true });
+  const lesson = all.find((e) => e.title.startsWith('Lesson 1'));
+  await device.call('position', { key: lesson.key, seconds: 4 });
+  await page.reload();
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await expect(page.locator('#entries .pane-bar b').first()).toHaveText('Arabic in Ten Minutes');
+  await expect(page.locator('#entries .pane-next .title').first()).toHaveText(lesson.title);
+  // What is next opens as any entry does.
+  await page.locator('#entries .pane-next .what').first().click();
+  await expect(page.locator('#entry-body h2')).toHaveText(lesson.title);
+
+  // The feed's line opens its own list, with everything in it.
+  await page.locator('#entries .pane', { hasText: 'Arabic in Ten Minutes' }).locator('.pane-bar').click();
+  await expect(page.locator('#list-heading')).toHaveText('Arabic in Ten Minutes');
+  await expect(page.locator('#entries .pane')).toHaveCount(0);
+  await expect(page.locator('#entries li .title')).toHaveCount(waiting);
+
+  // Set to one list in the shelf's settings, it is one list.
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await page.getByRole('button', { name: 'Shelf settings' }).click();
+  await page.locator('.sheet label', { hasText: /^Show/ }).locator('select').selectOption('list');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#entries .pane')).toHaveCount(0);
+  await expect(page.locator('#entries li .title').first()).toBeVisible();
+  // News starts as one list.
+  expect((await device.call('entries', { shelf: 'news' })).groups).toBeNull();
 });

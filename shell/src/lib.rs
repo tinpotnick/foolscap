@@ -5,7 +5,7 @@
 //! The library is held behind a lock that is let go while anything is
 //! fetched, so a slow site never freezes the interface.
 
-use foolscap_core::library::{Finished, Library, Scope};
+use foolscap_core::library::{Finished, Library, Scope, Show};
 use base64::Engine;
 use foolscap_core::{feed, net, opml, Entry, Shelf};
 use serde_json::{json, Value};
@@ -671,7 +671,13 @@ impl Shell {
             _ => return Err("the interface did not say which shelf or feed".into()),
         };
         let limit = args["limit"].as_u64().unwrap_or(200) as usize;
+        // A shelf shown by feed: each feed, with what is next (SPEC.md §4).
+        let groups = match (args["feed"].as_str(), shelf.show) {
+            (None, Show::ByFeed) => Some(by_feed(&plain(library.entries(Scope::Shelf(&shelf.id), true))?, &shelf)),
+            _ => None,
+        };
         Ok(json!({
+            "groups": groups,
             "heading": heading,
             "shelf": { "id": shelf.id, "name": shelf.name, "settings": settings(&shelf) },
             "total": entries.len(),
@@ -1107,6 +1113,51 @@ fn about(description: &str) -> String {
         Some((at, _)) => format!("{}…", words[..at].trim_end()),
         None => words,
     }
+}
+
+/// A shelf's entries, in its own order, as one line for each feed: how
+/// many wait, and the one that is next. The feed being worked through
+/// comes first, then those heard from most lately.
+fn by_feed(entries: &[Entry], shelf: &Shelf) -> Value {
+    struct Group<'a> {
+        feed: &'a str,
+        title: &'a str,
+        waiting: usize,
+        part: Option<&'a Entry>,
+        first: Option<&'a Entry>,
+        heard: i64,
+    }
+    let mut groups: Vec<Group> = Vec::new();
+    for e in entries {
+        let at = match groups.iter().position(|g| g.feed == e.feed) {
+            Some(at) => at,
+            None => {
+                groups.push(Group { feed: &e.feed, title: &e.feed_title, waiting: 0, part: None, first: None, heard: 0 });
+                groups.len() - 1
+            }
+        };
+        let group = &mut groups[at];
+        group.heard = group.heard.max(e.last_finished.unwrap_or(0));
+        // What was there before the feed was followed waits only where
+        // finished things stay.
+        if e.done || (e.before && shelf.finished != Finished::Stays && !e.pinned) {
+            continue;
+        }
+        group.waiting += 1;
+        if e.position > 0.0 && group.part.is_none() {
+            group.part = Some(e);
+        }
+        if group.first.is_none() {
+            group.first = Some(e);
+        }
+    }
+    groups.sort_by(|a, b| {
+        (b.part.is_some(), b.waiting > 0, b.heard).cmp(&(a.part.is_some(), a.waiting > 0, a.heard)).then(a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+    });
+    groups
+        .iter()
+        .map(|g| json!({ "feed": g.feed, "title": g.title, "waiting": g.waiting, "next": g.part.or(g.first).map(line) }))
+        .collect()
 }
 
 /// An entry as a line in a list.
