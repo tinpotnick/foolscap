@@ -496,9 +496,12 @@ function openClip(id) {
   state.clip = clip;
   state.open = null;
   state.entryMenu = null;
+  const fresh = $('entry-body').dataset.key !== `clip:${clip.id}`;
   drawEntry();
   drawList();
   pane('entry');
+  // At its top, as an entry is (see openEntry).
+  if (fresh) $('entry').scrollTop = 0;
 }
 
 // After anything about clips changes: the scrapbook, the clip or entry
@@ -1089,9 +1092,14 @@ async function openEntry(key) {
     if (line) Object.assign(line, { done: true, times: e.times });
     loadOverview();
   }
+  const fresh = $('entry-body').dataset.key !== e.key;
   drawEntry();
   drawList();
   pane('entry');
+  // On a phone the page was out of sight while it was drawn, and a page
+  // out of sight cannot be moved: it would come back where the last
+  // thing read was left. Put it at the top now that it can be seen.
+  if (fresh) $('entry').scrollTop = 0;
   // In a feed set to whole articles, one that has not been fetched yet is
   // fetched on being opened. If there is no connection, the feed's own
   // words are what is shown.

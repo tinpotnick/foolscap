@@ -548,3 +548,24 @@ test('Keep shows each feed with what is next, and a shelf can be set either way'
   // News starts as one list.
   expect((await device.call('entries', { shelf: 'news' })).groups).toBeNull();
 });
+
+test('on a phone an article opens at its top, wherever the last one was left', async ({ page, device }) => {
+  // Found in use: the next article opened part way down, where the last was left.
+  await page.setViewportSize({ width: 360, height: 220 });
+  await device.follow(device.blog);
+  await page.goto(device.url);
+  await page.locator('#home .bar:not(.plain)', { hasText: 'News' }).click();
+  await page.locator('#entries').getByText('On keeping things').click();
+  await expect(page.locator('#entry-body h2')).toHaveText('On keeping things');
+  await page.locator('#entry-body h2').hover();
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.locator('#entry').evaluate((el) => el.scrollTop)).toBeGreaterThan(40);
+  // Back as the phone's own way back goes.
+  await page.goBack();
+  await expect(page.locator('#list')).toBeVisible();
+  await page.locator('#entries').getByText('First post').click();
+  await expect(page.locator('#entry-body h2')).toHaveText('First post');
+  // It is long enough to have been left part way down, had it been.
+  expect(await page.locator('#entry').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(40);
+  expect(await page.locator('#entry').evaluate((el) => el.scrollTop)).toBe(0);
+});
