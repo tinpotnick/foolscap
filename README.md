@@ -9,6 +9,7 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-2f6f3a"></a>
   <img alt="Runs on Linux and Android" src="https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20Android-ab3c1d">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202-665e54">
+  <img alt="Works with Android Auto" src="https://img.shields.io/badge/in%20the%20car-Android%20Auto-37733f">
   <img alt="No account needed" src="https://img.shields.io/badge/account-none-8f4c9a">
 </p>
 
@@ -38,6 +39,8 @@ Foolscap is the other way round:
   shelves, and each shelf has its own rules.
 - **Podcasts and blogs are the same thing.** Both are feeds. One app
   follows both, and nobody ranks them.
+- **It goes where you listen.** On the computer, on the phone with the
+  screen off, and on the car's screen with **Android Auto**.
 - **It is all on your device.** There is no Foolscap server and no
   Foolscap account. The app talks to the feeds you follow and to nobody
   else, unless you ask it to.
@@ -88,6 +91,26 @@ can be kept on another shelf apart from its feed.
 - **Sleep timer**, and an "up next" line that plays across shelves.
 - **Plays with the app off the screen** on Android, with lock screen and
   headphone controls.
+
+### In the car, with Android Auto
+
+Foolscap shows on the car's screen among its players, and nothing on
+the phone needs touching:
+
+- **Next** is what you would have played anyway: what is lined up, what
+  was left part way, then each feed's next episode.
+- **Shelves** open to their feeds, with covers, and each feed to its
+  episodes in the shelf's own order.
+- **On this phone** is what is downloaded, for a road with no signal.
+
+What you choose plays from where you left it, at its shelf's speed, and
+what follows it plays after it, so there is nothing to choose again
+while driving. It works with the app closed, and what you heard in the
+car is recorded when the app is next opened.
+
+New, and not yet tried in a real car. Until Foolscap comes from an app
+shop, Android Auto shows it only with "Unknown sources" switched on in
+Android Auto's developer settings.
 
 ### A scrapbook
 
@@ -145,6 +168,8 @@ Built and in daily use:
 - Shelves and their rules; podcasts and articles together
 - The player: speed, skips, A–B repeat, sleep timer, up next
 - Downloads, and looking for new things in the background on Android
+- Android Auto: choosing what to play from the car's screen (new, not
+  yet tried in a real car)
 - Clips and the scrapbook
 - Discover: lists, the open index, search by name, a look before following
 - Whole articles, pictures held back, OPML import and export
@@ -236,4 +261,4 @@ their names and covers are their own.
 <sub>Keywords: podcast player, podcast app, podcatcher, RSS reader, feed
 reader, Atom, JSON Feed, OPML, offline, local-first, privacy, no
 account, open source, self-contained, language learning, A–B repeat,
-variable speed, Tauri, Rust, Android, Linux.</sub>
+variable speed, Android Auto, car, Tauri, Rust, Android, Linux.</sub>

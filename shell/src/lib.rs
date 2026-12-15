@@ -52,6 +52,9 @@ struct Work {
     /// When each download was last played from, so it is not removed
     /// from under the player.
     served: HashMap<String, Instant>,
+    /// Kept for a car's screen (`keep_for_car`), and as of which change.
+    car: bool,
+    car_at: Option<u64>,
     /// Since when a look for new things has reached nothing at all.
     dark: Option<Instant>,
     /// When each feed was last tried, so a failing one is not hammered.
@@ -198,6 +201,7 @@ impl Shell {
                     shell.fetch_wholes();
                     shell.run_downloads();
                     shell.cut_clips();
+                    shell.write_for_car();
                 }
                 let mut work = shell.work();
                 if !work.nudged {
@@ -218,6 +222,102 @@ impl Shell {
         self.fetch_wholes();
         self.run_downloads();
         self.work().until = None;
+        self.write_for_car();
+    }
+
+    /// From now on, keep beside the store what a car's screen is to show
+    /// (SPEC.md §9.2b): `car.json`, and each feed's cover in `car/`. The
+    /// phone's player reads them, being a process of its own that may be
+    /// asked by a car when the app is not open.
+    pub fn keep_for_car(&self) {
+        self.work().car = true;
+        self.write_for_car();
+    }
+
+    fn write_for_car(&self) {
+        {
+            let mut work = self.work();
+            if !work.car || work.car_at == Some(work.changed) {
+                return;
+            }
+            work.car_at = Some(work.changed);
+        }
+        let Ok(list) = self.for_car() else { return };
+        let draft = self.dir.join("car.json.part");
+        if std::fs::write(&draft, list.to_string()).is_ok() {
+            let _ = std::fs::rename(&draft, self.dir.join("car.json"));
+        }
+    }
+
+    /// What can be played, laid out for choosing at a glance: what is
+    /// next, each shelf by feed, and what is on this device. Only what
+    /// has audio; each with all the player needs to begin it.
+    pub fn for_car(&self) -> Reply {
+        const EACH: usize = 25;
+        let library = self.library();
+        let shelves = plain(library.shelves())?;
+        let covers = self.dir.join("car");
+        let _ = std::fs::create_dir_all(&covers);
+        let item = |e: &Entry| -> Option<Value> {
+            let address = e.audio.clone()?;
+            let shelf = shelves.iter().find(|s| s.id == e.shelf)?;
+            let file = if e.downloaded { self.path_of(library.download_file(&e.key).ok()?.as_deref()) } else { None };
+            Some(json!({
+                "key": e.key, "title": e.title, "feed": e.feed, "feedTitle": e.feed_title,
+                "url": file.unwrap_or(address),
+                "position": (library.start_position(&e.key).unwrap_or(0.0) * 1000.0) as i64,
+                "speed": shelf.speed, "back": shelf.skip_back * 1000, "forward": shelf.skip_forward * 1000,
+            }))
+        };
+        let mut next: Vec<Value> = plain(library.up_next())?.iter().filter_map(&item).collect();
+        let mut held = Vec::new();
+        let mut out = Vec::new();
+        for shelf in &shelves {
+            let entries = plain(library.entries(Scope::Shelf(&shelf.id), true))?;
+            let waits = |e: &&Entry| !e.done && (!e.before || shelf.finished == Finished::Stays || e.pinned);
+            let mut feeds: Vec<(String, String, Vec<&Entry>)> = Vec::new();
+            for e in entries.iter().filter(|e| e.audio.is_some()) {
+                if e.downloaded {
+                    held.extend(item(e));
+                }
+                match feeds.iter_mut().find(|(id, ..)| *id == e.feed) {
+                    Some((.., list)) => list.push(e),
+                    None => feeds.push((e.feed.clone(), e.feed_title.clone(), vec![e])),
+                }
+            }
+            let mut shown = Vec::new();
+            for (id, title, list) in feeds {
+                // What waits, in the shelf's order; all of it where nothing does.
+                let waiting: Vec<&Entry> = list.iter().copied().filter(waits).collect();
+                let part = waiting.iter().find(|e| e.position > 0.0).copied();
+                let from = if waiting.is_empty() { list } else { waiting };
+                // Part heard, a feed's one comes first among what is next.
+                if let Some(first) = part.or(from.first().copied()).filter(|e| !e.done) {
+                    if !next.iter().any(|n| n["key"] == first.key) {
+                        match (part.is_some(), item(first)) {
+                            (true, Some(it)) => next.insert(0, it),
+                            (false, Some(it)) => next.push(it),
+                            _ => {}
+                        }
+                    }
+                }
+                let cover = covers.join(format!("{id}.png"));
+                if !cover.exists() {
+                    if let Ok(Some(picture)) = library.cover(&id) {
+                        let _ = std::fs::write(&cover, picture);
+                    }
+                }
+                shown.push(json!({
+                    "id": id, "title": title,
+                    "cover": cover.exists().then(|| cover.display().to_string()),
+                    "entries": from.iter().take(EACH).filter_map(|e| item(e)).collect::<Vec<_>>(),
+                }));
+            }
+            out.push(json!({ "id": shelf.id, "name": shelf.name, "feeds": shown }));
+        }
+        next.truncate(30);
+        held.truncate(60);
+        Ok(json!({ "next": next, "held": held, "shelves": out }))
     }
 
     /// Told by the device: whether its connection is paid for by the

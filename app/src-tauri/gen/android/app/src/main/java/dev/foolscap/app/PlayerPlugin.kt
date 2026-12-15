@@ -229,6 +229,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
           out.put("position", words.getLong("position"))
           out.put("ended", words.getBoolean("ended"))
           out.put("done", words.optJSONArray("done") ?: org.json.JSONArray())
+          out.put("parted", words.optJSONArray("parted") ?: org.json.JSONArray())
         }
       } catch (e: Exception) {
         // Nothing was left, or it could not be read; either way there is nothing to record.
