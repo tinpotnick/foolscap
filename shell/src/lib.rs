@@ -1365,7 +1365,80 @@ pub fn safe_html(html: &str, page: Option<&str>) -> String {
     if let Some(base) = page.and_then(|p| ammonia::Url::parse(p).ok()) {
         cleaner.url_relative(ammonia::UrlRelative::RewriteWithBase(base));
     }
-    cleaner.clean(html).to_string()
+    cleaner.add_allowed_classes("p", &[EMBEDDED]);
+    // Before the cleaning, so that what is put in is cleaned with the rest.
+    cleaner.clean(&frames_as_links(html)).to_string()
+}
+
+/// The class of a paragraph standing where something was embedded.
+const EMBEDDED: &str = "embedded";
+
+/// A frame (a video, most often) is never shown: it is someone else's
+/// page running inside this one. In its place goes a link to what it
+/// held, to open in the browser or the app that plays it.
+fn frames_as_links(html: &str) -> String {
+    let lower = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    while let Some(found) = lower[at..].find("<iframe") {
+        let start = at + found;
+        out.push_str(&html[at..start]);
+        let Some(tag_end) = lower[start..].find('>').map(|n| start + n + 1) else {
+            at = html.len();
+            break;
+        };
+        let tag = &html[start..tag_end];
+        // To the end of the frame, whatever it holds.
+        at = lower[tag_end..].find("</iframe>").map_or(tag_end, |n| tag_end + n + "</iframe>".len());
+        if let Some((address, words)) = attribute(tag, "src").and_then(|src| embedded(&src)) {
+            let address = address.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;");
+            out.push_str(&format!("<p class=\"{EMBEDDED}\"><a href=\"{address}\">{words}</a></p>"));
+        }
+    }
+    out.push_str(&html[at..]);
+    out
+}
+
+/// One attribute of a tag as written, with `&amp;` read back.
+fn attribute(tag: &str, name: &str) -> Option<String> {
+    let lower = tag.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(found) = lower[from..].find(name) {
+        let begin = from + found;
+        from = begin + name.len();
+        let before = lower[..begin].chars().next_back()?;
+        let rest = tag[from..].trim_start();
+        if !before.is_whitespace() || !rest.starts_with('=') {
+            continue;
+        }
+        let value = rest[1..].trim_start();
+        let quote = value.chars().next()?;
+        let value = if quote == '"' || quote == '\'' {
+            &value[1..1 + value[1..].find(quote)?]
+        } else {
+            value.split(|c: char| c.is_whitespace() || c == '>').next()?
+        };
+        return Some(value.replace("&amp;", "&"));
+    }
+    None
+}
+
+/// Where a frame's address leads for a person, and the words for it.
+fn embedded(src: &str) -> Option<(String, String)> {
+    let src = src.trim();
+    let whole = if src.starts_with("//") { format!("https:{src}") } else { src.to_string() };
+    let url = ammonia::Url::parse(&whole).ok().filter(|u| matches!(u.scheme(), "http" | "https"))?;
+    let host = url.host_str()?.trim_start_matches("www.").to_string();
+    let last = url.path_segments().and_then(|mut s| s.next_back()).unwrap_or("").to_string();
+    let id_like = !last.is_empty() && last.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    Some(match host.as_str() {
+        "youtube.com" | "youtube-nocookie.com" if url.path().starts_with("/embed/") && id_like && last != "videoseries" => {
+            (format!("https://www.youtube.com/watch?v={last}"), "Watch the video on YouTube".to_string())
+        }
+        "youtube.com" | "youtube-nocookie.com" | "youtu.be" => (whole, "Watch the video on YouTube".to_string()),
+        "player.vimeo.com" if id_like => (format!("https://vimeo.com/{last}"), "Watch the video on Vimeo".to_string()),
+        _ => (whole, format!("Open what was embedded here, from {host}")),
+    })
 }
 
 #[cfg(test)]
@@ -1401,6 +1474,24 @@ mod tests {
         assert!(clean.contains(r#"src="https://blog.example.net/pic.png""#));
         assert!(clean.contains(r#"href="https://blog.example.net/posts/next""#));
         for gone in ["script", "steal", "iframe", "onclick", "onerror", "javascript", "style"] {
+            assert!(!clean.contains(gone), "{gone} survived: {clean}");
+        }
+        // The frame is not shown, and what it held is a link in its place.
+        assert!(clean.contains(r#"<p class="embedded"><a href="https://evil.example" rel="noopener noreferrer">Open what was embedded here, from evil.example</a></p>"#), "{clean}");
+    }
+
+    #[test]
+    fn a_video_in_a_frame_becomes_a_link_to_watch_it() {
+        // Found in use: an article with a YouTube video in it showed nothing there.
+        let clean = safe_html(
+            r#"<p>Before</p><IFRAME width="560" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed&amp;rel=0" allowfullscreen>no frames</IFRAME><p>After</p>
+               <iframe src='//player.vimeo.com/video/76979871'></iframe>
+               <iframe src="javascript:steal()"></iframe><iframe></iframe><iframe src="https://x.example/a&quot;onmouseover=&quot;steal()">"#,
+            None,
+        );
+        assert!(clean.contains(r#"<p>Before</p><p class="embedded"><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" rel="noopener noreferrer">Watch the video on YouTube</a></p><p>After</p>"#), "{clean}");
+        assert!(clean.contains(r#"<a href="https://vimeo.com/76979871" rel="noopener noreferrer">Watch the video on Vimeo</a>"#), "{clean}");
+        for gone in ["iframe", "IFRAME", "no frames", "javascript", "onmouseover=\"steal", "allowfullscreen"] {
             assert!(!clean.contains(gone), "{gone} survived: {clean}");
         }
     }

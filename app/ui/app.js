@@ -1132,6 +1132,8 @@ function drawEntry() {
   const pictures = holdPictures(holder.content, e.picturesHeld ?? {});
   words.append(holder.content);
   for (const c of e.clips ?? []) if (!c.sound) markPassage(words, c.passage);
+  // A link leaves the app, and says so.
+  for (const a of words.querySelectorAll('a[href]')) a.title = 'Opens in your browser';
   words.addEventListener('click', (ev) => {
     const a = ev.target.closest('a[href]');
     if (!a) return;

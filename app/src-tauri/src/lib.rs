@@ -78,11 +78,15 @@ async fn call(app: tauri::State<'_, App>, command: String, args: Option<Value>) 
 
 /// Open a web address in the person's own browser. Only web addresses.
 #[tauri::command]
-fn open_link(address: String) -> Result<(), String> {
+fn open_link(handle: tauri::AppHandle, address: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
     if !(address.starts_with("https://") || address.starts_with("http://")) {
         return Err("that is not a web address".into());
     }
-    tauri_plugin_opener::open_url(address, None::<&str>).map_err(|e| format!("could not open the browser ({e})"))
+    // Through the app's own opener: on a phone that is the only way out
+    // (found in use, where links did nothing), and it is what hands a
+    // video's address to the app that plays it.
+    handle.opener().open_url(address, None::<&str>).map_err(|e| format!("could not open the browser ({e})"))
 }
 
 /// Write everything followed as an OPML file in Downloads. Gives its name.

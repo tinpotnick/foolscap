@@ -310,6 +310,13 @@ dialog input[type=text] { border: 0; border-radius: 12px; background: var(--bg);
 .words img:not([src]):not([srcset]) { display: none; }
 .words img, .words video { max-width: 100%; height: auto; border-radius: 12px; }
 .words a { color: var(--acc); text-underline-offset: 2px; }
+/* A link leaves the app: the mark says so before it is pressed. */
+.words a[href]::after { content: "\2197"; font-size: .72em; margin-inline-start: .12em; vertical-align: .25em; text-decoration: none; display: inline-block; }
+.words a[href]:has(img)::after { content: none; }
+/* Where a video or something else was embedded: a way out to it. */
+.words .embedded a { display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--low, var(--wash)); text-decoration: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 600; font-size: .92rem; }
+.words .embedded a::before { content: ""; flex: none; width: 0; height: 0; border-block: .42rem solid transparent; border-inline-start: .7rem solid currentColor; }
+.words .embedded a::after { margin-inline-start: auto; font-size: 1em; vertical-align: 0; }
 .words h1, .words h2, .words h3 { line-height: 1.25; letter-spacing: -.01em; margin: 1.6em 0 .5em; }
 .words h1 { font-size: 1.5em; } .words h2 { font-size: 1.3em; } .words h3 { font-size: 1.12em; }
 .words pre { overflow-x: auto; background: var(--bg); padding: .8rem 1rem; border-radius: 12px; font-size: .85rem; line-height: 1.5; }

@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 48, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 49, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1265,6 +1265,15 @@ next opened, however long the device waits between looks: found in
 use, where looking once a day left the mark standing for a day. A download that
 could not reach its site is tried again after ten minutes, not an
 hour.
+
+**Links, and what was embedded (2026-12-15, from use).** A link in
+an article opens in the person's browser, or in the app that takes
+such a link (a video's own app, say). It is not asked about each
+time: a small arrow after the link says before it is pressed that it
+leaves the app. A frame in an article (a video, most often) is never
+shown, being someone else's page run inside this one. In its place
+is a line to press, "Watch the video on YouTube" or "Open what was
+embedded here, from" its site, which leaves the app the same way.
 
 ### 9.5 Whole articles
 
