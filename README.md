@@ -1,62 +1,239 @@
-# Foolscap
+<h1 align="center">Foolscap</h1>
 
-**A podcast player and feed reader that is yours.** No account, no
-server, and nobody in the middle deciding what you see.
+<p align="center">
+  <b>A podcast player and feed reader that is yours.</b><br>
+  No account. No server. No subscription. Nobody in the middle deciding what you see.
+</p>
 
-> **Early days.** There is a desktop app and a first Android app, both
-> for trying things out, and a command line. Nothing to install yet:
-> they are built from this code.
+<p align="center">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-2f6f3a"></a>
+  <img alt="Runs on Linux and Android" src="https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20Android-ab3c1d">
+  <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202-665e54">
+  <img alt="No account needed" src="https://img.shields.io/badge/account-none-8f4c9a">
+</p>
 
-## What it is for
+<p align="center">
+  <img alt="Foolscap on a computer: shelves on the left, a language course in the middle, a lesson open on the right and playing at 0.8 speed" src="docs/screens/desktop-study.png" width="900">
+</p>
 
-- **It does not assume everything is news.** Each shelf says how its
-  contents are treated: news to get through and clear, a music show to
-  come back to, a language lesson to hear ten times, slowly, with a count
-  of how often you have.
-- **Podcasts and blogs together.** Both are feeds; one app follows both.
-- **Finding things without a ranking.** Lists that people publish, and
-  what the feeds you already follow recommend. No chart, no "for you".
-- **Keeping the part that mattered.** A passage or a stretch of audio,
-  cut out and kept in one scrapbook.
-- **Your phone and computer in step** over your home network, with
-  nothing stored anywhere else.
+> **Early days.** Foolscap is used every day by the person who makes
+> it, on a Linux computer and an Android phone. There is nothing to
+> download yet: for now it is built from this code. If that is not for
+> you, star the page and come back.
 
-Only the first two are built. The design, and what is and is not done,
-is in [SPEC.md](SPEC.md).
+## Why
 
-## Trying the desktop app
+Most podcast apps treat everything as news: a list, newest first, to be
+got through and cleared. That suits the news. It does not suit a history
+series you want to keep, a serial with two hundred episodes, or a
+language lesson you mean to hear ten times, slowly.
+
+And most of them want you to sign in. Your subscriptions, what you
+heard and when, live on someone else's computer, and the app's front
+page is a chart they chose.
+
+Foolscap is the other way round:
+
+- **What you follow is treated the way you mean it.** Things live on
+  shelves, and each shelf has its own rules.
+- **Podcasts and blogs are the same thing.** Both are feeds. One app
+  follows both, and nobody ranks them.
+- **It is all on your device.** There is no Foolscap server and no
+  Foolscap account. The app talks to the feeds you follow and to nobody
+  else, unless you ask it to.
+
+## What is different
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<img alt="The phone's first screen: News, Keep and Study, each a tray of covers with what is next" src="docs/screens/phone-shelves.png">
+</td>
+<td width="33%" valign="top">
+<img alt="A shelf shown by feed: one pane for each podcast, with how many wait and the next episode" src="docs/screens/phone-by-feed.png">
+</td>
+<td width="33%" valign="top">
+<img alt="The player on a lesson: slowed to 0.8, five and ten second skips, a stretch on repeat, clip and sleep" src="docs/screens/phone-player.png">
+</td>
+</tr>
+<tr>
+<td valign="top"><b>Shelves, not one long list.</b> News, Keep and Study to begin with; make your own.</td>
+<td valign="top"><b>Serials stay in order.</b> A shelf can show each feed with the one episode that is next.</td>
+<td valign="top"><b>A player for learning.</b> Slow it down, skip back five seconds, loop a phrase from A to B.</td>
+</tr>
+</table>
+
+### Shelves that behave differently
+
+Each shelf says how its contents are treated:
+
+| | News | Keep | Study |
+|---|---|---|---|
+| When finished | it goes away | it stays | it stays |
+| Order | newest first | each feed, with what is next | oldest first |
+| When one ends | stop | stop | play it again |
+| Speed and skips | 1×, 10 s back, 30 s on | the same | 0.8×, 5 s back, 10 s on |
+| Downloads | the next few | only when asked | the next few |
+
+Every one of those can be changed, shelf by shelf, and a single episode
+can be kept on another shelf apart from its feed.
+
+### A player made for hearing things more than once
+
+- **A–B repeat:** mark two points and that stretch plays over and over.
+- **Speed per shelf**, with the voice kept at its own pitch.
+- **Skips per shelf:** five seconds back is right for a lesson, thirty
+  on for a news show.
+- **A count of how often** you have heard or read each thing, and when.
+- **Sleep timer**, and an "up next" line that plays across shelves.
+- **Plays with the app off the screen** on Android, with lock screen and
+  headphone controls.
+
+### A scrapbook
+
+Cut out the last thirty seconds, or the stretch between A and B, or a
+passage of an article, and keep it. Clips live in one scrapbook under
+headings of your own, and each keeps its own audio so it still plays
+when the episode has gone.
+
+### Reading, as well as listening
+
+<p align="center">
+  <img alt="An article open beside its feed's list" src="docs/screens/desktop-reading.png" width="900">
+</p>
+
+- Follow any site with a feed: **RSS, Atom or JSON Feed**. Give the
+  site's address and Foolscap finds the feed.
+- Where a feed carries only the opening of each article, Foolscap can
+  **fetch the whole article** from the site.
+- **Pictures are held back until you ask**, once or for a whole shelf,
+  so reading a thing does not tell ten other companies that you did.
+- A feed's HTML is cleaned before it is shown: no scripts, no styles,
+  no frames. A video in an article becomes a link to watch it.
+
+### Finding things, without a chart
+
+<p align="center">
+  <img alt="Discover: a box for a name or an address, and lists to browse" src="docs/screens/desktop-discover.png" width="900">
+</p>
+
+- **Lists that people keep.** A list is an OPML file at an address:
+  someone's own choice of feeds. Follow a list and you are shown what
+  its keeper adds. Share a shelf of your own as one.
+- **An open index** of lists by subject comes with the app: podcasts,
+  news from large and small newsrooms, long reads, science, languages.
+- **Search by name** looks in the lists on your device first. Apple's
+  catalogue or [fyyd](https://fyyd.de) is asked only when you say so,
+  and is sent the words you typed and nothing else.
+- **Links open in it.** A `feed:` or `podcast:` link pressed in a
+  browser, or an address shared to it, is shown in Foolscap.
+
+### Private by construction
+
+- **No account and no server.** There is nothing to sign in to because
+  there is nowhere to sign in.
+- **No tracking, no analytics, no adverts** in the app.
+- **Works offline.** Downloads and articles are kept on the device, and
+  what your shelves download waits for wi-fi unless you say otherwise.
+- **Your data is yours to take.** Import and export OPML, so moving in
+  from another app, or out again, is one file.
+
+## What is built, and what is not
+
+Built and in daily use:
+
+- Shelves and their rules; podcasts and articles together
+- The player: speed, skips, A–B repeat, sleep timer, up next
+- Downloads, and looking for new things in the background on Android
+- Clips and the scrapbook
+- Discover: lists, the open index, search by name, a look before following
+- Whole articles, pictures held back, OPML import and export
+- A desktop app (Linux) and an Android app, from the same code
+- A command line over the same core
+
+Not built yet:
+
+- **Keeping a phone and a computer in step** over your own network,
+  with nothing stored anywhere else. Designed, not written.
+- **Recommendations from the feeds you follow** (a podcast's own
+  "podroll").
+- **Installers and app-store releases.** Windows and macOS should work,
+  being Tauri, but have not been tried. There is no iOS app.
+
+The design, the reasons for each decision, and what is and is not done
+are in [SPEC.md](SPEC.md).
+
+## Try it
+
+You need [Rust](https://rustup.rs), Node.js, and the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/) for your
+system.
+
+**The desktop app**
 
     cd app
     npm install
     npm run tauri dev
 
-Or, to work on the interface in a browser with nothing to rebuild:
+**The Android app** (with the Android SDK and NDK set up for Tauri)
+
+    cd app
+    npm run tauri android build -- --debug --apk --target aarch64
+
+**The interface in a browser**, with nothing to rebuild between changes:
 
     cargo run -p foolscap-shell --example bridge -- /tmp/foolscap-dev app/ui
     # then open http://127.0.0.1:7879/
 
-Tests: `cargo test`, and `npm run test:screens` in `app/`.
-
-## Trying the core from the command line
+**The command line**
 
     cargo build
     alias foolscap=$PWD/target/debug/foolscap
 
     foolscap add https://podcasts.files.bbci.co.uk/b006qykl.rss --shelf Keep
     foolscap add simonwillison.net          # a site's address will do
-    foolscap list                           # every shelf
     foolscap list Keep -n 5
-    foolscap show <entry>                   # the eight characters at the start of a line
-    foolscap done <entry>
-    foolscap keep <entry> Study             # one episode, apart from its feed
-    foolscap shelves                        # how each shelf treats things
     foolscap shelf set Study speed 0.7
     foolscap import pocketcasts.opml --shelf News
     foolscap export -o mine.opml
 
-It keeps its store in `~/.local/share/foolscap`, or the folder given with
-`-C`. The command line plays nothing; it is the part underneath.
+It keeps its store in `~/.local/share/foolscap`, or the folder given
+with `-C`. The command line plays nothing; it is the part underneath.
+
+## How it is made
+
+| Folder | What is in it |
+|---|---|
+| `core/` | Feeds, shelves and state, in Rust. What is yours is recorded as numbered changes, ready to be shared between devices. No interface. |
+| `cli/` | The core on the command line. |
+| `shell/` | Everything the app does short of drawing it, and a small bridge for working on the interface in a browser. |
+| `app/ui` | The interface: plain HTML, CSS and JavaScript. No framework and no build step. |
+| `app/src-tauri` | The window, with [Tauri 2](https://tauri.app). On Android, a media service that plays with the app closed. |
+| `index/` | The open index: lists of feeds by subject, as OPML. |
+
+Two test suites, both to pass before a change goes in: `cargo test`, and
+`npm run test:screens` in `app/` (Playwright, against the real
+interface). The tests never touch the network.
+
+## Helping
+
+Faults and ideas are welcome as
+[issues](https://github.com/tinpotnick/foolscap/issues). If you would
+like to change something, read [SPEC.md](SPEC.md) first: it is the
+record of what was decided and why, and a change in behaviour starts
+there. Lists for the open index are especially welcome: see
+[index/README.md](index/README.md).
+
+If Foolscap is useful to you, you can
+[buy me a coffee](https://buymeacoffee.com/tinpotnick).
 
 ## Licence
 
-MIT.
+[MIT](LICENSE). The pictures above show feeds from the BBC, the
+Guardian, Aeon, Song Exploder, Snap Judgment and Coffee Break Languages;
+their names and covers are their own.
+
+<sub>Keywords: podcast player, podcast app, podcatcher, RSS reader, feed
+reader, Atom, JSON Feed, OPML, offline, local-first, privacy, no
+account, open source, self-contained, language learning, A–B repeat,
+variable speed, Tauri, Rust, Android, Linux.</sub>
