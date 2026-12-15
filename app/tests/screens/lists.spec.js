@@ -348,3 +348,22 @@ test('on a phone, back from looking at one thing shows what was found as it was 
   await page.goBack();
   await expect(found(page).locator('li .name')).toHaveText(names);
 });
+
+test('the shelf chosen on Discover\'s front is the one offered where things are found', async ({ page, device }) => {
+  // Found in use: Study was chosen, and what was found was offered for News.
+  await device.call('list_open', { address: device.short });
+  await page.goto(device.url);
+  await discover(page);
+  // The shelf comes before the box, and the button to go is last.
+  const order = await page.locator('#discover form').evaluate((f) => [...f.children].map((c) => c.className || c.tagName));
+  expect(order).toEqual(['onto', 'LABEL', 'omnibox']);
+  await page.getByRole('radio', { name: 'Study' }).click();
+  await page.getByLabel('A name or an address').fill('arabic ten');
+  await page.locator('.omnibox .primary').click();
+  await expect(found(page).getByLabel('Put them on')).toHaveValue('study');
+  // Changed where things were found, it is changed on the front too.
+  await found(page).getByLabel('Put them on').selectOption({ label: 'Keep' });
+  await expect(page.getByRole('radio', { name: 'Keep' })).toHaveAttribute('aria-checked', 'true');
+  await found(page).getByRole('button', { name: 'Follow Arabic in Ten Minutes' }).click();
+  await expect(found(page).locator('li .act')).toHaveText('On Keep');
+});

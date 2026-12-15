@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 46, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 47, 2026-12-15. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -485,7 +485,10 @@ played from there yet.
 a look at one thing shows the page it was opened from as it was left:
 what a catalogue answered is still there, at the same place, and
 nobody is asked again. A page with its own way back, one step, does
-not also show the pane's.
+not also show the pane's. The shelf chosen on Discover's front,
+which comes before the box so that the button to go is last, is the
+one offered on every page something can be followed from; changing
+it on one changes it on the front as well.
 
 Still proposed, not decided (`design/screens.html`, part 10): playing
 one thing before following; bringing feeds in from another app sorted

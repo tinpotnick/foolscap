@@ -1985,8 +1985,11 @@ $('device').onclick = async () => {
 const sentence = (err) => `${String(err?.message ?? err).replace(/^./, (c) => c.toUpperCase())}.`;
 const looksLikeAddress = (words) => /^\S+$/.test(words) && /^https?:|\.|^localhost\b/i.test(words);
 const hostOf = (address) => { try { return new URL(address).host.replace(/^www\./, ''); } catch { return address; } };
-const shelfChoice = (chosen) => h('select', {},
+// The shelf chosen on Discover's front is the one offered wherever
+// something can be followed from, and choosing there changes it here.
+const shelfChoice = (chosen) => h('select', { onchange: (e) => ways?.choose?.(e.target.value) },
   ...state.overview.shelves.map((s) => h('option', { value: s.id, selected: s.id === chosen }, s.name)));
+const ontoShelf = () => ways?.shelf?.() ?? state.was?.shelf ?? 'news';
 const NOTHING_OPEN = 'Choose something to read or hear.';
 // Who can be asked for a name (SPEC.md §6.3). Neither wants a key.
 const CATALOGUES = {
@@ -2160,13 +2163,14 @@ function drawDiscover() {
     };
     const tiles = h('div', { class: 'tiles' });
     const index = h('div', {});
-    ways = { tiles, index, shelf: () => chosen };
+    ways = { tiles, index, shelf: () => chosen, choose: (id) => { chosen = id; drawPills(); } };
     $('discover').replaceChildren(h('div', { class: 'finding' },
       h('section', { class: 'way' },
         h('form', { onsubmit: submit },
+          // The shelf first, so that the button to go is the last thing in the form.
+          h('div', { class: 'onto' }, h('span', {}, 'Put it on'), pills),
           h('label', { for: 'omnibox' }, 'A name, or the address of a site, a feed or a list'),
-          h('div', { class: 'omnibox' }, mark, Object.assign(box, { id: 'omnibox' }), paste, go),
-          h('div', { class: 'onto' }, h('span', {}, 'Put it on'), pills)),
+          h('div', { class: 'omnibox' }, mark, Object.assign(box, { id: 'omnibox' }), paste, go)),
         problem,
         h('p', { class: 'private' }, icon('lock'), 'Your lists are looked in first. Nobody else is asked unless you say so.')),
       h('section', { class: 'browse' },
@@ -2279,7 +2283,7 @@ async function drawNamedList({ list: address, trail = [] }, page, again = false)
       h('p', { class: 'problem', role: 'alert' }, sentence(err)),
       h('p', { class: 'kept' }, `Foolscap asked ${hostOf(address)} for it. Check the address, or try again later.`));
   }
-  const shelf = shelfChoice(state.was?.shelf ?? 'news');
+  const shelf = shelfChoice(ontoShelf());
   const feeds = list.names.filter((n) => !n.list);
   const rows = [];
   let heading = null;
@@ -2339,7 +2343,7 @@ async function drawPeek(n, page) {
     return page(up, h('h2', { dir: 'auto' }, n.title), h('p', { class: 'problem', role: 'alert' }, sentence(err)),
       h('p', { class: 'kept' }, `Foolscap asked ${hostOf(n.address)} for it. It may be gone, or out of reach just now.`));
   }
-  const shelf = shelfChoice(state.was?.shelf ?? 'news');
+  const shelf = shelfChoice(ontoShelf());
   const act = h('span', { class: 'act' });
   const on = (name) => act.replaceChildren(h('span', { class: 'on' }, icon('check'), name ? `On ${name}` : 'Followed'));
   if (it.followed != null) on(it.followed);
@@ -2383,7 +2387,7 @@ async function drawName({ name: words }, page) {
   } catch (err) {
     return page(h('h2', {}, 'That could not be looked for'), h('p', { class: 'problem', role: 'alert' }, sentence(err)));
   }
-  const shelf = shelfChoice(state.was?.shelf ?? 'news');
+  const shelf = shelfChoice(ontoShelf());
   const yours = got.yours.map((f) => h('li', {}, art(f.feed, f.title),
     h('button', { class: 'thing', type: 'button', onclick: () => show({ feed: f.feed }) },
       h('span', { class: 'name', dir: 'auto' }, f.title), h('span', { class: 'says' }, `You follow it, on ${f.followed}`))));
