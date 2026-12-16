@@ -90,8 +90,14 @@ fn a_round_that_reaches_some_notes_the_failure_against_the_rest() {
     std::thread::sleep(Duration::from_millis(60));
     shell.call("device_set", &json!({ "setting": "fetch-every", "value": "0.002" })).unwrap();
     shell.start();
-    std::thread::sleep(Duration::from_millis(900));
-    assert_eq!(problems(&shell), [("Gone".to_string(), true), ("Here".to_string(), false)]);
+    // Waited for, not timed: a busy machine takes as long as it takes.
+    // (This failed now and then on a fixed wait, and in CI.)
+    let wanted = [("Gone".to_string(), true), ("Here".to_string(), false)];
+    let began = std::time::Instant::now();
+    while problems(&shell) != wanted && began.elapsed() < Duration::from_secs(20) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(problems(&shell), wanted);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
