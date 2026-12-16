@@ -1,0 +1,178 @@
+# Tests and builds, on every pull request and on main.
+#
+# Tests: the Rust suite on Linux, Windows and macOS; the screen tests and
+# the linter on Linux. Builds: the app for Linux, Windows, macOS and
+# Android, kept with the run for two weeks to download and try.
+#
+# Nothing here is signed and nothing is published: no secrets are used.
+# Only GitHub's own actions are used, so there is nobody else's code to trust.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  rust:
+    name: Rust tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --workspace
+
+  screens:
+    name: Screen tests and linter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: screens-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: screens-${{ runner.os }}-
+      - run: rustup update stable && rustup default stable && rustup component add clippy
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm run test:screens
+        working-directory: app
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screen-test-traces
+          path: app/tests/screens/.results
+          retention-days: 7
+
+  desktop:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-22.04, args: "", bundle: app/src-tauri/target/release/bundle }
+          - { name: Windows, os: windows-latest, args: "", bundle: app/src-tauri/target/release/bundle }
+          # One app for both kinds of Mac.
+          - { name: macOS, os: macos-latest, args: "--target universal-apple-darwin", bundle: app/src-tauri/target/universal-apple-darwin/release/bundle }
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf build-essential file
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/src-tauri/target
+          key: app-${{ matrix.name }}-${{ hashFiles('Cargo.lock', 'app/src-tauri/Cargo.lock') }}
+          restore-keys: app-${{ matrix.name }}-
+      - run: rustup update stable && rustup default stable
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run tauri build -- ${{ matrix.args }}
+        working-directory: app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: foolscap-${{ matrix.name }}
+          path: |
+            ${{ matrix.bundle }}/deb/*.deb
+            ${{ matrix.bundle }}/rpm/*.rpm
+            ${{ matrix.bundle }}/appimage/*.AppImage
+            ${{ matrix.bundle }}/msi/*.msi
+            ${{ matrix.bundle }}/nsis/*.exe
+            ${{ matrix.bundle }}/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Build (Android)
+    runs-on: ubuntu-latest
+    env:
+      NDK: 26.1.10909125
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: The Android kit this project is built with
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            app/src-tauri/target
+          key: android-${{ hashFiles('Cargo.lock', 'app/src-tauri/Cargo.lock', 'app/src-tauri/gen/android/**/*.kts') }}
+          restore-keys: android-
+      - run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      # A debug build: it installs on a phone for trying, and needs no
+      # signing key. A release for an app shop is signed, and is not done here.
+      - run: npm run tauri android build -- --debug --apk --target aarch64
+        working-directory: app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: foolscap-Android
+          path: app/src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
