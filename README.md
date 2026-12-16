@@ -10,6 +10,7 @@
   <img alt="Runs on Linux and Android" src="https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20Android-ab3c1d">
   <img alt="Built with Rust and Tauri" src="https://img.shields.io/badge/built%20with-Rust%20%C2%B7%20Tauri%202-665e54">
   <img alt="Works with Android Auto" src="https://img.shields.io/badge/in%20the%20car-Android%20Auto-37733f">
+  <img alt="Syncs with no cloud" src="https://img.shields.io/badge/sync-no%20cloud%2C%20encrypted-2f5f8a">
   <img alt="No account needed" src="https://img.shields.io/badge/account-none-8f4c9a">
 </p>
 
@@ -41,6 +42,8 @@ Foolscap is the other way round:
   follows both, and nobody ranks them.
 - **It goes where you listen.** On the computer, on the phone with the
   screen off, and on the car's screen with **Android Auto**.
+- **Your phone and your computer agree, with no cloud between them.**
+  They sync directly over your own wi-fi, encrypted, and through nobody.
 - **It is all on your device.** There is no Foolscap server and no
   Foolscap account. The app talks to the feeds you follow and to nobody
   else, unless you ask it to.
@@ -95,6 +98,11 @@ can be kept on another shelf apart from its feed.
   headphone controls.
 
 ### In the car, with Android Auto
+
+<p align="center">
+  <img alt="An illustration of Foolscap on a car's screen: Next, Shelves and On this phone across the top, a list of what is next with covers, and what is playing beside it" src="docs/screens/car-next.png" width="100%">
+</p>
+<p align="center"><sub>An illustration, not a photograph: the car draws the screen itself, in its own style, from what Foolscap gives it.</sub></p>
 
 Foolscap shows on the car's screen among its players, and nothing on
 the phone needs touching:
@@ -153,6 +161,74 @@ when the episode has gone.
 - **Links open in it.** A `feed:` or `podcast:` link pressed in a
   browser, or an address shared to it, is shown in Foolscap.
 
+### Sync, with nobody in the middle
+
+<p align="center">
+  <img alt="The computer shows a code for the phone to scan, beside the News shelf" src="docs/screens/desktop-sync-code.png" width="100%">
+</p>
+
+Most apps sync by keeping a copy of your listening on their server.
+Foolscap has no server, so your devices talk to each other.
+
+1. On the computer: More, Your devices. It shows a code.
+2. On the phone: scan it in Foolscap. It asks before it joins.
+3. That is all. What you follow, your shelves, what you have heard and
+   where you stopped, and your clips are now the same on both.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img alt="The phone asks: Sync with Laptop? Nothing is taken away from either" src="docs/screens/phone-sync-ask.png">
+</td>
+<td width="50%" valign="top">
+<img alt="The phone's devices: Laptop, synced just now, with Sync now and Remove beside it" src="docs/screens/phone-sync-devices.png">
+</td>
+</tr>
+</table>
+
+After that it happens by itself: when the app is opened, a few seconds
+after anything changes, and every couple of minutes while it is open.
+Stop a lesson on the phone and the computer has the place. Both can be
+changed while apart, even for weeks, and nothing is lost when they
+meet: each sends only what the other lacks. Downloads are not sent;
+each device fetches its own.
+
+**How it is kept safe**
+
+- **Only on your own network.** The devices find each other on the
+  same wi-fi and connect directly. Nothing goes out to the internet,
+  and there is no relay, because there is nobody to run one.
+- **The code is the key.** It holds 256 random bits made on your
+  computer, and passes from screen to camera, never over the network.
+  A device without it gets no answer at all.
+- **Both ends prove they hold it** before a word is exchanged, and
+  everything said after is encrypted and checked for tampering
+  (ChaCha20-Poly1305, with fresh keys for every conversation). Someone
+  else on the wi-fi sees that two devices talked, and no more.
+- **You can take a device off.** Remove it, and it is turned away
+  until it is shown a new code.
+- **No passwords, no account, nothing to reset**, and nothing held
+  anywhere that could be leaked, sold or subpoenaed.
+
+And the limits, said plainly:
+
+- Whoever photographs the code can join, so show it at home, not on a
+  shared screen.
+- A removed device is refused, but it still holds the old key. A new
+  key for the devices that remain is not built yet; for a phone that
+  is lost or stolen, treat this as unfinished.
+- The key does not change between conversations. Someone who recorded
+  your wi-fi and later got the key from one of your devices could read
+  what was sent.
+- Devices sync when they are on the same network. Away from home they
+  wait, and catch up when they are back.
+- A backup file is not encrypted. Keep it as you would any private
+  file.
+- This has been reviewed by nobody but its author. The whole of it is
+  in [`core/src/sync.rs`](core/src/sync.rs) and
+  [`shell/src/meet.rs`](shell/src/meet.rs), and a second pair of eyes
+  is welcome.
+
 ### Private by construction
 
 - **No account and no server.** There is nothing to sign in to because
@@ -160,10 +236,8 @@ when the episode has gone.
 - **No tracking, no analytics, no adverts** in the app.
 - **Works offline.** Downloads and articles are kept on the device, and
   what your shelves download waits for wi-fi unless you say otherwise.
-- **Your devices keep in step without a cloud.** A computer shows a
-  code, the phone's camera reads it, and from then on the two swap what
-  each lacks whenever they are on the same wi-fi. Encrypted, and seen
-  by nobody else.
+- **Your devices sync without a cloud**, directly and encrypted, as
+  above.
 - **Your data is yours to take.** A backup is one plain file holding
   everything that is yours; bring it in on another device and you have
   moved. OPML in and out, so arriving from another app, or leaving for
@@ -182,8 +256,9 @@ Built and in daily use:
 - Discover: lists, the open index, search by name, a look before following
 - Whole articles, pictures held back
 - Backup to a file and back, OPML import and export
-- Keeping a phone and a computer in step over your own wi-fi, encrypted,
-  with nothing stored anywhere else (new, and little tried)
+- Sync between a phone and a computer over your own wi-fi, encrypted,
+  with nothing stored anywhere else (new; in use between one Android
+  phone and one Linux laptop)
 - A desktop app (Linux) and an Android app, from the same code
 - A command line over the same core
 
@@ -272,4 +347,4 @@ their names and covers are their own.
 <sub>Keywords: podcast player, podcast app, podcatcher, RSS reader, feed
 reader, Atom, JSON Feed, OPML, offline, local-first, privacy, no
 account, open source, self-contained, language learning, A–B repeat,
-variable speed, Android Auto, car, Tauri, Rust, Android, Linux.</sub>
+variable speed, Android Auto, car, sync without cloud, peer-to-peer sync, local network sync, encrypted sync, serverless, Tauri, Rust, Android, Linux.</sub>
