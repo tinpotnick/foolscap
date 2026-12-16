@@ -7,4 +7,6 @@ import { fileURLToPath } from 'node:url';
 export default function buildBridge() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
   execFileSync('cargo', ['build', '--quiet', '-p', 'foolscap-shell', '--example', 'bridge'], { cwd: root, stdio: 'inherit' });
+  // And the command line, which one test uses to make a backup on "another device".
+  execFileSync('cargo', ['build', '--quiet', '-p', 'foolscap'], { cwd: root, stdio: 'inherit' });
 }
