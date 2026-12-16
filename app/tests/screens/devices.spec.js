@@ -28,10 +28,10 @@ test('a code shown on one device and pasted into another keeps the two in step',
     await open(there);
     await there.locator('#pair-read').click();
     await there.locator('#pair-paste').fill('https://example.org/');
-    await there.getByRole('button', { name: 'Keep in step' }).click();
+    await there.getByRole('button', { name: 'Sync', exact: true }).click();
     await expect(there.locator('.sheet .problem')).toContainText('That is not a Foolscap pairing code');
     await there.locator('#pair-paste').fill(link);
-    await there.getByRole('button', { name: 'Keep in step' }).click();
+    await there.getByRole('button', { name: 'Sync', exact: true }).click();
     await expect(there.locator('#notice')).toContainText('Now syncing with');
     await expect(there.locator('.sheet .peers li')).toHaveCount(1);
     await expect(there.locator('.sheet .peers li .says')).toHaveText('synced just now');
@@ -73,7 +73,7 @@ test('a code shown on one device and pasted into another keeps the two in step',
     expect(again).not.toBe(link);
     await there.locator('#pair-read').click();
     await there.locator('#pair-paste').fill(again);
-    await there.getByRole('button', { name: 'Keep in step' }).click();
+    await there.getByRole('button', { name: 'Sync', exact: true }).click();
     await expect(there.locator('#notice')).toContainText('Now syncing with');
     await expect(page.locator('.sheet .peers li')).toHaveCount(1);
 
@@ -92,7 +92,7 @@ test('a code read by the phone’s camera opens the app, which asks before it jo
   await page.goto(device.url);
   const key = 'ab'.repeat(32);
   await page.evaluate((link) => window.foolscapOpen(link), `foolscap://pair?k=${key}&a=127.0.0.1&p=9&d=0123456789abcdef&n=Desk%20upstairs`);
-  await expect(page.locator('.sheet h3')).toHaveText('Keep in step with Desk upstairs?');
+  await expect(page.locator('.sheet h3')).toHaveText('Sync with Desk upstairs?');
   // Nothing has been joined by opening it.
   expect((await device.call('devices')).paired).toBe(false);
   // Yes, but nobody is there: it says so, and nothing is changed.
@@ -120,7 +120,7 @@ test('on a phone the code is scanned in the app, and what is scanned is asked ab
   await expect(page.locator('.sheet h3')).toHaveText('Your devices');
   // The code itself: asked about, not joined.
   await page.evaluate((link) => window.foolscapScanned(link), `foolscap://pair?k=${'cd'.repeat(32)}&a=127.0.0.1&p=9&d=0123456789abcdef&n=Desk`);
-  await expect(page.locator('.sheet h3')).toHaveText('Keep in step with Desk?');
+  await expect(page.locator('.sheet h3')).toHaveText('Sync with Desk?');
   expect((await device.call('devices')).paired).toBe(false);
 });
 

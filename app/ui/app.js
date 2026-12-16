@@ -3004,7 +3004,7 @@ function askForCode() {
   stopWatchingDevices();
   const box = h('input', { id: 'pair-paste', type: 'text', placeholder: 'foolscap://pair?…', autocomplete: 'off', spellcheck: false });
   const problem = h('p', { class: 'problem', role: 'alert' });
-  const go = h('button', { class: 'primary', type: 'submit' }, 'Keep in step');
+  const go = h('button', { class: 'primary', type: 'submit' }, 'Sync');
   dialog(h('form', {
     class: 'finding',
     method: 'dialog',
@@ -3022,9 +3022,9 @@ function askToJoin(link) {
   let name = 'another device';
   try { name = decodeURIComponent(/[?&]n=([^&]*)/.exec(link)?.[1] ?? '') || name; } catch { /* a name that cannot be read is no name */ }
   const problem = h('p', { class: 'problem', role: 'alert' });
-  const go = h('button', { class: 'primary', id: 'pair-yes', type: 'button', onclick: () => join(link, problem, go) }, 'Keep in step');
+  const go = h('button', { class: 'primary', id: 'pair-yes', type: 'button', onclick: () => join(link, problem, go) }, 'Sync');
   dialog(
-    h('h3', { dir: 'auto' }, `Keep in step with ${name.slice(0, 60)}?`),
+    h('h3', { dir: 'auto' }, `Sync with ${name.slice(0, 60)}?`),
     h('p', { class: 'about-says' }, 'What is on this device and what is on that one are put together, and kept the same from now on. Nothing is taken away from either.'),
     h('p', { class: 'note' }, 'Say yes only to a code from a device of your own.'),
     problem,
