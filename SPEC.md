@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 56, 2026-12-16. Built: the playback spike (§9.1), the core with its
+Draft 57, 2026-12-16. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1081,6 +1081,51 @@ the cause was found by reading the code, not by catching it happening.
 or a time, not a sentence: "At end", or the time left. The choice
 itself still says "Stops at the end" (2026-12-16, from use: the
 sentence ran into the buttons beside it).
+
+### 9.2b In the car (Android Auto, built 2026-12-15)
+
+A car's screen shows Foolscap among its players, and something can be
+chosen there without touching the phone. Nothing is drawn by Foolscap:
+the car draws what it is given, as it does for every player, so that it
+is safe to use at a glance.
+
+**What is offered.** Three things at the top, and no more:
+
+- **Next:** what is lined up, then anything left part way, then each
+  feed's next. The same thing the app's front page says is next.
+- **Shelves:** each shelf that has something to hear, then its feeds
+  with their covers, then up to 25 of a feed's episodes in the shelf's
+  own order, those that wait first.
+- **On this phone:** what is downloaded, for a road with no signal.
+
+Only what has audio is offered. Articles are not: nobody should read at
+the wheel, and reading aloud is not built.
+
+**Choosing.** What is chosen plays from where it was left, at its
+shelf's speed and with its shelf's skips. What follows it in the list
+it was chosen from plays after it, so nobody has to choose again while
+driving. The car's own next and previous buttons skip on and back by
+the shelf's amounts, as headphone buttons do. Asked for by voice with
+no name ("play Foolscap"), what is first under Next plays; with a name,
+the first thing whose title or feed has those words.
+
+**How.** The phone's player (§9.1) is the thing a car talks to, and it
+runs apart from the app. So that it can answer whether or not the app
+is open, the app writes down what a car is to be shown whenever that
+changes: `car.json` beside the store, and each feed's cover in `car/`.
+These are made from the store and can always be made again; they are
+not synced. The player reads them and makes no changes to the store
+itself. What it finishes, and where a thing had got to when another
+was chosen in its place, it notes for the app (as §9.2a), which
+records them when it is next opened. If the app is open at the time it
+is told at once and shows what is playing.
+
+**Not done:** tried in a real car, or in the test head unit. Until the
+app comes from an app shop, Android Auto shows it only with "Unknown
+sources" switched on in Android Auto's developer settings. Searching
+from the car's screen. Marking a thing finished, changing speed, or
+repeating a stretch from the car. Cars that run Android themselves
+(Android Automotive) need a build of their own.
 
 ### 9.3 Look and feel
 

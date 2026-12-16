@@ -124,7 +124,18 @@
 
     // What the service says is so. It says whenever anything changes.
     take(said) {
-      if (!said?.connected || !this.loaded) return;
+      if (!said?.connected) return;
+      // Something was chosen where the page was not: from a car's
+      // screen, say. The page is told once, and takes it up.
+      const live = said.key && said.stage !== 'idle' && said.stage !== 'ended';
+      if (live && !this.loading && said.key !== this.key && !(this.loaded && this.after?.includes(said.key))) {
+        if (this.elsewhere !== said.key) {
+          this.elsewhere = said.key;
+          this.dispatchEvent(new CustomEvent('elsewhere', { detail: { key: said.key } }));
+        }
+        return;
+      }
+      if (!this.loaded) return;
       // The player holds nothing, though the page gave it something: the
       // phone stopped it meanwhile (it does overnight) and it has been
       // started afresh. What was playing is given to it again when play
@@ -201,9 +212,9 @@
     // for what the page believes is loaded: if not, and the page thinks
     // it is playing, where it has got to is only a guess.
     async sync() {
-      if (!this.loaded) return false;
       const said = await ask('state').catch(() => null);
       this.take(said);
+      if (!this.loaded) return false;
       return Boolean(said?.connected && (said.key ?? '') === this.key);
     }
 
@@ -216,6 +227,7 @@
         if (!said) await new Promise((r) => setTimeout(r, 150));
       }
       if (!said?.connected || !said.key || said.stage === 'idle' || said.stage === 'ended') return null;
+      this.elsewhere = null;
       this.clear('playing already');
       this.loaded = true;
       this.key = said.key;
@@ -231,7 +243,9 @@
         left = await ask('left').catch(() => null);
         if (!left) await new Promise((r) => setTimeout(r, 150));
       }
-      return left?.key ? { key: left.key, seconds: left.position / 1000, ended: Boolean(left.ended), done: left.done ?? [] } : null;
+      return left?.key
+        ? { key: left.key, seconds: left.position / 1000, ended: Boolean(left.ended), done: left.done ?? [], parted: left.parted ?? [] }
+        : null;
     }
 
     // The page has recorded what happened itself; the service's note of it is not wanted.

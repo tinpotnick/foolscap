@@ -19,6 +19,9 @@ fn shell_at(dir: &std::path::Path) -> Result<Arc<Shell>, String> {
         return Ok(shell.clone());
     }
     let shell = Arc::new(Shell::open(dir)?);
+    // A car asks the phone's player what there is; it reads what this writes.
+    #[cfg(target_os = "android")]
+    shell.keep_for_car();
     *held = Some(shell.clone());
     Ok(shell)
 }

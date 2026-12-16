@@ -78,6 +78,12 @@
             android:screenOrientation="portrait"
             tools:replace="android:screenOrientation" />
 
+        <!-- A car's screen may show this app, to choose something to play
+             (SPEC.md 9.2b). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <!-- The player. In a process of its own: swiping the app away
              takes the app's process down with it (SPEC.md §9.1), and
              would take the player too. -->
@@ -87,6 +93,7 @@
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>

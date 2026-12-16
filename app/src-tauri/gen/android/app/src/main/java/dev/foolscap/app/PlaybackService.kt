@@ -19,9 +19,14 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import com.google.common.collect.ImmutableList
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -34,9 +39,12 @@ import org.json.JSONObject
 // process of its own, so it keeps going when the app is off the screen or
 // swiped away, owns the lock-screen controls, and answers headphone and
 // car buttons. The page never plays anything itself on a phone; it asks
-// this service to, through PlayerPlugin.
+// this service to, through PlayerPlugin. A car asks it too (SPEC.md
+// §9.2b): it is a library a car's screen can look through, read from
+// what the app last wrote down (car.json), so that it answers whether or
+// not the app is open.
 @OptIn(UnstableApi::class)
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
   companion object {
     const val LOOP = "dev.foolscap.app.LOOP"
     const val SKIPS = "dev.foolscap.app.SKIPS"
@@ -48,10 +56,15 @@ class PlaybackService : MediaSessionService() {
     const val A = "a"
     const val B = "b"
     const val LEFT = "playing.json"
+    const val CAR = "car.json"
+    const val ROOT = "root"
+    const val NEXT = "next"
+    const val SHELVES = "shelves"
+    const val HELD = "held"
     const val FADE = 6000L
   }
 
-  private var session: MediaSession? = null
+  private var session: MediaLibrarySession? = null
   private val handler = Handler(Looper.getMainLooper())
 
   // Repeat a stretch: when playback reaches b, go back to a. Milliseconds;
@@ -103,6 +116,9 @@ class PlaybackService : MediaSessionService() {
   // it. And those finished since the page last recorded anything.
   private val after = ArrayDeque<JSONObject>()
   private val done = ArrayList<String>()
+  // Those left part way because something else was chosen from a car,
+  // with where each had got to: the page was not there to record it.
+  private val parted = ArrayList<JSONObject>()
 
   private fun goOn(): Boolean {
     val p = session?.player ?: return false
@@ -136,6 +152,7 @@ class PlaybackService : MediaSessionService() {
         .put("position", p.currentPosition)
         .put("ended", p.playbackState == Player.STATE_ENDED)
         .put("done", JSONArray(done))
+        .put("parted", JSONArray(parted))
         .toString()
       val draft = File(filesDir, "$LEFT.part")
       draft.writeText(words)
@@ -223,8 +240,7 @@ class PlaybackService : MediaSessionService() {
         .build()
     )
     skipping = SkippingPlayer(player)
-    val builder = MediaSession.Builder(this, skipping)
-      .setCallback(Callback())
+    val builder = MediaLibrarySession.Builder(this, skipping, Callback())
       .setMediaButtonPreferences(buttons)
     if (open != null) {
       builder.setSessionActivity(
@@ -235,7 +251,7 @@ class PlaybackService : MediaSessionService() {
     handler.postDelayed(leftTick, 5000)
   }
 
-  private inner class Callback : MediaSession.Callback {
+  private inner class Callback : MediaLibrarySession.Callback {
     override fun onConnect(
       session: MediaSession,
       controller: MediaSession.ControllerInfo
@@ -288,14 +304,216 @@ class PlaybackService : MediaSessionService() {
           session.player.repeatMode =
             if (args.getBoolean(AGAIN, false)) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         }
-        FORGET -> done.clear()
+        FORGET -> { done.clear(); parted.clear() }
         else -> return super.onCustomCommand(session, controller, customCommand, args)
       }
       return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
+
+    // ---- What a car's screen looks through ------------------------------
+
+    override fun onGetLibraryRoot(
+      session: MediaLibrarySession,
+      browser: MediaSession.ControllerInfo,
+      params: LibraryParams?
+    ): ListenableFuture<LibraryResult<MediaItem>> =
+      Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "Foolscap", null), params))
+
+    override fun onGetChildren(
+      session: MediaLibrarySession,
+      browser: MediaSession.ControllerInfo,
+      parentId: String,
+      page: Int,
+      pageSize: Int,
+      params: LibraryParams?
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+      val all = children(parentId)
+      val from = minOf(all.size, maxOf(0, page) * maxOf(1, pageSize))
+      val to = minOf(all.size, from + maxOf(1, pageSize))
+      return Futures.immediateFuture(LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, to)), params))
+    }
+
+    override fun onGetItem(
+      session: MediaLibrarySession,
+      browser: MediaSession.ControllerInfo,
+      mediaId: String
+    ): ListenableFuture<LibraryResult<MediaItem>> {
+      val found = find(mediaId, null)
+        ?: return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
+      return Futures.immediateFuture(LibraryResult.ofItem(line(found.first), null))
+    }
+
+    // The page hands over an item whole, address and all. A car names
+    // one by its key, or asks for something by name: what it means is
+    // looked up in what the app wrote down.
+    override fun onAddMediaItems(
+      mediaSession: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      mediaItems: MutableList<MediaItem>
+    ): ListenableFuture<MutableList<MediaItem>> =
+      Futures.immediateFuture(mediaItems.mapNotNull { if (it.localConfiguration != null) it else chosen(it)?.first }.toMutableList())
+
+    override fun onSetMediaItems(
+      mediaSession: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      mediaItems: MutableList<MediaItem>,
+      startIndex: Int,
+      startPositionMs: Long
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+      if (mediaItems.all { it.localConfiguration != null }) {
+        return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs))
+      }
+      val picked = mediaItems.getOrNull(maxOf(0, startIndex))?.let { chosen(it) }
+        ?: return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0))
+      return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(listOf(picked.first), 0, picked.second))
+    }
   }
 
-  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+  // ---- The car's list, as the app last wrote it (Shell::for_car) --------
+
+  private var car = JSONObject()
+  private var carRead = 0L
+  // The list each thing was last shown in, so that what follows it in
+  // that list is what plays after it.
+  private val shownIn = HashMap<String, String>()
+
+  private fun carList(): JSONObject {
+    val file = File(dataDir, CAR)
+    val written = file.lastModified()
+    if (written != carRead) {
+      car = try { JSONObject(file.readText()) } catch (e: Exception) { JSONObject() }
+      carRead = written
+    }
+    return car
+  }
+
+  private fun entries(list: JSONArray?): List<JSONObject> =
+    if (list == null) emptyList() else (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+
+  private fun shelves(): List<JSONObject> = entries(carList().optJSONArray("shelves"))
+
+  // The things in one of the lists a car can open, or null if it is not one of entries.
+  private fun listOf(parent: String): List<JSONObject>? = when {
+    parent == NEXT -> entries(carList().optJSONArray("next"))
+    parent == HELD -> entries(carList().optJSONArray("held"))
+    parent.startsWith("feed/") -> shelves().flatMap { entries(it.optJSONArray("feeds")) }
+      .firstOrNull { "feed/" + it.optString("id") == parent }?.let { entries(it.optJSONArray("entries")) }
+    else -> null
+  }
+
+  private fun folder(id: String, title: String, cover: String?): MediaItem {
+    val about = MediaMetadata.Builder()
+      .setTitle(title)
+      .setIsBrowsable(true)
+      .setIsPlayable(false)
+      .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS)
+    picture(cover)?.let { about.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+    return MediaItem.Builder().setMediaId(id).setMediaMetadata(about.build()).build()
+  }
+
+  private fun picture(path: String?): ByteArray? =
+    try { path?.let { File(it) }?.takeIf { it.isFile && it.length() < 400_000 }?.readBytes() } catch (e: Exception) { null }
+
+  private fun coverOf(feed: String): String? = shelves().flatMap { entries(it.optJSONArray("feeds")) }
+    .firstOrNull { it.optString("id") == feed }?.optString("cover")?.takeIf { it.isNotBlank() && it != "null" }
+
+  // One thing as a line to choose: no address, which only the player needs.
+  private fun line(e: JSONObject): MediaItem = MediaItem.Builder()
+    .setMediaId(e.optString("key"))
+    .setMediaMetadata(
+      MediaMetadata.Builder()
+        .setTitle(e.optString("title"))
+        .setArtist(e.optString("feedTitle"))
+        .setIsBrowsable(false)
+        .setIsPlayable(true)
+        .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+        .build()
+    )
+    .build()
+
+  private fun children(parent: String): List<MediaItem> {
+    listOf(parent)?.let { list ->
+      list.forEach { shownIn[it.optString("key")] = parent }
+      return list.map { line(it) }
+    }
+    return when {
+      parent == ROOT -> listOf(
+        folder(NEXT, "Next", null),
+        folder(SHELVES, "Shelves", null),
+        folder(HELD, "On this phone", null)
+      )
+      parent == SHELVES -> shelves().filter { it.optJSONArray("feeds")?.length() ?: 0 > 0 }
+        .map { folder("shelf/" + it.optString("id"), it.optString("name"), null) }
+      parent.startsWith("shelf/") -> shelves().firstOrNull { "shelf/" + it.optString("id") == parent }
+        ?.let { entries(it.optJSONArray("feeds")) }.orEmpty()
+        .map { folder("feed/" + it.optString("id"), it.optString("title"), it.optString("cover").takeIf { c -> c.isNotBlank() && c != "null" }) }
+      else -> emptyList()
+    }
+  }
+
+  // One thing by its key, and the list it is taken to be in: the one it
+  // was last shown in, or else the first that holds it.
+  private fun find(key: String, words: String?): Pair<JSONObject, List<JSONObject>>? {
+    val lists = ArrayList<List<JSONObject>>()
+    shownIn[key]?.let { listOf(it) }?.let { lists.add(it) }
+    listOf(NEXT)?.let { lists.add(it) }
+    shelves().flatMap { entries(it.optJSONArray("feeds")) }.forEach { lists.add(entries(it.optJSONArray("entries"))) }
+    listOf(HELD)?.let { lists.add(it) }
+    if (key.isNotBlank()) {
+      for (list in lists) list.firstOrNull { it.optString("key") == key }?.let { return Pair(it, list) }
+      return null
+    }
+    // Asked for by name, as "play something on Foolscap" is: the first
+    // whose name or feed has those words, or else whatever is next.
+    val wanted = words?.trim()?.lowercase().orEmpty()
+    if (wanted.isNotEmpty()) {
+      for (list in lists) list.firstOrNull {
+        it.optString("title").lowercase().contains(wanted) || it.optString("feedTitle").lowercase().contains(wanted)
+      }?.let { return Pair(it, list) }
+    }
+    return lists.firstOrNull { it.isNotEmpty() }?.let { Pair(it.first(), it) }
+  }
+
+  // What a car chose, ready to play, and where to begin it. What follows
+  // it in its list plays after it: nobody driving should have to choose
+  // again. Where the one before had got to is written down first.
+  private fun chosen(asked: MediaItem): Pair<MediaItem, Long>? {
+    val (e, list) = find(asked.mediaId, asked.requestMetadata.searchQuery) ?: return null
+    val p = session?.player
+    val was = p?.currentMediaItem?.mediaId
+    if (p != null && !was.isNullOrBlank() && was != e.optString("key") && p.playbackState != Player.STATE_ENDED) {
+      parted.removeAll { it.optString("key") == was }
+      parted.add(JSONObject().put("key", was).put("position", p.currentPosition))
+    }
+    loopA = 0
+    loopB = -1
+    handler.removeCallbacks(loopTick)
+    skipping.back = e.optLong("back", 10_000)
+    skipping.forward = e.optLong("forward", 30_000)
+    p?.repeatMode = Player.REPEAT_MODE_OFF
+    p?.playbackParameters = PlaybackParameters(e.optDouble("speed", 1.0).toFloat(), 1f)
+    after.clear()
+    list.drop(list.indexOf(e) + 1).take(10).forEach {
+      after.add(
+        JSONObject().put("url", it.optString("url")).put("key", it.optString("key"))
+          .put("title", it.optString("title")).put("artist", it.optString("feedTitle"))
+          .put("position", it.optLong("position", 0)).put("speed", it.optDouble("speed", 1.0))
+          .put("a", it.optLong("back", 10_000)).put("b", it.optLong("forward", 30_000))
+      )
+    }
+    val url = e.optString("url")
+    val about = MediaMetadata.Builder().setTitle(e.optString("title")).setArtist(e.optString("feedTitle"))
+      .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+    picture(coverOf(e.optString("feed")))?.let { about.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+    val item = MediaItem.Builder()
+      .setMediaId(e.optString("key"))
+      .setUri(if (url.startsWith("/")) Uri.fromFile(File(url)) else Uri.parse(url))
+      .setMediaMetadata(about.build())
+      .build()
+    return Pair(item, e.optLong("position", 0))
+  }
+
+  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
   override fun onDestroy() {
     noteLeft()

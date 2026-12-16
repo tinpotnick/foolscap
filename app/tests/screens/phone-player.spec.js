@@ -19,7 +19,7 @@ const service = () => {
     if (command === 'play') Object.assign(s, { since: Date.now(), playing: true });
     if (command === 'pause') Object.assign(s, { at: where(), playing: false });
     if (command === 'seek') Object.assign(s, { at: args.position, since: Date.now() });
-    if (command === 'left') return {};
+    if (command === 'left') { const left = s.left ?? {}; s.left = null; return left; }
     return state();
   };
 };
@@ -78,4 +78,29 @@ test('the phone stops the player overnight, and play still plays, from where it 
   await expect.poll(() => page.evaluate(() => window.fakeService.key)).toBe(key);
   expect(await page.evaluate(() => window.fakeService.playing)).toBe(true);
   expect(await page.evaluate(() => window.fakeService.at)).toBe(200000);
+});
+
+test('what is chosen from a car is taken up by the app, and the one it replaced keeps its place', async ({ page, device }) => {
+  await page.addInitScript(service);
+  await device.follow(device.podcast, 'study');
+  const keys = Object.fromEntries((await device.entries({ shelf: 'study' })).map((e) => [e.title.split(':')[0].trim(), e.key]));
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: /^Play Lesson 1/ }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.key)).toBe(keys['Lesson 1']);
+
+  // Three minutes into Lesson 1, Lesson 3 is chosen on the car's screen.
+  // The player notes where Lesson 1 had got to, and says what it is on now.
+  await page.evaluate(([one, three]) => {
+    const s = window.fakeService;
+    s.left = { key: three, position: 0, done: [], parted: [{ key: one, position: 180000 }] };
+    Object.assign(s, { key: three, at: 0, since: Date.now(), playing: true });
+    window.foolscapPlayer({ connected: true, key: three, position: 0, duration: 600000, playing: true, wantsToPlay: true, stage: 'ready', speed: 1, rounds: 0 });
+  }, [keys['Lesson 1'], keys['Lesson 3']]);
+
+  await expect(page.locator('#player')).toContainText('Lesson 3');
+  await expect.poll(() => position(device, 'Lesson 1')).toBe(180);
+  // And it is the app's to stop, as if it had been started here.
+  await page.locator('#player').getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.playing)).toBe(false);
 });
