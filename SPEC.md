@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 51, 2026-12-15. Built: the playback spike (§9.1), the core with its
+Draft 57, 2026-12-16. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -159,6 +159,32 @@ order you want them (decided in §9.3, round three). As built, 2026-12-13:
   (§9.2a). When the app is next opened it records what finished meanwhile.
   It is told the first five in the line; the next on a shelf is one step
   only, until the app is awake to say what follows that.
+
+### 4.2 Finding by name (built 2026-12-16)
+
+A feed's page and a shelf's page each have a "find" button beside
+their heading. It opens a box; what is typed narrows the list as it is
+typed, to the things that have every word, in their title, their
+feed's name, or what they say of themselves. Capitals do not matter.
+
+**Everything held is looked through, older and finished too.** On a
+shelf where finished things go, or where a feed's history before it
+was followed is not shown as new (§9.2), the list hides a good deal.
+Looking for something by name is asking for it wherever it is, so
+finding ignores what the list hides, and says so under the heading:
+"3 found, older and finished too". Each thing found shows as it always
+does, finished ones marked finished. This does not change what the
+shelf shows the rest of the time: "Done" puts the list back as it was.
+
+Only what this device holds is looked through: what the feed listed
+when it was last fetched, and what was kept from before. An episode a
+feed has dropped and that was never held here is not found. Nothing is
+asked of the network.
+
+A shelf shown by feed (§4) is shown as one list while finding.
+
+**Not built:** finding across every shelf at once; finding within the
+words of whole articles.
 
 ## 5. Clips
 
@@ -639,53 +665,210 @@ person with a phone in hand and a computer that is on, not a household
 that is never all in the app at once. That section's closing note
 expects exactly this.
 
-### 8.2 Pairing
+### 8.2 Pairing (built 2026-12-15)
 
-The computer shows a QR code holding a fresh 32-byte key, its addresses
-on the network and its port. The phone reads it. From then on both hold
-the key, and everything sent between them is encrypted and authenticated
-with it. Further devices are added the same way from any device already
-paired. Typing a short code is the fallback where there is no camera.
+One device shows a code; another reads it. The code holds a fresh
+32-byte key, the address of the device showing it on the network, its
+port, and its name. From then on both hold the key, and everything sent
+between them is encrypted and authenticated with it. Further devices
+are added the same way from any device that can show the code: all of
+one person's devices hold the one key.
+
+**The code is a link**, `foolscap://pair?…`, drawn as a QR code.
+
+- **A phone scans it in the app**: "Scan the code", under Your
+  devices. The phone asks leave to use the camera the first time, and
+  the camera is used for nothing else. The reading is done on the
+  phone by ZXing, which is open; no picture leaves it. (First built to
+  be read by the phone's own camera app, with no permission asked. In
+  use, 2026-12-16, that was not where anyone looked for it, and camera
+  apps do not all open a link that is not a web address. The link is
+  still taken if a camera app does hand it over.)
+- **Another computer has it pasted in**, as a line of text, under "I
+  have a code from another device".
+
+**Nothing is joined without a yes.** A code that arrives from the
+camera opens a page naming the device and asking; joining puts two
+sets of things together and cannot be taken back, and a code could be
+shown by anyone. The page says to accept only a code from a device of
+one's own.
+
+**Nothing is kept unless they meet.** Joining meets the other device
+there and then. If it cannot be reached the key is not kept, nothing
+is changed, and the message says what to check. A code is read as
+untrusted: its addresses must be addresses, its key a key.
+
+**Only a device that can listen shows a code**, which is a computer
+(§8.3). A phone asked to show one says why not and what to do.
+
+**Removing a device (2026-12-16).** Each device in "Your devices" has
+a Remove beside it; there is no separate "stop" for the whole thing.
+
+- Removed on the device that calls it (the computer, removed on the
+  phone): it is no longer called. If it was the only one, the phone
+  forgets the key as well.
+- Removed on the device it calls (the phone, removed on the
+  computer): the computer turns it away from then on and tells it why,
+  so the phone shows "It was removed on …" and not a puzzle.
+- **Back in by a new code.** A code carries an invitation, a random
+  word made when the code is first shown. A device presents the
+  invitation it joined by each time it calls. Removing a device spends
+  the invitation, so the next code shown carries a new one; a removed
+  device that scans it is let back in.
+
+What is on each device stays on it. Removing is not a lock against a
+device that is lost: it still holds the key, and could be made to lie
+about who it is. **Not built:** a new key for everyone.
 
 Encryption is kept even on a home network: what someone follows and
 listens to says a good deal about them.
 
-### 8.3 A meeting
+### 8.3 A meeting (built 2026-12-15)
 
 **The computer listens; the phone calls.** A phone app cannot listen
-when it is not on the screen, so it is never asked to. The desktop app
-stays in the tray and announces itself on the network. When the phone
-app is opened, and at intervals while it is open, it looks for the
-computer and they swap:
+when it is not on the screen, so it is never asked to. The phone calls
+the devices it joined when the app is opened, within a quarter of a
+minute of anything being changed on it, every two minutes while it is
+open, and each time it wakes with the app closed (§9.4). "Sync now",
+beside a device, calls it there and then. They swap:
 
 1. Each says what it holds: its highest `seq` for every device.
 2. Each sends the ops the other lacks.
-3. Each asks for clip bytes it lacks, and is sent them.
 
 Nothing is remembered about what was sent before; the first step makes
-that unnecessary, and a meeting cut short is simply repeated.
+that unnecessary, and a meeting cut short is simply repeated. What
+arrives is checked as a backup is (§8.6) before any is taken. A feed
+followed on one device is fetched on the other by its own next look.
 
-Two computers work the same way, whichever is found first being called.
-Two phones cannot meet directly and catch up through a computer.
+Two computers work the same way: the one that read the other's code
+calls. Two phones cannot meet directly and catch up through a computer.
 
-### 8.4 When they cannot find each other
+**On the wire.** The caller opens with the name of the key, which is a
+hash of it and gives nothing away, and 16 random bytes; the listener
+answers with 16 of its own. A device that does not name the key is
+told nothing. Every message after that is sealed (ChaCha20-Poly1305)
+with a key made for that meeting alone from the shared key and both
+sets of random bytes, so a meeting recorded and played back fits no
+later one. A caller that names the key but does not hold it cannot
+make a message that opens, and is told nothing and given nothing.
+
+A computer listens only once it holds a key: until then there is
+nobody it would answer.
+
+What is changed on the computer reaches the phone at the phone's next
+call, since the computer cannot call it: within two minutes while the
+phone's app is open, otherwise when it next is. So a computer's row
+for a phone has no "Sync now", and says that the phone syncs whenever
+Foolscap is open on it.
+
+**The words.** The page says "sync": "Sync now", "synced 5 minutes
+ago". "Meet" was this document's word for it and meant nothing to the
+person using it (2026-12-16, from use).
+
+**Not built:** the computer staying in the tray with its window
+closed; clip audio (step 3 of the first design); a meeting begun by
+the computer when it has something new.
+
+### 8.4 When they cannot find each other (built 2026-12-15)
 
 Fedora refuses incoming connections by default, Windows asks a firewall
 question, and guest networks hide devices from each other. So:
 
-- The phone remembers the computer's last address and tries it without
-  waiting to be told.
-- The pairing screen checks the connection there and then, and says in
-  plain words what to do if it fails, with the exact firewall command on
-  Linux.
-- The sync screen always shows when each device was last met.
+- The phone remembers where the computer last was and tries there
+  first.
+- If it is not there, the phone asks the network: one small question
+  that names the key, sent to everything on the wi-fi, which only a
+  device holding that key answers. No service is announced to the
+  network at large.
+- The page that shows the code gives, on Linux, the exact firewall
+  command to let Foolscap through.
+- "Your devices" always shows when each device was last met, and what
+  stood in the way if the last try failed.
+
+**Leave to reach the wi-fi (2026-12-16, from use).** From Android 17 a
+phone turns an app away from everything on its own network until the
+person allows it, and does so silently: the first pairing on a real
+phone failed with the computer listening and the firewall open.
+Foolscap now asks for that leave when a code is accepted and before a
+meeting asked for by hand; refused, it says so and where in the
+phone's settings to allow it. Fetching feeds from the internet needs
+no such leave and is not affected.
+
+**Fedora's firewall** was wrongly expected to be in the way: Fedora
+Workstation lets through the ports Foolscap uses. The command is still
+shown, for systems that do not.
+
+**Not built:** checking from the page that shows the code whether the
+computer can in fact be reached; the same help for Windows and macOS.
 
 ### 8.5 Room left for later
 
 What is swapped in §8.3 can equally be written to a file. That gives,
 without changing the design: passing a file by message as Top Drawer
-does, or a shared folder kept by something else. Not built in the first
-version.
+does, or a shared folder kept by something else. The first of these is
+the backup of §8.6; a shared folder is not built.
+
+### 8.6 Backup, import and export (built 2026-12-15)
+
+One page, under More: "Backup, import and export". Foolscap holds
+what is yours on the device and nowhere else, so the way to keep it
+safe and the way to take it elsewhere are the app's to give.
+
+**A backup** is one file holding everything that is yours (§7.1): what
+is followed, shelves and their settings, what was heard and read and
+how often, where playing stopped, clips, lists, the line of what is
+next. It is the changes themselves (§7.2), every one this device holds,
+its own and other devices'. It is plain JSON and is not encrypted:
+where it is kept is the person's to choose, and they are told to keep
+it somewhere other than this device.
+
+Not in it: anything fetched (downloads, articles, covers, a clip's
+audio), which is fetched or cut again; and this device's own settings
+(how often to look, mobile data), which are about the device.
+
+**Bringing a backup in** is the same act as meeting another device
+(§8.3) with the file standing for the device. Changes not held are
+added; those held are passed over. So:
+
+- it adds to what is here and takes nothing away;
+- doing it twice does nothing the second time;
+- on a new device it gives what was there, which is how to move;
+- a file carried between two devices and brought in on each keeps them
+  in step, slowly, with no network.
+
+It is not a way back to an earlier day. A feed stopped being followed
+after the backup was made stays that way: stopping was a later change,
+and later changes win. Nobody is asked "replace everything?", because
+that question is where people lose things.
+
+**A backup is untrusted.** It is a file, and may have come from
+anywhere. It is checked whole before any of it is taken: that it says
+it is a Foolscap backup, of a form this app knows, with every change
+well formed and every number one a Foolscap would write. One fault and
+none of it is brought in, and the message says so. What it holds then
+goes through the same doors as everything else: a feed's address is
+fetched like any other, and nothing in it is shown as HTML.
+
+**Other apps: OPML.** "Save what I follow" writes the feeds, grouped by
+shelf, as OPML, which most podcast apps and feed readers read. "Bring
+feeds in from another app" reads one; the feeds go on the shelf being
+looked at, or News. Shelves' settings and what was heard are not in
+OPML: it has no place for them.
+
+**One door in.** Either kind of file can be given to either "bring in"
+button. The app tells them apart by what is in them, so nobody has to
+know which they have.
+
+**Where a file goes.** On a computer, into Downloads, and the message
+says where. On a phone the phone's own "save to" screen is shown, so
+it can go to the phone, a card, or a drive the person already uses.
+Foolscap is given no access to files beyond the one saved or chosen.
+
+**The command line:** `foolscap backup -o FILE`, `foolscap restore
+FILE`, beside `import` and `export`.
+
+**Not built:** a backup made by itself on a day of the week; a
+password on the file; clips' audio inside it.
 
 ## 9. Platform
 
@@ -880,6 +1063,24 @@ the beginning. The sum is now trusted for a quarter of a minute and
 no longer; the player is asked before a place is recorded, and as
 soon as the app is looked at again; and if it does not answer while
 the page believes it is playing, nothing is recorded.
+
+**The link to the player is remade when it dies (2026-12-16, from
+use).** The page talks to the player through a link made when the app
+starts. Left alone for some hours, the phone stops the player's
+process; the link was then dead, everything asked through it was
+dropped without a word, and nothing would play until the app was shut
+and started again. Seen at night, when earbuds were put in long after
+the last thing was played. Now a dead link is noticed, both when it
+dies and before anything is asked; it is made again, which starts the
+player, and then what was asked is done. A player started afresh holds
+nothing, so the page gives it again what was playing, from where it
+had got to, when play is next pressed. **Not confirmed on the phone:**
+the cause was found by reading the code, not by catching it happening.
+
+**Under the sleep button** in the full player there is room for a word
+or a time, not a sentence: "At end", or the time left. The choice
+itself still says "Stops at the end" (2026-12-16, from use: the
+sentence ran into the buttons beside it).
 
 ### 9.2b In the car (Android Auto, built 2026-12-15)
 

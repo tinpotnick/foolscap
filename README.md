@@ -87,6 +87,8 @@ can be kept on another shelf apart from its feed.
 - **Speed per shelf**, with the voice kept at its own pitch.
 - **Skips per shelf:** five seconds back is right for a lesson, thirty
   on for a news show.
+- **Find an episode by name** within a podcast or a shelf, among
+  everything held, older and finished too.
 - **A count of how often** you have heard or read each thing, and when.
 - **Sleep timer**, and an "up next" line that plays across shelves.
 - **Plays with the app off the screen** on Android, with lock screen and
@@ -158,8 +160,14 @@ when the episode has gone.
 - **No tracking, no analytics, no adverts** in the app.
 - **Works offline.** Downloads and articles are kept on the device, and
   what your shelves download waits for wi-fi unless you say otherwise.
-- **Your data is yours to take.** Import and export OPML, so moving in
-  from another app, or out again, is one file.
+- **Your devices keep in step without a cloud.** A computer shows a
+  code, the phone's camera reads it, and from then on the two swap what
+  each lacks whenever they are on the same wi-fi. Encrypted, and seen
+  by nobody else.
+- **Your data is yours to take.** A backup is one plain file holding
+  everything that is yours; bring it in on another device and you have
+  moved. OPML in and out, so arriving from another app, or leaving for
+  one, is one file too.
 
 ## What is built, and what is not
 
@@ -172,14 +180,15 @@ Built and in daily use:
   yet tried in a real car)
 - Clips and the scrapbook
 - Discover: lists, the open index, search by name, a look before following
-- Whole articles, pictures held back, OPML import and export
+- Whole articles, pictures held back
+- Backup to a file and back, OPML import and export
+- Keeping a phone and a computer in step over your own wi-fi, encrypted,
+  with nothing stored anywhere else (new, and little tried)
 - A desktop app (Linux) and an Android app, from the same code
 - A command line over the same core
 
 Not built yet:
 
-- **Keeping a phone and a computer in step** over your own network,
-  with nothing stored anywhere else. Designed, not written.
 - **Recommendations from the feeds you follow** (a podcast's own
   "podroll").
 - **Installers and app-store releases.** Windows and macOS should work,
@@ -221,6 +230,8 @@ system.
     foolscap shelf set Study speed 0.7
     foolscap import pocketcasts.opml --shelf News
     foolscap export -o mine.opml
+    foolscap backup -o everything.json      # all that is yours, as one file
+    foolscap restore everything.json        # adds to what is here
 
 It keeps its store in `~/.local/share/foolscap`, or the folder given
 with `-C`. The command line plays nothing; it is the part underneath.

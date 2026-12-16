@@ -1,6 +1,6 @@
 // Playing: the shelf's speed and skips, where it stopped, finishing, and
 // repeating a stretch. The recording is a 20 second tone the bridge serves.
-import { test, expect, playing } from './helpers.js';
+import { test, expect, playing, PHONE, WIDE } from './helpers.js';
 
 const row = (page, title) => page.locator('#entries li', { hasText: title });
 
@@ -284,6 +284,17 @@ test('sleep at the end of this episode stops there, even where the shelf plays i
   await page.getByRole('button', { name: 'Open the player' }).click();
   await page.getByLabel('Sleep').selectOption('end');
   await expect(page.getByLabel('Sleep').locator('option:checked')).toHaveText('Stops at the end');
+  // Under the button there is a word, not the sentence: found in use,
+  // the sentence ran into what stands beside it on a phone.
+  await page.setViewportSize(PHONE);
+  await expect(page.locator('#sleep-word')).toHaveText('At end');
+  const [word, place, beside] = await Promise.all(['sleep-word', 'sleep-place', 'loop-from'].map((id) => page.locator(`#${id}`).boundingBox()));
+  expect(word.x).toBeGreaterThanOrEqual(place.x);
+  expect(word.x + word.width).toBeLessThanOrEqual(Math.min(place.x + place.width, beside.x) + 0.5);
+  await page.getByLabel('Sleep').selectOption('15');
+  await expect(page.locator('#sleep-word')).toHaveText(/^14:5\d$/);
+  await page.getByLabel('Sleep').selectOption('end');
+  await page.setViewportSize(WIDE);
   await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
   await expect.poll(async () => (await playing(page)).ended, { timeout: 8000 }).toBe(true);
   await page.waitForTimeout(800);

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To call the person's own computer on their wi-fi (SPEC.md 8.3).
+         Newer phones ask the person before an app may reach anything on
+         the network it is on; asked for when devices are paired. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Whether the connection is paid for by the amount used: downloads wait for wi-fi. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Playing with the app off the screen, and the controls that go with it. -->
@@ -40,6 +44,14 @@
                 <data android:scheme="itpc" />
                 <data android:scheme="rss" />
             </intent-filter>
+            <!-- The code a computer shows to keep in step with this phone
+                 (SPEC.md 8.2), read with the phone's camera. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="foolscap" android:host="pair" />
+            </intent-filter>
             <!-- A web link whose content says it is a feed or a list. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -58,6 +70,13 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- The screen that reads another device's code: upright, as the
+             phone is held. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait"
+            tools:replace="android:screenOrientation" />
 
         <!-- A car's screen may show this app, to choose something to play
              (SPEC.md 9.2b). -->

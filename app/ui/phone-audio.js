@@ -136,6 +136,20 @@
         return;
       }
       if (!this.loaded) return;
+      // The player holds nothing, though the page gave it something: the
+      // phone stopped it meanwhile (it does overnight) and it has been
+      // started afresh. What was playing is given to it again when play
+      // is next pressed, from where it had got to.
+      if (!said.key && said.stage === 'idle' && !this.loading) {
+        this.at = this.currentTime;
+        this.loaded = false;
+        this.moving = false;
+        if (!this.paused) {
+          this.paused = true;
+          this.emit('pause');
+        }
+        return;
+      }
       if ((said.key ?? '') !== this.key) {
         // The service has gone on down the line by itself.
         if (!said.key || !this.after?.includes(said.key)) return;

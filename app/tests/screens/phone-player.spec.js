@@ -58,6 +58,28 @@ test('stopped part way on the phone with the app out of sight, an episode is not
   expect(await position(device, 'Lesson 2')).toBeLessThan(60);
 });
 
+test('the phone stops the player overnight, and play still plays, from where it was', async ({ page, device }) => {
+  // Found in use: at night nothing would play until the app was shut and started again.
+  await page.addInitScript(service);
+  await device.follow(device.podcast, 'study');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: /^Play Lesson 1/ }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.key)).not.toBe('');
+  const key = await page.evaluate(() => window.fakeService.key);
+  await page.evaluate(() => window.fakeService.pauseAt(200000));
+  await page.evaluate(() => window.foolscapAudio.sync());
+  await expect(page.locator('#player').getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
+  // Hours pass. The player's process is stopped; reached again, it holds nothing.
+  await page.evaluate(() => Object.assign(window.fakeService, { key: '', at: 0, playing: false }));
+  await page.evaluate(() => window.foolscapAudio.sync());
+  await page.locator('#player').getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.fakeService.key)).toBe(key);
+  expect(await page.evaluate(() => window.fakeService.playing)).toBe(true);
+  expect(await page.evaluate(() => window.fakeService.at)).toBe(200000);
+});
+
 test('what is chosen from a car is taken up by the app, and the one it replaced keeps its place', async ({ page, device }) => {
   await page.addInitScript(service);
   await device.follow(device.podcast, 'study');

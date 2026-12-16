@@ -163,6 +163,17 @@ class Device {
   }
 }
 
+// A second device beside the first: a store of its own, the same feeds
+// within reach. The test that starts one stops it.
+export async function another(device) {
+  const port = await freePort();
+  const dir = path.join(device.dir, `other-${port}`);
+  const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), device.extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_STAY_HOME: '1' } });
+  const other = new Device(port, dir, child);
+  await expect.poll(() => fetch(other.url).then((r) => r.ok, () => false), { timeout: 10_000 }).toBe(true);
+  return other;
+}
+
 export const test = base.extend({
   device: async ({}, use) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'foolscap-screens-'));
@@ -195,7 +206,7 @@ export const test = base.extend({
     writeFileSync(path.join(extra, 'cover.png'), pixel);
     // The work behind the scenes looks around several times a second here,
     // where the app waits half a minute.
-    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml`, FOOLSCAP_CATALOGUE: `${baseUrl}extra/catalogue.json?term=`, FOOLSCAP_FYYD: `${baseUrl}extra/fyyd.json?title=` } });
+    const child = spawn(BRIDGE, [path.join(dir, 'store'), UI, String(port), extra], { stdio: 'ignore', env: { ...process.env, FOOLSCAP_TICK_MS: '150', FOOLSCAP_STAY_HOME: '1', FOOLSCAP_INDEX: `${baseUrl}extra/index.opml`, FOOLSCAP_CATALOGUE: `${baseUrl}extra/catalogue.json?term=`, FOOLSCAP_FYYD: `${baseUrl}extra/fyyd.json?title=` } });
     const device = new Device(port, dir, child);
     await expect.poll(() => fetch(device.url).then((r) => r.ok, () => false), { timeout: 10_000 }).toBe(true);
     await use(device);

@@ -55,6 +55,8 @@ const ICONS = {
   swap: ['<rect x="4" y="4" width="16" height="7" rx="2"/><path d="M5 15h14M5 19h9"/>'],
   chevron: ['<path d="M15 5l-7 7 7 7"/>'],
   into: ['<path d="M9 5l7 7-7 7"/>'],
+  save: ['<path d="M12 4v10m0 0l-4-4m4 4l4-4M5 18.5h14"/>'],
+  open: ['<path d="M12 14.5v-10m0 0l-4 4m4-4l4 4M5 18.5h14"/>'],
   heart: ['<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>'],
   pin: ['<path d="M9 4h6l-.8 5.2 3 3.3V14H6.8v-1.5l3-3.3Z"/><path d="M12 14v6"/>'],
   moon: ['<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>'],
@@ -155,6 +157,8 @@ function notice(words, stay = false) {
   clearTimeout(noticeTimer);
   if (!stay) noticeTimer = setTimeout(() => ($('notice').hidden = true), 5000);
 }
+// A message that stays can be sent away by pressing it.
+$('notice').onclick = () => { $('notice').hidden = true; };
 const trouble = (e) => notice(String(e?.message ?? e));
 
 // ---- What is on the screen ---------------------------------------------
@@ -397,6 +401,8 @@ async function show(view) {
   }
   state.view = view;
   state.everything = false;
+  state.find = '';
+  $('find').hidden = true;
   state.limit = 200;
   drawShelves();
   await loadList();
@@ -412,7 +418,7 @@ async function loadList() {
     return drawList();
   }
   try {
-    state.list = await call('entries', { ...state.view, everything: state.everything, limit: state.limit });
+    state.list = await call('entries', { ...state.view, everything: state.everything, limit: state.limit, find: state.find || undefined });
   } catch (e) {
     // The shelf or feed has gone, perhaps removed on another device.
     state.view = { shelf: 'news' };
@@ -771,8 +777,21 @@ function drawList() {
     tools.append(h('button', { class: 'round', 'aria-label': 'Shelf settings', title: 'How this shelf treats things', onclick: () => shelfSettings(shelf) }, icon('sliders')));
   }
   $('list-note').textContent = feed?.problem ? `The last fetch failed: ${feed.problem}.` : '';
+  // Finding by name, in this feed or on this shelf (SPEC.md §4.2).
+  const finding = Boolean(state.find);
+  tools.prepend(h('button', {
+    class: 'round',
+    id: 'find-open',
+    'aria-label': `Find in ${state.list.heading}`,
+    title: 'Find something here by name',
+    'aria-expanded': String(!$('find').hidden),
+    onclick: () => ($('find').hidden ? openFind() : closeFind()),
+  }, icon('search')));
+  $('find-box').placeholder = `Find in ${state.list.heading}`;
+  $('find-box').setAttribute('aria-label', `Find in ${state.list.heading}`);
+  if (finding) $('list-sub').textContent = `${total === 0 ? 'nothing' : total === 1 ? 'one' : total} found, older and finished too`;
   document.querySelector('#list > .toggle')?.remove();
-  if (goes && !groups) {
+  if (goes && !groups && !finding) {
     $('entries').before(h('button', {
       class: 'toggle',
       'aria-pressed': String(state.everything),
@@ -785,6 +804,7 @@ function drawList() {
   if (!entries.length) {
     list.append(h('p', { class: 'note' },
       allFeeds().length === 0 ? 'Nothing is followed yet. Discover, in the menu, is where to find a podcast or a site to follow.'
+        : finding ? 'Nothing here has those words. Everything Foolscap holds of this was looked through, older and finished too.'
         : goes && !state.everything ? 'Nothing new here.' : 'Nothing here yet.'));
   }
   if (groups) {
@@ -1462,7 +1482,8 @@ function drawSleep() {
     option.textContent = left != null ? `Stops in ${clock(left)}` : sleep?.end && option === chosen ? 'Stops at the end' : label;
   }
   // The word shown is the choice's own, set in the middle like its neighbours.
-  $('sleep-word').textContent = ($('sleep').selectedOptions[0] ?? first).textContent;
+  // Under its button there is room for a word or a time, not a sentence.
+  $('sleep-word').textContent = sleep?.end ? 'At end' : sleep?.at != null ? clock(Math.max(0, (sleep.at - Date.now()) / 1000)) : 'Sleep';
   $('sleep').title = sleep ? 'Playing will stop by itself' : 'Stop playing by itself after a while';
 }
 
@@ -2673,14 +2694,8 @@ function shareShelf(shelf) {
       try {
         const { text, count } = await call('shelf_list', { shelf: shelf.id, title: title.value, keeper: keeper.value });
         const name = title.value.trim() || shelf.name;
-        let where = 'your downloads';
-        if (tauri) {
-          where = await tauri.core.invoke('save_list', { name, text });
-        } else {
-          const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/xml' })), download: `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'list'}.opml` });
-          link.click();
-          URL.revokeObjectURL(link.href);
-        }
+        const where = await saveFile(`${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'list'}.opml`, text, 'text/xml');
+        if (!where) return;
         closeDialog();
         notice(`Saved a list of ${count === 1 ? 'one feed' : `${count} feeds`} as ${where}. Put it anywhere that gives it an address, and anyone can follow it.`);
       } catch (err) {
@@ -2701,37 +2716,323 @@ function shareShelf(shelf) {
       h('button', { class: 'primary', type: 'submit', disabled: !feeds }, 'Save the list as a file'))));
 }
 
-// ---- In and out --------------------------------------------------------
+// ---- In and out (SPEC.md §8.6) -----------------------------------------
+// A backup is everything that is yours. A file of feeds (OPML) is what
+// other apps read and write. Either can be brought in from the same
+// place: the app tells them apart by what is in them.
 
-$('import').onclick = () => $('import-file').click();
+// Put a file where the person can get at it. Says where it went, or
+// nothing if they changed their mind.
+async function saveFile(name, text, kind) {
+  if (window.FoolscapDevice?.save) {
+    return new Promise((done, failed) => {
+      window.foolscapSaved = (saved, why) => (saved ? done('where you chose') : why ? failed(new Error(why)) : done(null));
+      window.FoolscapDevice.save(name, kind, text);
+    });
+  }
+  if (tauri) return tauri.core.invoke('save_file', { name, text });
+  const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: kind })), download: name });
+  link.click();
+  URL.revokeObjectURL(link.href);
+  return `${name}, in your downloads`;
+}
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+async function saveBackup() {
+  try {
+    const { text } = await call('backup');
+    const where = await saveFile(`foolscap-backup-${today()}.json`, text, 'application/json');
+    if (where) notice(`Backup saved: ${where}. Keep a copy somewhere other than this device.`, true);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
+async function saveFeeds() {
+  try {
+    const { text } = await call('export');
+    const where = await saveFile('foolscap.opml', text, 'text/xml');
+    if (where) notice(`What you follow was saved: ${where}.`, true);
+  } catch (err) {
+    trouble(err);
+  }
+}
+
 $('import-file').onchange = async () => {
   const file = $('import-file').files[0];
   $('import-file').value = '';
   if (!file) return;
   try {
-    const { added } = await call('import', { text: await file.text(), shelf: state.view.shelf ?? 'news' });
+    if (file.size > 64 * 1024 * 1024) throw new Error('That file is too large to be a backup or a list of feeds');
+    const took = await call('bring_in', { text: await file.text(), shelf: state.view.shelf ?? 'news' });
+    closeDialog();
     await loadOverview();
-    notice(added.length ? `Now following ${added.length} more. Fetching them…` : 'Everything in that file was already followed.');
-    await fetchAll(allFeeds().filter((f) => added.includes(f.id)));
+    const more = took.added.length;
+    if (took.backup) {
+      notice(!took.changes ? 'Everything in that backup was here already.'
+        : more ? `The backup was brought in. Now following ${more} more. Fetching ${more === 1 ? 'it' : 'them'}…`
+        : 'The backup was brought in.', true);
+    } else {
+      notice(more ? `Now following ${more} more. Fetching ${more === 1 ? 'it' : 'them'}…` : 'Everything in that file was already followed.');
+    }
+    await fetchAll(allFeeds().filter((f) => took.added.includes(f.id)));
   } catch (err) {
-    trouble(err);
+    trouble(sentence(err));
   }
 };
 
-$('export').onclick = async () => {
-  try {
-    if (tauri) {
-      notice(`Saved as ${await tauri.core.invoke('export_to_downloads')}.`);
-    } else {
-      const { text } = await call('export');
-      const link = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/xml' })), download: 'foolscap.opml' });
-      link.click();
-      URL.revokeObjectURL(link.href);
-    }
-  } catch (err) {
-    trouble(err);
-  }
+$('data').onclick = () => {
+  const way = (id, mark, name, says, onclick) => h('button', { class: 'thing way-out', id, type: 'button', onclick },
+    h('span', { class: 'mark', 'aria-hidden': 'true' }, icon(mark)),
+    h('span', { class: 'named' }, h('b', {}, name), h('span', { class: 'says' }, says)));
+  const shelf = state.overview?.shelves.find((s) => s.id === (state.view.shelf ?? 'news'))?.name ?? 'News';
+  dialog(
+    h('h3', {}, 'Backup, import and export'),
+    h('p', { class: 'about-says' }, 'What is yours is kept on this device and nowhere else. A backup is how to keep it safe, and how to take it with you.'),
+    h('h4', {}, 'A backup'),
+    way('backup-save', 'save', 'Save a backup', 'What you follow, your shelves, what you have heard and read, your clips', saveBackup),
+    way('backup-open', 'open', 'Bring a backup in…', 'On this device, or a new one', () => $('import-file').click()),
+    h('p', { class: 'note' }, 'Bringing a backup in adds to what is here and takes nothing away, so it is safe to do twice. Downloads are not in a backup: they are fetched again.'),
+    h('h4', {}, 'Other apps'),
+    way('export', 'save', 'Save what I follow', 'As an OPML file, which most podcast apps and feed readers read', saveFeeds),
+    way('import', 'open', 'Bring feeds in from another app…', `From its OPML file. They go on ${shelf}`, () => $('import-file').click()),
+    h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
+  );
 };
+
+// ---- Finding by name, in a feed or on a shelf (SPEC.md §4.2) -----------
+
+function openFind() {
+  $('find').hidden = false;
+  $('find-open')?.setAttribute('aria-expanded', 'true');
+  $('find-box').value = state.find ?? '';
+  $('find-box').focus();
+}
+
+async function closeFind() {
+  $('find').hidden = true;
+  $('find-box').value = '';
+  if (state.find) {
+    state.find = '';
+    await loadList();
+  } else {
+    $('find-open')?.setAttribute('aria-expanded', 'false');
+  }
+}
+
+let findTimer = null;
+$('find-box').oninput = () => {
+  clearTimeout(findTimer);
+  findTimer = setTimeout(async () => {
+    const words = $('find-box').value.trim();
+    if (words === (state.find ?? '')) return;
+    state.find = words;
+    await loadList();
+  }, 180);
+};
+$('find').onsubmit = (ev) => { ev.preventDefault(); $('find-box').blur(); };
+$('find-close').onclick = closeFind;
+$('find-box').onkeydown = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); closeFind(); } };
+
+// ---- Your devices (SPEC.md §8) -----------------------------------------
+// A computer shows a code; a phone reads it with its camera, or another
+// computer has it pasted in. From then on they swap what each lacks
+// whenever they meet on the same network.
+
+const PAIRING = /^foolscap:\/\/pair\?/;
+
+const lastMet = (at) => {
+  if (!at) return 'not synced yet';
+  const minutes = Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
+  if (minutes < 2) return 'synced just now';
+  if (minutes < 90) return `synced ${minutes} minutes ago`;
+  if (minutes < 36 * 60) return `synced ${Math.round(minutes / 60)} hours ago`;
+  return `synced ${Math.round(minutes / 1440)} days ago`;
+};
+
+let devicesTimer = null;
+const stopWatchingDevices = () => { clearInterval(devicesTimer); devicesTimer = null; };
+
+async function openDevices() {
+  stopWatchingDevices();
+  let d;
+  try { d = await call('devices'); } catch (err) { return trouble(err); }
+  const way = (id, mark, name, says, onclick) => h('button', { class: 'thing way-out', id, type: 'button', onclick },
+    h('span', { class: 'mark', 'aria-hidden': 'true' }, icon(mark)),
+    h('span', { class: 'named' }, h('b', {}, name), h('span', { class: 'says' }, says)));
+  const show = d.canShow && way('pair-show', 'swap', d.peers.length ? 'Add another device' : 'Show a code on this computer', 'Then scan it with Foolscap on your phone', showCode);
+  // A phone reads the code with its camera, here in the app.
+  const scan = window.FoolscapDevice?.scan && way('pair-scan', 'search', d.peers.length ? 'Scan another device’s code' : 'Scan the code', 'With this phone’s camera', scanCode);
+  const read = way('pair-read', 'paste', 'I have a code from another device', 'Paste the line it shows', askForCode);
+  const calls = d.peers.some((p) => p.called);
+  dialog(
+    h('h3', {}, 'Your devices'),
+    h('p', { class: 'about-says' }, 'Sync a phone and a computer: what you follow, your shelves, what you have heard, your clips. They talk to each other over your own wi-fi, and to nobody else.'),
+    d.peers.length > 0 && h('p', { class: 'note' }, 'It happens by itself: when Foolscap is opened, soon after anything changes, and every couple of minutes while it is open.'),
+    d.peers.length > 0 && h('h4', {}, 'Syncing with'),
+    d.paired && !d.peers.length && h('p', { class: 'note', id: 'no-peers' }, 'No other device has joined yet.'),
+    d.peers.length > 0 && h('ul', { class: 'peers' }, ...d.peers.map((p) => h('li', { class: p.problem ? 'failing' : '' },
+      h('div', { class: 'who' },
+        h('b', { dir: 'auto' }, p.name),
+        h('span', { class: 'says' }, p.problem ? `${lastMet(p.met)}. ${p.problem}.`
+          : p.called ? lastMet(p.met) : `${lastMet(p.met)}. It syncs whenever Foolscap is open on it.`)),
+      h('div', { class: 'acts' },
+        // Only a device this one calls can be synced with from here.
+        p.called && h('button', {
+          class: 'sync-now',
+          type: 'button',
+          onclick: async (ev) => {
+            ev.target.disabled = true;
+            ev.target.textContent = 'Syncing…';
+            try {
+              if (!(await mayReachDevices())) {
+                notice(NO_LEAVE, true);
+              } else {
+                // What stood in the way, if anything, is said on the device's
+                // own row, which is redrawn below. A good sync says so
+                // briefly, in place of any older complaint still showing.
+                const went = await call('meet_now', { device: p.device }).then(() => true, () => false);
+                if (went) {
+                  notice(`Synced with ${p.name}.`);
+                  await loadOverview();
+                } else {
+                  $('notice').hidden = true;
+                }
+              }
+            } catch (err) {
+              notice(sentence(err), true);
+            }
+            if ($('dialog').open) openDevices();
+          },
+        }, 'Sync now'),
+        h('button', {
+          class: 'quiet remove',
+          type: 'button',
+          'aria-label': `Remove ${p.name}`,
+          onclick: async () => {
+            await call('peer_remove', { device: p.device }).catch(trouble);
+            notice(`${p.name} was removed. What is on each device stays on it.`, true);
+            openDevices();
+          },
+        }, 'Remove'))))),
+    !d.paired && !d.canShow && h('p', { class: 'note' }, 'Begin on a computer: under More, Your devices, it shows a code. Then scan it here.'),
+    h('h4', {}, d.peers.length ? 'More devices' : 'Begin'),
+    show, scan, read,
+    h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
+  );
+}
+
+// The code, for a camera to read or for copying to another computer.
+async function showCode() {
+  let code;
+  try { code = await call('pair_show'); } catch (err) { return notice(sentence(err), true); }
+  const before = (await call('devices')).peers.length;
+  const size = code.rows.length;
+  const squares = code.rows.flatMap((row, y) => [...row].map((dark, x) => (dark === '1' ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  const picture = h('div', { class: 'pairing-code', id: 'pair-code', role: 'img', 'aria-label': 'A code for your other device to read' });
+  picture.innerHTML = `<svg viewBox="-3 -3 ${size + 6} ${size + 6}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${size + 6}" height="${size + 6}" fill="#fff"/><path d="${squares}" fill="#000"/></svg>`;
+  const line = h('input', { id: 'pair-link', class: 'command', type: 'text', readOnly: true, value: code.link, 'aria-label': 'The code as a line to copy', onfocus: (ev) => ev.target.select() });
+  dialog(
+    h('h3', {}, `Join ${code.name}`),
+    h('p', { class: 'about-says' }, 'On your phone, open Foolscap, then More, Your devices, and scan this code. It asks before it joins.'),
+    picture,
+    h('p', { class: 'note' }, 'Keep this code to yourself: whoever reads it can see and change what you follow. Both devices need to be on the same wi-fi.'),
+    h('h4', {}, 'For another computer'),
+    h('p', { class: 'note' }, 'Copy this line, and paste it there under “I have a code from another device”.'),
+    line,
+    code.firewall && h('h4', {}, 'If this computer is not reached'),
+    code.firewall && h('p', { class: 'note' }, 'Its firewall may be turning your phone away. This lets Foolscap through, typed in a terminal:'),
+    code.firewall && h('pre', { class: 'command', id: 'firewall' }, code.firewall),
+    h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: openDevices }, 'Done')),
+  );
+  // When a device joins, say so and go back to the list.
+  devicesTimer = setInterval(async () => {
+    if (!$('pair-code')?.isConnected || !$('dialog').open) return stopWatchingDevices();
+    const now = await call('devices').catch(() => null);
+    if (now && now.peers.length > before) {
+      notice(`${now.peers[0].name} has joined.`, true);
+      await loadOverview();
+      openDevices();
+    }
+  }, 1500);
+}
+
+// The phone's camera, to read the code. What it reads is asked about
+// before anything is joined, as a code from anywhere is.
+function scanCode() {
+  window.foolscapScanned = (text) => {
+    if (text == null) return; // they came back without reading one
+    const link = String(text).trim();
+    if (PAIRING.test(link)) askToJoin(link);
+    else notice('That is not a Foolscap code. On the computer, open More, Your devices, and show its code.', true);
+  };
+  window.FoolscapDevice.scan();
+}
+
+// Whether this device may reach others on the wi-fi. Newer phones ask
+// the person first; everything else may.
+const mayReachDevices = () => new Promise((answer) => {
+  if (!window.FoolscapDevice?.network) return answer(true);
+  window.foolscapNetwork = (granted) => answer(Boolean(granted));
+  window.FoolscapDevice.network();
+});
+const NO_LEAVE = 'This phone has not let Foolscap reach other devices on your wi-fi, so it cannot call your computer. In the phone’s settings, under Apps, Foolscap, Permissions, allow “Nearby devices”, then try again.';
+
+async function join(link, problem, button) {
+  if (button) button.disabled = true;
+  if (!(await mayReachDevices())) {
+    problem.textContent = NO_LEAVE;
+    if (button) button.disabled = false;
+    return;
+  }
+  try {
+    const { name } = await call('pair_join', { link });
+    await loadOverview();
+    notice(`Now syncing with ${name}.`, true);
+    openDevices();
+  } catch (err) {
+    problem.textContent = sentence(err);
+    if (button) button.disabled = false;
+  }
+}
+
+function askForCode() {
+  stopWatchingDevices();
+  const box = h('input', { id: 'pair-paste', type: 'text', placeholder: 'foolscap://pair?…', autocomplete: 'off', spellcheck: false });
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const go = h('button', { class: 'primary', type: 'submit' }, 'Keep in step');
+  dialog(h('form', {
+    class: 'finding',
+    method: 'dialog',
+    onsubmit: (ev) => { ev.preventDefault(); join(box.value, problem, go); },
+  },
+  h('h3', {}, 'A code from another device'),
+  h('label', {}, 'The line it shows', box),
+  h('p', { class: 'note' }, 'What is on this device and what is on that one are put together. Nothing is taken away from either.'),
+  problem,
+  h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: openDevices }, 'Cancel'), go)));
+}
+
+// A code arrived from the camera. Nothing is joined without a yes.
+function askToJoin(link) {
+  let name = 'another device';
+  try { name = decodeURIComponent(/[?&]n=([^&]*)/.exec(link)?.[1] ?? '') || name; } catch { /* a name that cannot be read is no name */ }
+  const problem = h('p', { class: 'problem', role: 'alert' });
+  const go = h('button', { class: 'primary', id: 'pair-yes', type: 'button', onclick: () => join(link, problem, go) }, 'Keep in step');
+  dialog(
+    h('h3', { dir: 'auto' }, `Keep in step with ${name.slice(0, 60)}?`),
+    h('p', { class: 'about-says' }, 'What is on this device and what is on that one are put together, and kept the same from now on. Nothing is taken away from either.'),
+    h('p', { class: 'note' }, 'Say yes only to a code from a device of your own.'),
+    problem,
+    h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: closeDialog }, 'No'), go),
+  );
+}
+
+$('devices-open').onclick = openDevices;
 
 // ---- Starting ----------------------------------------------------------
 
@@ -2768,6 +3069,13 @@ let lastLink = { address: null, at: 0 };
 // Put in Discover's box and looked at, as an address typed there would
 // be. Nothing is followed by opening a link.
 window.foolscapOpen = async (text) => {
+  // A code shown by another of the person's devices, read by the camera.
+  if (PAIRING.test(String(text).trim())) {
+    await started;
+    if (document.body.dataset.full) closeFull();
+    askToJoin(String(text).trim());
+    return true;
+  }
   const address = linkIn(text);
   if (!address) return false;
   // The phone may hand the same link over twice as the app starts.

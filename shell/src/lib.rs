@@ -16,6 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
+mod meet;
+
 pub struct Shell {
     library: Mutex<Library>,
     /// The folder the store is in. Downloads are kept in `downloads` here.
@@ -27,6 +29,9 @@ pub struct Shell {
     /// Held for a round of the work behind the scenes, so that two are
     /// never under way at once.
     turn: Mutex<()>,
+    /// This shell, for the threads that answer other devices; set once
+    /// it may listen for them (`listen`).
+    me: OnceLock<std::sync::Weak<Shell>>,
 }
 
 /// What the work behind the scenes is doing, for the interface to show.
@@ -52,6 +57,13 @@ struct Work {
     /// When each download was last played from, so it is not removed
     /// from under the player.
     served: HashMap<String, Instant>,
+    /// Whether this device is listening for the person's others, and on
+    /// which port (SPEC.md §8.3).
+    listening: Option<u16>,
+    /// When the others were last called, and how it went for the page.
+    called: Option<Instant>,
+    /// Something was changed here since they were last called.
+    unsent: bool,
     /// Kept for a car's screen (`keep_for_car`), and as of which change.
     car: bool,
     car_at: Option<u64>,
@@ -66,8 +78,8 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 16] =
-    ["overview", "entries", "entry", "covers", "export", "status", "device", "about", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
+const LOOKS: [&str; 18] =
+    ["overview", "entries", "entry", "covers", "export", "backup", "devices", "status", "device", "about", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
 
 /// Where the open index of lists is kept (SPEC.md §6.1). It is a list
 /// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
@@ -143,6 +155,25 @@ fn found_line(f: &foolscap_core::lists::Found, followed: &HashMap<String, String
     line
 }
 
+/// Whether an entry has every one of these words, in its title, its
+/// feed's name or what it says of itself. Marks of HTML are not words.
+fn found_in(e: &Entry, words: &[String]) -> bool {
+    let mut hay = format!("{} {} ", e.title, e.feed_title).to_lowercase();
+    let mut inside = false;
+    for c in e.summary.as_deref().unwrap_or("").chars() {
+        match c {
+            '<' => inside = true,
+            '>' => {
+                inside = false;
+                hay.push(' ');
+            }
+            c if !inside => hay.extend(c.to_lowercase()),
+            _ => {}
+        }
+    }
+    words.iter().all(|w| hay.contains(w.as_str()))
+}
+
 fn text<'a>(args: &'a Value, name: &str) -> Result<&'a str, String> {
     args[name].as_str().ok_or_else(|| format!("the interface did not say which {name}"))
 }
@@ -173,6 +204,7 @@ impl Shell {
             wake: Condvar::new(),
             files: OnceLock::new(),
             turn: Mutex::new(()),
+            me: OnceLock::new(),
         })
     }
 
@@ -196,6 +228,7 @@ impl Shell {
             loop {
                 {
                     let _turn = shell.turn.lock().unwrap_or_else(|e| e.into_inner());
+                    shell.meet_due();
                     shell.fetch_due();
                     shell.fetch_lists();
                     shell.fetch_wholes();
@@ -218,6 +251,7 @@ impl Shell {
     pub fn round(&self, at_most: Duration) {
         let _turn = self.turn.lock().unwrap_or_else(|e| e.into_inner());
         self.work().until = Some(Instant::now() + at_most);
+        self.meet_due();
         self.fetch_due();
         self.fetch_wholes();
         self.run_downloads();
@@ -235,12 +269,16 @@ impl Shell {
     }
 
     fn write_for_car(&self) {
+        // As of what was fetched and of every change made by hand: where
+        // something was stopped is one of those, and a car must begin there.
+        let made: u64 = self.library().store().levels().map(|l| l.values().sum()).unwrap_or(0);
         {
             let mut work = self.work();
-            if !work.car || work.car_at == Some(work.changed) {
+            let stamp = work.changed + made;
+            if !work.car || work.car_at == Some(stamp) {
                 return;
             }
-            work.car_at = Some(work.changed);
+            work.car_at = Some(stamp);
         }
         let Ok(list) = self.for_car() else { return };
         let draft = self.dir.join("car.json.part");
@@ -358,7 +396,11 @@ impl Shell {
     pub fn call(&self, command: &str, args: &Value) -> Reply {
         let reply = self.answer(command, args);
         if reply.is_ok() && !LOOKS.contains(&command) {
-            self.work().nudged = true;
+            let mut work = self.work();
+            // Something may have changed that the person's other devices lack.
+            work.unsent = true;
+            work.nudged = true;
+            drop(work);
             self.wake.notify_all();
         }
         reply
@@ -457,6 +499,25 @@ impl Shell {
                 self.change(|l| plain(l.set_device_setting(text(args, "setting")?, text(args, "value")?)))
             }
             "export" => Ok(json!({ "text": plain(opml::export(&self.library()))? })),
+            "devices" => self.devices(),
+            "pair_show" => self.pair_show(),
+            "pair_join" => self.pair_join(text(args, "link")?),
+            "meet_now" => self.meet_now(args["device"].as_str()),
+            "peer_remove" => self.peer_remove(text(args, "device")?),
+            "pair_leave" => self.pair_leave(),
+            "backup" => Ok(json!({ "text": plain(foolscap_core::backup::write(&self.library()))? })),
+            // A file brought in: a backup, or else feeds from another app.
+            "bring_in" => {
+                let words = text(args, "text")?;
+                if foolscap_core::backup::is_backup(words) {
+                    let taken = plain(foolscap_core::backup::read(&mut self.library(), words))?;
+                    self.changed();
+                    Ok(json!({ "backup": true, "changes": taken.changes, "held": taken.held, "added": taken.feeds }))
+                } else {
+                    let added = plain(opml::import(&mut self.library(), words, text(args, "shelf")?))?;
+                    Ok(json!({ "backup": false, "added": added }))
+                }
+            }
             "shelf_list" => {
                 let (text, count) = plain(opml::shelf_list(
                     &self.library(),
@@ -772,8 +833,22 @@ impl Shell {
             _ => return Err("the interface did not say which shelf or feed".into()),
         };
         let limit = args["limit"].as_u64().unwrap_or(200) as usize;
+        // Looked for by name (SPEC.md §4.2): everything held is looked
+        // through, finished and older too, since asking for a thing by
+        // name is asking for it wherever it is.
+        let words: Vec<String> = args["find"].as_str().unwrap_or("").to_lowercase().split_whitespace().map(str::to_string).collect();
+        let entries = if words.is_empty() {
+            entries
+        } else {
+            let scope = match args["feed"].as_str() {
+                Some(feed) => Scope::Feed(feed),
+                None => Scope::Shelf(&shelf.id),
+            };
+            plain(library.entries(scope, true))?.into_iter().filter(|e| found_in(e, &words)).collect()
+        };
         // A shelf shown by feed: each feed, with what is next (SPEC.md §4).
         let groups = match (args["feed"].as_str(), shelf.show) {
+            _ if !words.is_empty() => None,
             (None, Show::ByFeed) => Some(by_feed(&plain(library.entries(Scope::Shelf(&shelf.id), true))?, &shelf)),
             _ => None,
         };
