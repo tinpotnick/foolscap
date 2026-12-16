@@ -74,7 +74,8 @@ fn a_car_is_given_what_can_be_played_and_where_each_begins() {
     assert_eq!(first["speed"], 0.8);
     assert_eq!(first["back"], 5000);
     assert_eq!(first["forward"], 10000);
-    assert!(first["url"].as_str().unwrap().starts_with('/'), "downloaded, so played from its file: {first}");
+    // A file's place, whatever the device writes its places like.
+    assert!(std::path::Path::new(first["url"].as_str().unwrap()).is_absolute(), "downloaded, so played from its file: {first}");
     assert!(study["feeds"][0]["entries"][3]["url"].as_str().unwrap().starts_with("http"));
     assert_eq!(titles(&car["held"]), ["Lesson 1", "Lesson 2", "Lesson 3"]);
     // With nothing lined up, what is next is each feed's next.

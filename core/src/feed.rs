@@ -178,7 +178,7 @@ pub fn find_icons(html: &str, page_address: &str) -> Vec<String> {
             .unwrap_or(if rel.contains("apple-touch-icon") { 180 } else { 16 });
         found.push((size, address.to_string()));
     }
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|a| std::cmp::Reverse(a.0));
     found.into_iter().map(|(_, address)| address).collect()
 }
 
