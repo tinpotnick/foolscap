@@ -88,8 +88,29 @@ fn a_phone_reads_a_computers_code_and_they_keep_in_step() {
     let study = desk.call("overview", &json!({})).unwrap()["shelves"].as_array().unwrap().iter().find(|s| s["id"] == "study").unwrap().clone();
     assert_eq!(study["settings"]["speed"].to_string().trim_matches('"'), "0.6");
 
-    // Stopped on the phone: it holds what it had, and calls nobody.
-    phone.call("pair_leave", &json!({})).unwrap();
+    // A change on the phone is sent soon after, without being asked:
+    // the round that follows a change calls, where a quiet one waits.
+    let device_id = at_phone["peers"][0]["device"].as_str().unwrap().to_string();
+    assert_eq!(phone.call("meet_now", &json!({ "device": device_id })).unwrap()["met"], 1);
+    assert_eq!(phone.call("meet_now", &json!({ "device": "nobody" })).unwrap()["met"], 0);
+
+    // Removed on the computer: the phone is turned away, and told why.
+    let phone_id = at_desk["peers"][0]["device"].as_str().unwrap().to_string();
+    desk.call("peer_remove", &json!({ "device": phone_id })).unwrap();
+    assert_eq!(desk.call("devices", &json!({})).unwrap()["peers"].as_array().unwrap().len(), 0);
+    let why = phone.call("meet_now", &json!({})).unwrap_err();
+    assert!(why.contains("It was removed on"), "{why}");
+    // The old code does not let it back in; a new one does.
+    assert!(phone.call("pair_join", &json!({ "link": local(link) })).is_err());
+    let fresh = desk.call("pair_show", &json!({})).unwrap()["link"].as_str().unwrap().to_string();
+    assert_ne!(fresh, link);
+    phone.call("pair_join", &json!({ "link": local(&fresh) })).unwrap();
+    assert_eq!(desk.call("devices", &json!({})).unwrap()["peers"].as_array().unwrap().len(), 1);
+
+    // The computer removed on the phone, the only device it had: the phone
+    // holds what it had, forgets the key, and calls nobody.
+    let desk_id = phone.call("devices", &json!({})).unwrap()["peers"][0]["device"].as_str().unwrap().to_string();
+    phone.call("peer_remove", &json!({ "device": desk_id })).unwrap();
     assert_eq!(phone.call("devices", &json!({})).unwrap()["paired"], false);
     assert!(phone.call("meet_now", &json!({})).is_err());
     assert_eq!(followed(&phone), both);

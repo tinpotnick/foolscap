@@ -62,6 +62,8 @@ struct Work {
     listening: Option<u16>,
     /// When the others were last called, and how it went for the page.
     called: Option<Instant>,
+    /// Something was changed here since they were last called.
+    unsent: bool,
     /// Since when a look for new things has reached nothing at all.
     dark: Option<Instant>,
     /// When each feed was last tried, so a failing one is not hammered.
@@ -290,7 +292,11 @@ impl Shell {
     pub fn call(&self, command: &str, args: &Value) -> Reply {
         let reply = self.answer(command, args);
         if reply.is_ok() && !LOOKS.contains(&command) {
-            self.work().nudged = true;
+            let mut work = self.work();
+            // Something may have changed that the person's other devices lack.
+            work.unsent = true;
+            work.nudged = true;
+            drop(work);
             self.wake.notify_all();
         }
         reply
@@ -392,7 +398,8 @@ impl Shell {
             "devices" => self.devices(),
             "pair_show" => self.pair_show(),
             "pair_join" => self.pair_join(text(args, "link")?),
-            "meet_now" => self.meet_now(),
+            "meet_now" => self.meet_now(args["device"].as_str()),
+            "peer_remove" => self.peer_remove(text(args, "device")?),
             "pair_leave" => self.pair_leave(),
             "backup" => Ok(json!({ "text": plain(foolscap_core::backup::write(&self.library()))? })),
             // A file brought in: a backup, or else feeds from another app.

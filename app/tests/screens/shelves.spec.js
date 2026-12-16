@@ -1,5 +1,5 @@
 // Shelves, following, and what the rules do to the list.
-import { test, expect, more } from './helpers.js';
+import { test, expect, more, WIDE, PHONE } from './helpers.js';
 
 test('a new store has three shelves and says what to do', async ({ page, device }) => {
   await page.goto(device.url);
@@ -396,6 +396,19 @@ test('the lesser things to do are under More, out of the way', async ({ page, de
   await expect(page.getByRole('button', { name: 'Fetch new' })).toBeHidden();
   await page.getByRole('button', { name: 'More', exact: true }).click();
   for (const name of ['Fetch new', 'New shelf', 'Your devices…', 'Backup, import and export…']) await expect(page.getByRole('button', { name })).toBeVisible();
+  // Each on one line, their words beginning in one column: found in use,
+  // the longest wrapped and sat in from the rest.
+  for (const size of [WIDE, PHONE]) {
+    await page.setViewportSize(size);
+    const items = await page.evaluate(() => [...document.querySelectorAll('#more-menu button')].map((b) => {
+      const words = document.createRange();
+      words.selectNodeContents(b);
+      return { left: Math.round(words.getBoundingClientRect().left), height: Math.round(b.getBoundingClientRect().height) };
+    }));
+    expect(new Set(items.map((i) => i.left)).size).toBe(1);
+    expect(new Set(items.map((i) => i.height)).size).toBe(1);
+  }
+  await page.setViewportSize(WIDE);
   await page.locator('#list-heading').click();
   await expect(page.getByRole('button', { name: 'Fetch new' })).toBeHidden();
 });

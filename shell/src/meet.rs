@@ -27,6 +27,13 @@ const KEY: &str = "sync-key";
 const NAME: &str = "sync-name";
 const PEERS: &str = "sync-peers";
 const AT: &str = "sync-port";
+/// The invitation in the code now on show: a device that presents it is
+/// let back in though it was removed.
+const INVITE: &str = "sync-invite";
+/// The invitation this device accepted, presented when it calls.
+const INVITED: &str = "sync-invited";
+/// After a change here, the others are called this soon, not at the next round.
+const SOON: Duration = Duration::from_secs(15);
 
 impl Holder for Shell {
     fn who(&self) -> (String, String) {
@@ -38,6 +45,23 @@ impl Holder for Shell {
     }
     fn beyond(&self, theirs: &Levels) -> foolscap_core::Result<Vec<Op>> {
         self.library().store().ops_beyond(theirs)
+    }
+    fn invite(&self) -> Option<String> {
+        self.library().local(INVITED).ok().flatten()
+    }
+    fn admit(&self, device: &str, invite: Option<&str>) -> foolscap_core::Result<()> {
+        let mut peers = self.peers();
+        let Some(peer) = peers.get_mut(device) else { return Ok(()) };
+        if peer["removed"] != true {
+            return Ok(());
+        }
+        let current = self.library().local(INVITE).ok().flatten();
+        if invite.is_some() && invite == current.as_deref() {
+            peer["removed"] = Value::Null;
+            self.keep_peers(&peers);
+            return Ok(());
+        }
+        Err(foolscap_core::Error(format!("It was removed on {}, and no longer syncs with it. To sync again, scan that device's code", name(&self.library()))))
     }
     fn take(&self, ops: Vec<Op>) -> foolscap_core::Result<usize> {
         let taken = self.library().store_mut().receive(ops)?;
@@ -101,6 +125,7 @@ fn addresses() -> Vec<String> {
 /// What a pairing code holds.
 struct Code {
     key: Key,
+    invite: String,
     addresses: Vec<String>,
     port: u16,
     name: String,
@@ -134,8 +159,9 @@ fn unescaped(text: &str) -> String {
 impl Code {
     fn link(&self) -> String {
         format!(
-            "foolscap://pair?k={}&a={}&p={}&d={}&n={}",
+            "foolscap://pair?k={}&t={}&a={}&p={}&d={}&n={}",
             hex(&self.key),
+            self.invite,
             self.addresses.join(","),
             self.port,
             self.device,
@@ -163,7 +189,8 @@ impl Code {
         if device.is_empty() {
             return Err(wrong());
         }
-        Ok(Code { key, addresses, port, name: unescaped(parts.get("n").copied().unwrap_or("Computer")), device })
+        let invite: String = parts.get("t").copied().unwrap_or_default().chars().filter(char::is_ascii_alphanumeric).take(64).collect();
+        Ok(Code { key, invite, addresses, port, name: unescaped(parts.get("n").copied().unwrap_or("Computer")), device })
     }
 }
 
@@ -257,20 +284,29 @@ impl Shell {
 
     /// Call each device this one knows how to reach, if it is time to.
     pub(crate) fn meet_due(&self) {
-        if self.work().called.is_some_and(|at| at.elapsed() < EVERY) {
+        // Sooner when something has changed here that the others lack.
+        let wait = if self.work().unsent { SOON } else { EVERY };
+        if self.work().called.is_some_and(|at| at.elapsed() < wait) {
             return;
         }
-        let _ = self.meet_all();
+        let _ = self.meet_all(None);
     }
 
     /// Call every device this one was paired to by its code. Gives how
     /// many were met, or what stood in the way of the first that was not.
-    fn meet_all(&self) -> Result<usize, String> {
+    fn meet_all(&self, only: Option<&str>) -> Result<usize, String> {
         let Some(key) = self.key() else { return Ok(0) };
-        self.work().called = Some(Instant::now());
+        {
+            let mut work = self.work();
+            work.called = Some(Instant::now());
+            work.unsent = false;
+        }
         let mut met = 0;
         let mut trouble = None;
         for (device, peer) in self.peers() {
+            if only.is_some_and(|one| one != device) || peer["removed"] == true {
+                continue;
+            }
             let Some(port) = peer["port"].as_u64().map(|p| p as u16) else { continue };
             let addresses: Vec<String> = peer["addresses"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
             match self.meet_one(&key, &device, &addresses, port) {
@@ -327,6 +363,7 @@ impl Shell {
         let mut peers: Vec<Value> = self
             .peers()
             .into_iter()
+            .filter(|(_, peer)| peer["removed"] != true)
             .map(|(device, peer)| json!({ "device": device, "name": peer["name"].as_str().unwrap_or("A device"), "met": peer["met"], "problem": peer["problem"], "called": peer["port"].is_u64() }))
             .collect();
         peers.sort_by_key(|p| std::cmp::Reverse(p["met"].as_i64().unwrap_or(0)));
@@ -354,7 +391,18 @@ impl Shell {
             return Err("This computer could not begin to listen for your other devices. Close anything else using the network and try again".into());
         };
         let (device, name) = self.who();
-        let code = Code { key: self.key().ok_or("the key could not be kept")?, addresses: addresses(), port, name, device };
+        // The invitation stands until a device is removed: shown again, the code is the same.
+        // Asked for on a line of its own: the store is let go before it is written to.
+        let held = self.library().local(INVITE).ok().flatten();
+        let invite = match held {
+            Some(invite) => invite,
+            None => {
+                let invite = foolscap_core::random_id();
+                plain(self.library().set_local(INVITE, Some(&invite)))?;
+                invite
+            }
+        };
+        let code = Code { key: self.key().ok_or("the key could not be kept")?, invite, addresses: addresses(), port, name, device };
         if code.addresses.is_empty() {
             return Err("This computer is not on a network. Join the wi-fi your phone is on, then show the code again".into());
         }
@@ -378,7 +426,11 @@ impl Shell {
             return Err("That is this device's own code. Read it with the other device".into());
         }
         let before = self.peers();
+        let invited = self.library().local(INVITED).ok().flatten();
         plain(self.library().set_local(KEY, Some(&hex(&code.key))))?;
+        plain(self.library().set_local(INVITED, (!code.invite.is_empty()).then_some(code.invite.as_str())))?;
+        // Removed here before, and now asked for again.
+        self.noted(&code.device, |peer| peer["removed"] = Value::Null);
         match self.meet_one(&code.key, &code.device, &code.addresses, code.port) {
             Ok(()) => {
                 self.listen_if_paired();
@@ -389,20 +441,43 @@ impl Shell {
                     plain(self.library().set_local(KEY, None))?;
                 }
                 self.keep_peers(&before);
+                plain(self.library().set_local(INVITED, invited.as_deref()))?;
                 Err(format!("{} was not reached, so nothing was changed. {why}", code.name))
             }
         }
     }
 
-    pub(crate) fn meet_now(&self) -> Reply {
+    pub(crate) fn meet_now(&self, only: Option<&str>) -> Reply {
         if self.key().is_none() {
-            return Err("This device does not keep in step with any other yet".into());
+            return Err("This device does not sync with any other yet".into());
         }
-        let calls = self.peers().values().any(|p| p["port"].is_u64());
+        let calls = self.peers().values().any(|p| p["port"].is_u64() && p["removed"] != true);
         if !calls {
             return Ok(json!({ "met": 0, "waits": true }));
         }
-        Ok(json!({ "met": self.meet_all()? }))
+        Ok(json!({ "met": self.meet_all(only)? }))
+    }
+
+    /// Stop syncing with one device. A device this one calls is simply
+    /// no longer called. One that calls this device is turned away from
+    /// now on, until it scans this device's code again. With none left,
+    /// this device forgets the key too.
+    pub(crate) fn peer_remove(&self, device: &str) -> Reply {
+        let mut peers = self.peers();
+        let Some(peer) = peers.get_mut(device) else { return Err("That device is not one this one syncs with".into()) };
+        *peer = json!({ "name": peer["name"], "removed": true });
+        self.keep_peers(&peers);
+        // The invitation it came in by is spent: the next code shown carries a new one.
+        plain(self.library().set_local(INVITE, None))?;
+        if peers.values().all(|p| p["removed"] == true) && self.me.get().is_none() {
+            // A device that only calls, with nobody left to call.
+            let mut library = self.library();
+            plain(library.set_local(KEY, None))?;
+            plain(library.set_local(PEERS, None))?;
+            plain(library.set_local(INVITED, None))?;
+        }
+        self.work().changed += 1;
+        Ok(Value::Null)
     }
 
     /// Stop keeping in step, on this device. What is here stays here.
@@ -410,6 +485,8 @@ impl Shell {
         let mut library = self.library();
         plain(library.set_local(KEY, None))?;
         plain(library.set_local(PEERS, None))?;
+        plain(library.set_local(INVITED, None))?;
+        plain(library.set_local(INVITE, None))?;
         drop(library);
         self.work().changed += 1;
         Ok(Value::Null)

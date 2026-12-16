@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To call the person's own computer on their wi-fi (SPEC.md 8.3).
+         Newer phones ask the person before an app may reach anything on
+         the network it is on; asked for when devices are paired. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Whether the connection is paid for by the amount used: downloads wait for wi-fi. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Playing with the app off the screen, and the controls that go with it. -->
@@ -66,6 +70,13 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- The screen that reads another device's code: upright, as the
+             phone is held. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait"
+            tools:replace="android:screenOrientation" />
 
         <!-- The player. In a process of its own: swiping the app away
              takes the app's process down with it (SPEC.md §9.1), and

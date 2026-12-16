@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 54, 2026-12-16. Built: the playback spike (§9.1), the core with its
+Draft 56, 2026-12-16. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -676,10 +676,14 @@ one person's devices hold the one key.
 
 **The code is a link**, `foolscap://pair?…`, drawn as a QR code.
 
-- **A phone reads it with its own camera.** Every phone's camera reads
-  QR codes and offers to open what they hold; Foolscap is what opens
-  this one. So Foolscap asks for no camera permission and carries no
-  scanner of its own.
+- **A phone scans it in the app**: "Scan the code", under Your
+  devices. The phone asks leave to use the camera the first time, and
+  the camera is used for nothing else. The reading is done on the
+  phone by ZXing, which is open; no picture leaves it. (First built to
+  be read by the phone's own camera app, with no permission asked. In
+  use, 2026-12-16, that was not where anyone looked for it, and camera
+  apps do not all open a link that is not a web address. The link is
+  still taken if a camera app does hand it over.)
 - **Another computer has it pasted in**, as a line of text, under "I
   have a code from another device".
 
@@ -697,10 +701,24 @@ untrusted: its addresses must be addresses, its key a key.
 **Only a device that can listen shows a code**, which is a computer
 (§8.3). A phone asked to show one says why not and what to do.
 
-**Stopping** on a device forgets the key and the other devices there.
-What is on the device stays on it. The other devices still hold the
-key; a device that is lost is not shut out by this, and for that all
-of them would need a new key. **Not built:** a new key for everyone.
+**Removing a device (2026-12-16).** Each device in "Your devices" has
+a Remove beside it; there is no separate "stop" for the whole thing.
+
+- Removed on the device that calls it (the computer, removed on the
+  phone): it is no longer called. If it was the only one, the phone
+  forgets the key as well.
+- Removed on the device it calls (the phone, removed on the
+  computer): the computer turns it away from then on and tells it why,
+  so the phone shows "It was removed on …" and not a puzzle.
+- **Back in by a new code.** A code carries an invitation, a random
+  word made when the code is first shown. A device presents the
+  invitation it joined by each time it calls. Removing a device spends
+  the invitation, so the next code shown carries a new one; a removed
+  device that scans it is let back in.
+
+What is on each device stays on it. Removing is not a lock against a
+device that is lost: it still holds the key, and could be made to lie
+about who it is. **Not built:** a new key for everyone.
 
 Encryption is kept even on a home network: what someone follows and
 listens to says a good deal about them.
@@ -708,10 +726,11 @@ listens to says a good deal about them.
 ### 8.3 A meeting (built 2026-12-15)
 
 **The computer listens; the phone calls.** A phone app cannot listen
-when it is not on the screen, so it is never asked to. When the phone
-app is opened, every two minutes while it is open, and each time it
-wakes with the app closed (§9.4), it calls the devices it joined and
-they swap:
+when it is not on the screen, so it is never asked to. The phone calls
+the devices it joined when the app is opened, within a quarter of a
+minute of anything being changed on it, every two minutes while it is
+open, and each time it wakes with the app closed (§9.4). "Sync now",
+beside a device, calls it there and then. They swap:
 
 1. Each says what it holds: its highest `seq` for every device.
 2. Each sends the ops the other lacks.
@@ -736,6 +755,16 @@ make a message that opens, and is told nothing and given nothing.
 A computer listens only once it holds a key: until then there is
 nobody it would answer.
 
+What is changed on the computer reaches the phone at the phone's next
+call, since the computer cannot call it: within two minutes while the
+phone's app is open, otherwise when it next is. So a computer's row
+for a phone has no "Sync now", and says that the phone syncs whenever
+Foolscap is open on it.
+
+**The words.** The page says "sync": "Sync now", "synced 5 minutes
+ago". "Meet" was this document's word for it and meant nothing to the
+person using it (2026-12-16, from use).
+
 **Not built:** the computer staying in the tray with its window
 closed; clip audio (step 3 of the first design); a meeting begun by
 the computer when it has something new.
@@ -755,6 +784,19 @@ question, and guest networks hide devices from each other. So:
   command to let Foolscap through.
 - "Your devices" always shows when each device was last met, and what
   stood in the way if the last try failed.
+
+**Leave to reach the wi-fi (2026-12-16, from use).** From Android 17 a
+phone turns an app away from everything on its own network until the
+person allows it, and does so silently: the first pairing on a real
+phone failed with the computer listening and the firewall open.
+Foolscap now asks for that leave when a code is accepted and before a
+meeting asked for by hand; refused, it says so and where in the
+phone's settings to allow it. Fetching feeds from the internet needs
+no such leave and is not affected.
+
+**Fedora's firewall** was wrongly expected to be in the way: Fedora
+Workstation lets through the ports Foolscap uses. The command is still
+shown, for systems that do not.
 
 **Not built:** checking from the page that shows the code whether the
 computer can in fact be reached; the same help for Windows and macOS.

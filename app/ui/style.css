@@ -159,7 +159,7 @@ input:focus { border-color: var(--acc); outline: 0; }
 #shelves > footer { display: flex; align-items: center; justify-content: flex-end; padding: .6rem .2rem 0; position: relative; }
 .menu { position: absolute; bottom: 3.2rem; inset-inline-end: 0; display: flex; flex-direction: column; min-width: 13.5rem; padding: .4rem; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); z-index: 6; }
 .menu[hidden] { display: none; }
-.menu button { background: none; border-radius: 10px; justify-content: flex-start; font-weight: 500; }
+.menu button { background: none; border-radius: 10px; justify-content: flex-start; text-align: start; white-space: nowrap; font-weight: 500; }
 .menu button:hover { background: var(--faint); filter: none; }
 
 /* ---- The list --------------------------------------------------------- */
@@ -761,8 +761,11 @@ body[data-playing] #discover { padding-bottom: 6rem; }
 .sheet .way-out { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: start; padding: .8rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); font-weight: 400; }
 .sheet .way-out + .way-out { margin-top: .5rem; }
 .sheet .peers { list-style: none; margin: 0 0 .4rem; padding: 0; }
-.sheet .peers li { display: flex; flex-direction: column; padding: .7rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); }
+.sheet .peers li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .7rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); }
 .sheet .peers li + li { margin-top: .5rem; }
+.sheet .peers .who { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; }
+.sheet .peers .acts { display: flex; gap: .4rem; margin-inline-start: auto; }
+.sheet .peers .acts button { padding: .4rem .8rem; font-size: .88rem; }
 .sheet .peers .says { font-size: .82rem; color: var(--muted); }
 .sheet .peers .failing .says { color: hsl(14 71% 39%); }
 .sheet .pairing-code { width: min(100%, 17rem); margin: 1rem auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }

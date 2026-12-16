@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 class MainActivity : TauriActivity() {
   private var page: WebView? = null
@@ -27,6 +29,33 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface fun link(): String? { val it = waiting; waiting = null; return it }
     // How often to wake the app when it is closed, in minutes; 0 is never.
     @JavascriptInterface fun background(minutes: Double) { Background.plan(applicationContext, minutes.toLong()) }
+    // Ask leave to reach other devices on the wi-fi, where the phone
+    // requires it (Android 17 and on). The page is told the answer
+    // through window.foolscapNetwork. Older phones need no leave.
+    @JavascriptInterface fun network() {
+      runOnUiThread {
+        val held = android.os.Build.VERSION.SDK_INT < 36 ||
+          checkSelfPermission(LOCAL_NETWORK) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (held) networkAnswer(true)
+        else try { networkAsker.launch(LOCAL_NETWORK) } catch (e: Exception) { networkAnswer(false) }
+      }
+    }
+    // Open the camera to read a code.
+    @JavascriptInterface fun scan() {
+      runOnUiThread {
+        try {
+          scanner.launch(
+            ScanOptions()
+              .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+              .setPrompt("Point at the code on your other device")
+              .setBeepEnabled(false)
+              .setOrientationLocked(true)
+          )
+        } catch (e: Exception) {
+          page?.post { page?.evaluateJavascript("window.foolscapScanned && window.foolscapScanned(null)", null) }
+        }
+      }
+    }
     // Save a file where the person chooses: the phone asks them. The
     // page is told how it went through window.foolscapSaved.
     @JavascriptInterface fun save(name: String, kind: String, text: String) {
@@ -35,6 +64,22 @@ class MainActivity : TauriActivity() {
         try { saver.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(kind).putExtra(Intent.EXTRA_TITLE, name)) }
         catch (e: Exception) { saving = null; saved(false, "this phone has nowhere to save a file to") }
       }
+    }
+  }
+
+  private val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+  private val networkAsker = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> networkAnswer(granted) }
+  private fun networkAnswer(granted: Boolean) {
+    page?.post { page?.evaluateJavascript("window.foolscapNetwork && window.foolscapNetwork($granted)", null) }
+  }
+
+  // Read the code another device shows (SPEC.md §8.2). The phone asks
+  // leave to use the camera the first time. What is read is handed to
+  // the page as any link is; the page asks before anything is joined.
+  private val scanner = registerForActivityResult(ScanContract()) { result ->
+    val text = result.contents
+    page?.post {
+      page?.evaluateJavascript("window.foolscapScanned && window.foolscapScanned(${if (text == null) "null" else JSONObject.quote(text)})", null)
     }
   }
 

@@ -52,6 +52,15 @@ pub trait Holder {
     fn levels(&self) -> Result<Levels>;
     fn beyond(&self, theirs: &Levels) -> Result<Vec<Op>>;
     fn take(&self, ops: Vec<Op>) -> Result<usize>;
+    /// What this device was invited with, if it is answering an invitation.
+    fn invite(&self) -> Option<String> {
+        None
+    }
+    /// Whether a device that holds the key may still be answered. One
+    /// that was removed here is not, until it is invited again.
+    fn admit(&self, _device: &str, _invite: Option<&str>) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// What a meeting did.
@@ -69,13 +78,21 @@ pub struct Met {
 #[serde(tag = "say", rename_all = "kebab-case")]
 enum Said {
     /// The caller: who it is and how far it has got.
-    Hello { device: String, name: String, levels: Levels },
+    Hello {
+        device: String,
+        name: String,
+        levels: Levels,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        invite: Option<String>,
+    },
     /// The listener: the same, and what the caller lacks.
     Welcome { device: String, name: String, levels: Levels, ops: Vec<Op> },
     /// The caller: what the listener lacks.
     Yours { ops: Vec<Op> },
     /// The listener: how many of those were new to it.
     Thanks { taken: usize },
+    /// The listener, in place of a welcome: this caller is not answered, and why.
+    Refused { why: String },
 }
 
 /// One side of an encrypted conversation.
@@ -180,9 +197,11 @@ pub fn call<S: Read + Write>(stream: &mut S, key: &Key, here: &dyn Holder) -> Re
     };
     let mut line = Line::open(stream, key, &mine, &theirs, 0);
     let (device, name) = here.who();
-    line.say(&Said::Hello { device, name, levels: here.levels()? })?;
-    let Said::Welcome { device, name, levels, ops } = line.hear()? else {
-        return err("the other device answered out of turn");
+    line.say(&Said::Hello { device, name, levels: here.levels()?, invite: here.invite() })?;
+    let (device, name, levels, ops) = match line.hear()? {
+        Said::Welcome { device, name, levels, ops } => (device, name, levels, ops),
+        Said::Refused { why } => return Err(Error(why)),
+        _ => return err("the other device answered out of turn"),
     };
     let taken = here.take(checked(ops)?)?;
     let mine = here.beyond(&levels)?;
@@ -211,9 +230,13 @@ pub fn answer<S: Read + Write>(stream: &mut S, key: &Key, here: &dyn Holder) -> 
     let mine = random16();
     frame_out(stream, &mine)?;
     let mut line = Line::open(stream, key, &mine, &theirs, 1);
-    let Said::Hello { device, name, levels } = line.hear()? else {
+    let Said::Hello { device, name, levels, invite } = line.hear()? else {
         return err("the other device spoke out of turn");
     };
+    if let Err(why) = here.admit(&device, invite.as_deref()) {
+        line.say(&Said::Refused { why: why.0.clone() })?;
+        return Err(why);
+    }
     let ops = here.beyond(&levels)?;
     let given = ops.len();
     let (my_device, my_name) = here.who();

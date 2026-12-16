@@ -2839,12 +2839,12 @@ $('find-box').onkeydown = (ev) => { if (ev.key === 'Escape') { ev.stopPropagatio
 const PAIRING = /^foolscap:\/\/pair\?/;
 
 const lastMet = (at) => {
-  if (!at) return 'not met yet';
+  if (!at) return 'not synced yet';
   const minutes = Math.max(0, Math.round((Date.now() / 1000 - at) / 60));
-  if (minutes < 2) return 'met just now';
-  if (minutes < 90) return `met ${minutes} minutes ago`;
-  if (minutes < 36 * 60) return `met ${Math.round(minutes / 60)} hours ago`;
-  return `met ${Math.round(minutes / 1440)} days ago`;
+  if (minutes < 2) return 'synced just now';
+  if (minutes < 90) return `synced ${minutes} minutes ago`;
+  if (minutes < 36 * 60) return `synced ${Math.round(minutes / 60)} hours ago`;
+  return `synced ${Math.round(minutes / 1440)} days ago`;
 };
 
 let devicesTimer = null;
@@ -2857,44 +2857,53 @@ async function openDevices() {
   const way = (id, mark, name, says, onclick) => h('button', { class: 'thing way-out', id, type: 'button', onclick },
     h('span', { class: 'mark', 'aria-hidden': 'true' }, icon(mark)),
     h('span', { class: 'named' }, h('b', {}, name), h('span', { class: 'says' }, says)));
-  const show = d.canShow && way('pair-show', 'swap', d.paired ? 'Add another device' : 'Show a code on this computer', 'Then point your phone’s camera at it', showCode);
-  const read = way('pair-read', 'paste', 'I have a code from another device', d.canShow ? 'Paste the line it shows' : 'Paste the line it shows, or point the camera at it', askForCode);
+  const show = d.canShow && way('pair-show', 'swap', d.peers.length ? 'Add another device' : 'Show a code on this computer', 'Then scan it with Foolscap on your phone', showCode);
+  // A phone reads the code with its camera, here in the app.
+  const scan = window.FoolscapDevice?.scan && way('pair-scan', 'search', d.peers.length ? 'Scan another device’s code' : 'Scan the code', 'With this phone’s camera', scanCode);
+  const read = way('pair-read', 'paste', 'I have a code from another device', 'Paste the line it shows', askForCode);
   const calls = d.peers.some((p) => p.called);
   dialog(
     h('h3', {}, 'Your devices'),
-    h('p', { class: 'about-says' }, 'Keep a phone and a computer in step: what you follow, your shelves, what you have heard, your clips. They talk to each other over your own wi-fi, and to nobody else.'),
-    d.paired && h('h4', {}, 'In step with'),
+    h('p', { class: 'about-says' }, 'Sync a phone and a computer: what you follow, your shelves, what you have heard, your clips. They talk to each other over your own wi-fi, and to nobody else.'),
+    d.peers.length > 0 && h('p', { class: 'note' }, 'It happens by itself: when Foolscap is opened, soon after anything changes, and every couple of minutes while it is open.'),
+    d.peers.length > 0 && h('h4', {}, 'Syncing with'),
     d.paired && !d.peers.length && h('p', { class: 'note', id: 'no-peers' }, 'No other device has joined yet.'),
-    d.paired && h('ul', { class: 'peers' }, ...d.peers.map((p) => h('li', { class: p.problem ? 'failing' : '' },
-      h('b', { dir: 'auto' }, p.name),
-      h('span', { class: 'says' }, p.problem ? `${lastMet(p.met)}. ${p.problem}.` : lastMet(p.met))))),
-    d.paired && calls && h('div', { class: 'buttons' }, h('button', {
-      id: 'meet-now',
-      type: 'button',
-      onclick: async (ev) => {
-        ev.target.disabled = true;
-        try {
-          await call('meet_now');
-          await loadOverview();
-        } catch (err) {
-          notice(sentence(err), true);
-        }
-        if ($('dialog').open) openDevices();
-      },
-    }, 'Meet now')),
-    d.paired && !calls && d.peers.length > 0 && h('p', { class: 'note' }, 'This computer waits to be called. Your other devices call it when Foolscap is open on them.'),
-    !d.paired && !d.canShow && h('p', { class: 'note' }, 'Begin on a computer: under More, Your devices, it shows a code. Point this phone’s camera at the code and Foolscap opens here.'),
-    h('h4', {}, d.paired ? 'More devices' : 'Begin'),
-    show, read,
-    d.paired && h('div', { class: 'buttons' }, h('button', {
-      id: 'pair-leave',
-      type: 'button',
-      onclick: async () => {
-        await call('pair_leave').catch(trouble);
-        notice('This device no longer keeps in step with the others. What is on it stays on it.', true);
-        openDevices();
-      },
-    }, 'Stop keeping in step on this device')),
+    d.peers.length > 0 && h('ul', { class: 'peers' }, ...d.peers.map((p) => h('li', { class: p.problem ? 'failing' : '' },
+      h('div', { class: 'who' },
+        h('b', { dir: 'auto' }, p.name),
+        h('span', { class: 'says' }, p.problem ? `${lastMet(p.met)}. ${p.problem}.`
+          : p.called ? lastMet(p.met) : `${lastMet(p.met)}. It syncs whenever Foolscap is open on it.`)),
+      h('div', { class: 'acts' },
+        // Only a device this one calls can be synced with from here.
+        p.called && h('button', {
+          class: 'sync-now',
+          type: 'button',
+          onclick: async (ev) => {
+            ev.target.disabled = true;
+            ev.target.textContent = 'Syncing…';
+            try {
+              if (!(await mayReachDevices())) throw new Error(NO_LEAVE);
+              await call('meet_now', { device: p.device });
+              await loadOverview();
+            } catch (err) {
+              notice(sentence(err), true);
+            }
+            if ($('dialog').open) openDevices();
+          },
+        }, 'Sync now'),
+        h('button', {
+          class: 'quiet remove',
+          type: 'button',
+          'aria-label': `Remove ${p.name}`,
+          onclick: async () => {
+            await call('peer_remove', { device: p.device }).catch(trouble);
+            notice(`${p.name} was removed. What is on each device stays on it.`, true);
+            openDevices();
+          },
+        }, 'Remove'))))),
+    !d.paired && !d.canShow && h('p', { class: 'note' }, 'Begin on a computer: under More, Your devices, it shows a code. Then scan it here.'),
+    h('h4', {}, d.peers.length ? 'More devices' : 'Begin'),
+    show, scan, read,
     h('div', { class: 'buttons' }, h('button', { class: 'primary', onclick: closeDialog }, 'Done')),
   );
 }
@@ -2911,7 +2920,7 @@ async function showCode() {
   const line = h('input', { id: 'pair-link', class: 'command', type: 'text', readOnly: true, value: code.link, 'aria-label': 'The code as a line to copy', onfocus: (ev) => ev.target.select() });
   dialog(
     h('h3', {}, `Join ${code.name}`),
-    h('p', { class: 'about-says' }, 'On your phone, open the camera and point it at this. Foolscap opens and asks before it joins.'),
+    h('p', { class: 'about-says' }, 'On your phone, open Foolscap, then More, Your devices, and scan this code. It asks before it joins.'),
     picture,
     h('p', { class: 'note' }, 'Keep this code to yourself: whoever reads it can see and change what you follow. Both devices need to be on the same wi-fi.'),
     h('h4', {}, 'For another computer'),
@@ -2934,12 +2943,38 @@ async function showCode() {
   }, 1500);
 }
 
+// The phone's camera, to read the code. What it reads is asked about
+// before anything is joined, as a code from anywhere is.
+function scanCode() {
+  window.foolscapScanned = (text) => {
+    if (text == null) return; // they came back without reading one
+    const link = String(text).trim();
+    if (PAIRING.test(link)) askToJoin(link);
+    else notice('That is not a Foolscap code. On the computer, open More, Your devices, and show its code.', true);
+  };
+  window.FoolscapDevice.scan();
+}
+
+// Whether this device may reach others on the wi-fi. Newer phones ask
+// the person first; everything else may.
+const mayReachDevices = () => new Promise((answer) => {
+  if (!window.FoolscapDevice?.network) return answer(true);
+  window.foolscapNetwork = (granted) => answer(Boolean(granted));
+  window.FoolscapDevice.network();
+});
+const NO_LEAVE = 'This phone has not let Foolscap reach other devices on your wi-fi, so it cannot call your computer. In the phone’s settings, under Apps, Foolscap, Permissions, allow “Nearby devices”, then try again.';
+
 async function join(link, problem, button) {
   if (button) button.disabled = true;
+  if (!(await mayReachDevices())) {
+    problem.textContent = NO_LEAVE;
+    if (button) button.disabled = false;
+    return;
+  }
   try {
     const { name } = await call('pair_join', { link });
     await loadOverview();
-    notice(`Now in step with ${name}.`, true);
+    notice(`Now syncing with ${name}.`, true);
     openDevices();
   } catch (err) {
     problem.textContent = sentence(err);
