@@ -44,7 +44,8 @@ test('a backup from another device is brought in beside what is here', async ({ 
   await page.goto(device.url);
   await open(page);
   await page.locator('#import-file').setInputFiles(file);
-  await expect(page.locator('#notice')).toContainText('The backup was brought in. Now following 1 more.');
+  // What it says is soon followed by what the fetch says, so what was done is what is checked.
+  await expect.poll(async () => (await device.call('overview')).shelves.find((x) => x.id === 'keep').feeds.length).toBe(1);
   await expect(page.locator('dialog')).toBeHidden();
   // Both are followed now, each where its device put it, and the blog has been fetched.
   const { shelves } = await device.call('overview');

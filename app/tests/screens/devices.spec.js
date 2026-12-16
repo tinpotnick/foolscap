@@ -49,7 +49,10 @@ test('a code shown on one device and pasted into another keeps the two in step',
     // A lesson finished on the second is finished on the first once they meet.
     const [lesson] = await second.entries({ shelf: 'study' });
     await second.call('done', { key: lesson.key });
+    // Found in use: a complaint from an earlier try stayed at the top after a good sync.
+    await there.evaluate(() => { const n = document.getElementById('notice'); n.textContent = 'It could not be found.'; n.hidden = false; });
     await there.locator('.peers .sync-now').click();
+    await expect(there.locator('#notice')).toHaveText(/^Synced with /);
     await expect.poll(async () => (await device.entries({ shelf: 'study', everything: true })).find((e) => e.key === lesson.key)?.done).toBe(true);
 
     // The first waits to be called, so it has nothing to press but Remove, and says why.
@@ -61,8 +64,9 @@ test('a code shown on one device and pasted into another keeps the two in step',
     await expect(page.locator('#notice')).toContainText('was removed.');
     await expect(page.locator('.sheet .peers li')).toHaveCount(0);
     await there.locator('.peers .sync-now').click();
-    await expect(there.locator('#notice')).toContainText('It was removed on');
+    // Why is said on the device's own row, and only there.
     await expect(there.locator('.peers li.failing .says')).toContainText('no longer syncs with it');
+    await expect(there.locator('#notice')).toBeHidden();
     // The code it joined by is spent; a new code lets it back in.
     await page.locator('#pair-show').click();
     const again = await page.locator('#pair-link').inputValue();

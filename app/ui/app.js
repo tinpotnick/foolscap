@@ -157,6 +157,8 @@ function notice(words, stay = false) {
   clearTimeout(noticeTimer);
   if (!stay) noticeTimer = setTimeout(() => ($('notice').hidden = true), 5000);
 }
+// A message that stays can be sent away by pressing it.
+$('notice').onclick = () => { $('notice').hidden = true; };
 const trouble = (e) => notice(String(e?.message ?? e));
 
 // ---- What is on the screen ---------------------------------------------
@@ -2887,9 +2889,20 @@ async function openDevices() {
             ev.target.disabled = true;
             ev.target.textContent = 'Syncing…';
             try {
-              if (!(await mayReachDevices())) throw new Error(NO_LEAVE);
-              await call('meet_now', { device: p.device });
-              await loadOverview();
+              if (!(await mayReachDevices())) {
+                notice(NO_LEAVE, true);
+              } else {
+                // What stood in the way, if anything, is said on the device's
+                // own row, which is redrawn below. A good sync says so
+                // briefly, in place of any older complaint still showing.
+                const went = await call('meet_now', { device: p.device }).then(() => true, () => false);
+                if (went) {
+                  notice(`Synced with ${p.name}.`);
+                  await loadOverview();
+                } else {
+                  $('notice').hidden = true;
+                }
+              }
             } catch (err) {
               notice(sentence(err), true);
             }
