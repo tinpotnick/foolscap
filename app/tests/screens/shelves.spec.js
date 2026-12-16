@@ -395,7 +395,7 @@ test('the lesser things to do are under More, out of the way', async ({ page, de
   await page.goto(device.url);
   await expect(page.getByRole('button', { name: 'Fetch new' })).toBeHidden();
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  for (const name of ['Fetch new', 'New shelf', 'Import…', 'Export']) await expect(page.getByRole('button', { name })).toBeVisible();
+  for (const name of ['Fetch new', 'New shelf', 'Your devices…', 'Backup, import and export…']) await expect(page.getByRole('button', { name })).toBeVisible();
   await page.locator('#list-heading').click();
   await expect(page.getByRole('button', { name: 'Fetch new' })).toBeHidden();
 });
@@ -595,4 +595,48 @@ test('About says what the app is, and its two links leave by the front door', as
   expect(await page.evaluate(() => window.opened)).toEqual(['https://github.com/tinpotnick/foolscap', 'https://buymeacoffee.com/tinpotnick']);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('dialog')).toBeHidden();
+});
+
+test('something is found by name within a feed, older and finished too', async ({ page, device }) => {
+  // News lets finished things go. One looked for by name is found all the same.
+  await device.follow(device.news, 'news');
+  const all = await device.entries({ shelf: 'news', everything: true });
+  const gone = all[0];
+  await device.call('done', { key: gone.key });
+  const word = gone.title.split(/\s+/).find((w) => w.length > 4);
+  await page.goto(device.url);
+  await page.locator('#shelf-list .feed').first().click();
+  await expect(page.locator('#entries li', { hasText: gone.title })).toHaveCount(0);
+  await expect(page.locator('#find')).toBeHidden();
+
+  await page.getByRole('button', { name: /^Find in / }).click();
+  await expect(page.locator('#find-box')).toBeFocused();
+  await page.locator('#find-box').fill(word.toUpperCase());
+  await expect(page.locator('#entries li', { hasText: gone.title })).toHaveCount(1);
+  const shown = await page.locator('#entries li').count();
+  expect(shown).toBeLessThan(all.length);
+  await expect(page.locator('#list-sub')).toHaveText(/found, older and finished too$/);
+  // While finding, the box keeps its place and its words; "show older" has nothing to add.
+  await expect(page.locator('#find-box')).toBeFocused();
+  await expect(page.locator('#list > .toggle')).toHaveCount(0);
+
+  // Words that are nowhere: it says what was looked through.
+  await page.locator('#find-box').fill('zzzz qqqq');
+  await expect(page.locator('#entries .note')).toContainText('Nothing here has those words.');
+
+  // Done, and the list is as it was.
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#find')).toBeHidden();
+  await expect(page.locator('#entries li', { hasText: gone.title })).toHaveCount(0);
+  await expect(page.locator('#list > .toggle')).toHaveText('Show older and finished');
+  // The same on a shelf, across its feeds.
+  await page.locator('#shelf-list .shelf', { hasText: 'News' }).click();
+  await page.getByRole('button', { name: 'Find in News' }).click();
+  await page.locator('#find-box').fill(word);
+  await expect(page.locator('#entries li', { hasText: gone.title })).toHaveCount(1);
+  // Typing in the box does not set off the keys that act on what is open.
+  await page.locator('#entries li', { hasText: gone.title }).click();
+  await page.locator('#find-box').fill(`${word} f`);
+  await page.locator('#find-box').fill(word);
+  expect((await device.entries({ shelf: 'news', everything: true })).find((e) => e.key === gone.key).done).toBe(true);
 });

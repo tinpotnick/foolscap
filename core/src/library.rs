@@ -1219,6 +1219,29 @@ impl Library {
         Ok(set.and_then(|v| v.parse().ok()).unwrap_or(*start))
     }
 
+    /// Something this device keeps for itself and never shares: the key
+    /// it holds with the person's other devices, and where they were last
+    /// found (SPEC.md §8).
+    pub fn local(&self, name: &str) -> Result<Option<String>> {
+        Ok(self
+            .store
+            .db
+            .query_row("SELECT value FROM this_device WHERE name = ?1", [name], |r| r.get(0))
+            .optional()?)
+    }
+
+    /// Keep it, or with `None` forget it.
+    pub fn set_local(&mut self, name: &str, value: Option<&str>) -> Result<()> {
+        match value {
+            Some(value) => self.store.db.execute(
+                "INSERT INTO this_device (name, value) VALUES (?1, ?2) ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+                params![name, value],
+            )?,
+            None => self.store.db.execute("DELETE FROM this_device WHERE name = ?1", [name])?,
+        };
+        Ok(())
+    }
+
     pub fn set_device_setting(&mut self, name: &str, value: &str) -> Result<()> {
         let Some((_, _, least, most)) = DEVICE_SETTINGS.iter().find(|(n, ..)| *n == name) else {
             return err(format!("this device has no setting called \"{name}\""));

@@ -89,6 +89,22 @@ fn open_link(handle: tauri::AppHandle, address: String) -> Result<(), String> {
     handle.opener().open_url(address, None::<&str>).map_err(|e| format!("could not open the browser ({e})"))
 }
 
+/// Write a file the person asked for into Downloads. Gives where it is.
+/// The name is the app's own, made of letters, digits, dots and dashes;
+/// anything else in it becomes a dash.
+#[tauri::command]
+fn save_file(handle: tauri::AppHandle, name: String, text: String) -> Result<String, String> {
+    let plain: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '-' }).collect();
+    let plain = plain.trim_matches(|c| c == '.' || c == '-');
+    if plain.is_empty() {
+        return Err("the file was given no name".into());
+    }
+    let dir = handle.path().download_dir().map_err(|e| format!("could not find the Downloads folder ({e})"))?;
+    let path = dir.join(plain);
+    std::fs::write(&path, text).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    Ok(path.display().to_string())
+}
+
 /// Write everything followed as an OPML file in Downloads. Gives its name.
 #[tauri::command]
 fn export_to_downloads(handle: tauri::AppHandle, app: tauri::State<'_, App>) -> Result<String, String> {
@@ -195,10 +211,14 @@ pub fn run() {
             #[cfg(target_os = "android")]
             phone::OPEN.store(true, std::sync::atomic::Ordering::SeqCst);
             shell.start();
+            // A computer can be called by the person's other devices; a
+            // phone cannot, with its app off the screen (SPEC.md §8.3).
+            #[cfg(desktop)]
+            shell.listen();
             app.manage(App(shell));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![call, first_link, open_link, export_to_downloads, save_list, note, player])
+        .invoke_handler(tauri::generate_handler![call, first_link, open_link, save_file, export_to_downloads, save_list, note, player])
         .run(tauri::generate_context!())
         .expect("Foolscap could not start");
 }

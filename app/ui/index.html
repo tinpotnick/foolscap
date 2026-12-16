@@ -28,12 +28,12 @@
     <div id="more-menu" class="menu" hidden>
       <button id="fetch">Fetch new</button>
       <button id="add-shelf">New shelf</button>
-      <button id="import">Import…</button>
-      <button id="export">Export</button>
+      <button id="devices-open">Your devices…</button>
+      <button id="data">Backup, import and export…</button>
       <button id="device">Fetching and downloads…</button>
       <button id="about-app">About Foolscap…</button>
     </div>
-    <input id="import-file" type="file" accept=".opml,.xml,text/xml,application/xml" hidden>
+    <input id="import-file" type="file" hidden>
   </footer>
 </aside>
 
@@ -49,6 +49,10 @@
   </header>
   <div id="about" hidden></div>
   <p id="list-note" class="note"></p>
+  <form id="find" role="search" hidden>
+    <input id="find-box" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    <button id="find-close" type="button">Done</button>
+  </form>
   <ol id="entries"></ol>
   <div id="discover" hidden></div>
 </main>

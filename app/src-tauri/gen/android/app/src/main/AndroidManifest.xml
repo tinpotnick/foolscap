@@ -40,6 +40,14 @@
                 <data android:scheme="itpc" />
                 <data android:scheme="rss" />
             </intent-filter>
+            <!-- The code a computer shows to keep in step with this phone
+                 (SPEC.md 8.2), read with the phone's camera. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="foolscap" android:host="pair" />
+            </intent-filter>
             <!-- A web link whose content says it is a feed or a list. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

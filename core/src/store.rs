@@ -44,6 +44,24 @@ pub enum Body {
     Heard { entry: String },
 }
 
+impl Op {
+    /// Whether this is a change a Foolscap would write. Changes that come
+    /// from outside (a backup file, another device) are checked before
+    /// any is taken: numbers are kept to what JSON holds exactly.
+    pub fn sound(&self) -> bool {
+        const MOST: u64 = 1 << 53;
+        !self.device.is_empty()
+            && self.device.len() <= 64
+            && self.device.chars().all(|c| c.is_ascii_alphanumeric())
+            && (1..MOST).contains(&self.seq)
+            && (1..MOST).contains(&self.lamport)
+            && match &self.body {
+                Body::Set { thing, field, .. } => !thing.is_empty() && !field.is_empty(),
+                Body::Heard { entry } => !entry.is_empty(),
+            }
+    }
+}
+
 /// How far a holder has got with each device's ops: device → highest seq
 /// held with none missing.
 pub type Levels = BTreeMap<String, u64>;

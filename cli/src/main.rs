@@ -77,6 +77,19 @@ enum Command {
         #[arg(short)]
         output: Option<PathBuf>,
     },
+    /// Write everything that is yours as one file: what is followed,
+    /// shelves, what was heard, clips. Not downloads.
+    Backup {
+        #[arg(short)]
+        output: PathBuf,
+    },
+    /// Bring a backup in. It adds to what is here and takes nothing away.
+    Restore {
+        file: PathBuf,
+        /// Do not fetch the feeds afterwards.
+        #[arg(long)]
+        no_fetch: bool,
+    },
     /// This device, and how many changes it holds from each device.
     Status,
 }
@@ -261,6 +274,25 @@ fn run(args: Args) -> Result<(), Error> {
                     println!("Wrote {}.", path.display());
                 }
                 None => print!("{text}"),
+            }
+        }
+        Command::Backup { output } => {
+            std::fs::write(&output, foolscap_core::backup::write(&library)?)
+                .map_err(|e| Error(format!("could not write {}: {e}", output.display())))?;
+            println!("Wrote {}. Keep it somewhere other than this device.", output.display());
+        }
+        Command::Restore { file, no_fetch } => {
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| Error(format!("could not read {}: {e}", file.display())))?;
+            let taken = foolscap_core::backup::read(&mut library, &text)?;
+            if taken.changes == 0 {
+                println!("Everything in that backup was here already.");
+            } else {
+                println!("Brought in {} changes. Now following {} more.", taken.changes, taken.feeds.len());
+            }
+            if !no_fetch {
+                let feeds: Vec<_> = taken.feeds.iter().filter_map(|id| library.feed(id).ok()).collect();
+                refresh(&mut library, feeds.iter().map(|f| (f.id.as_str(), f.title.as_str())));
             }
         }
         Command::Status => {

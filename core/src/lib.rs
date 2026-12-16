@@ -5,9 +5,12 @@
 //! - `feed`: reading a feed, and finding one from a site's address.
 //! - `net`: fetching. The only part that touches the network.
 //! - `opml`: subscriptions in and out, and reading a list.
+//! - `sync`: two devices meeting and swapping what each lacks (SPEC.md §8).
+//! - `backup`: everything that is yours as one file (SPEC.md §8.6).
 //! - `lists`: lists of feeds that are followed (SPEC.md §6.1).
 
 pub mod article;
+pub mod backup;
 pub mod cut;
 pub mod feed;
 pub mod library;
@@ -16,6 +19,7 @@ pub mod lists;
 pub mod net;
 pub mod opml;
 pub mod store;
+pub mod sync;
 
 pub use library::{Entry, Feed, Library, Shelf};
 pub use store::{Body, Op, Store};

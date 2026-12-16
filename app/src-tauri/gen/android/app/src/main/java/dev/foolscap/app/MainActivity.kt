@@ -1,6 +1,7 @@
 package dev.foolscap.app
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -26,6 +27,34 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface fun link(): String? { val it = waiting; waiting = null; return it }
     // How often to wake the app when it is closed, in minutes; 0 is never.
     @JavascriptInterface fun background(minutes: Double) { Background.plan(applicationContext, minutes.toLong()) }
+    // Save a file where the person chooses: the phone asks them. The
+    // page is told how it went through window.foolscapSaved.
+    @JavascriptInterface fun save(name: String, kind: String, text: String) {
+      runOnUiThread {
+        saving = text
+        try { saver.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(kind).putExtra(Intent.EXTRA_TITLE, name)) }
+        catch (e: Exception) { saving = null; saved(false, "this phone has nowhere to save a file to") }
+      }
+    }
+  }
+
+  // What is being saved, held while the person chooses where.
+  private var saving: String? = null
+  private val saver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    val text = saving
+    saving = null
+    val to = result.data?.data
+    if (text == null || to == null) saved(false, "")
+    else try {
+      contentResolver.openOutputStream(to, "wt")!!.use { it.write(text.toByteArray()) }
+      saved(true, "")
+    } catch (e: Exception) {
+      saved(false, "the file could not be written there")
+    }
+  }
+
+  private fun saved(done: Boolean, why: String) {
+    page?.post { page?.evaluateJavascript("window.foolscapSaved && window.foolscapSaved($done, ${JSONObject.quote(why)})", null) }
   }
 
   // A link to a feed pressed somewhere else, or text shared to the app

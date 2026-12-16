@@ -96,7 +96,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, li:focus-visibl
 }
 select { appearance: none; padding-inline-end: 1.9rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 1rem center, right .7rem center; background-size: .3rem .3rem; background-repeat: no-repeat; }
 [dir=rtl] select, select:dir(rtl) { background-position: left .7rem center, left 1rem center; }
-input[type=text], input[type=number], input[type=url] {
+input[type=text], input[type=search], input[type=number], input[type=url] {
   background: var(--bg);
   border: 1.5px solid transparent;
   border-radius: 12px;
@@ -179,6 +179,11 @@ body[data-view=feed] #list h2 { font-size: 1.3rem; }
 #about .tools button, #about .tools select { padding-block: .35rem; background-color: var(--card); }
 #list-note { padding: 0 .8rem .6rem; font-size: .88rem; color: var(--acc); }
 #list-note:empty { display: none; }
+#find { display: flex; gap: .5rem; align-items: center; padding: 0 .8rem .7rem; }
+#find[hidden] { display: none; }
+#find input { flex: 1; min-width: 0; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); padding: .5rem .9rem; font: inherit; color: var(--ink); }
+#find input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+#find button { flex: none; }
 .toggle { margin: 0 .5rem .6rem; align-self: flex-start; font-size: .85rem; padding: .3rem .8rem; background: none; color: var(--soft); }
 .toggle:hover { background: var(--faint); filter: none; }
 .toggle[aria-pressed=true] { background: var(--wash); color: var(--acc); }
@@ -659,7 +664,8 @@ body[data-full] .extras .tool { position: relative; display: flex; flex-directio
 body[data-full] .extras .tool:hover { background: var(--low); color: var(--ink); }
 body[data-full] .extras .tool svg { width: 1.25rem; height: 1.25rem; }
 body[data-full] .extras .tool select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
-body[data-full] .extras .tool span { font: 600 .69rem/1.3 "JetBrains Mono", monospace; white-space: nowrap; }
+body[data-full] .extras .tool span { font: 600 .69rem/1.3 "JetBrains Mono", monospace; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+body[data-full] .extras .tool { min-width: 0; }
 body[data-full] .extras .tool select:hover { background: none; }
 body[data-full] .extras .tool[data-set] { background: hsl(128 34% 40% / .14); color: hsl(128 34% 28%); }
 body[data-full] .extras select { background-image: none; padding-inline: .2rem; }
@@ -754,6 +760,15 @@ body[data-playing] #discover { padding-bottom: 6rem; }
 .sheet .about-says { font-family: Newsreader, Georgia, serif; font-size: 1.15rem; line-height: 1.4; }
 .sheet .way-out { display: flex; align-items: center; gap: .8rem; width: 100%; text-align: start; padding: .8rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); font-weight: 400; }
 .sheet .way-out + .way-out { margin-top: .5rem; }
+.sheet .peers { list-style: none; margin: 0 0 .4rem; padding: 0; }
+.sheet .peers li { display: flex; flex-direction: column; padding: .7rem .9rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--raised); }
+.sheet .peers li + li { margin-top: .5rem; }
+.sheet .peers .says { font-size: .82rem; color: var(--muted); }
+.sheet .peers .failing .says { color: hsl(14 71% 39%); }
+.sheet .pairing-code { width: min(100%, 17rem); margin: 1rem auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--rule); }
+.sheet .pairing-code svg { display: block; width: 100%; height: auto; }
+.sheet input.command { display: block; width: 100%; box-sizing: border-box; color: inherit; }
+.sheet .command { margin: .4rem 0 0; padding: .7rem .8rem; border-radius: 10px; background: var(--raised); border: 1px solid var(--rule); font: .74rem/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
 .sheet .way-out .mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: hsl(14 71% 39% / .12); color: hsl(14 71% 39%); }
 .sheet .way-out .mark svg { width: 1.2rem; height: 1.2rem; }
 .sheet .way-out .named { flex: 1; min-width: 0; display: flex; flex-direction: column; }

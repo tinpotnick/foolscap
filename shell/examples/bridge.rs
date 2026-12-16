@@ -30,6 +30,7 @@ fn main() {
     let port = args.get(3).map_or("7879", String::as_str);
     let shell = Arc::new(Shell::open(Path::new(&args[1])).expect("cannot open the store"));
     shell.start();
+    shell.listen();
     let served = Arc::new(Served {
         shell,
         ui: PathBuf::from(&args[2]),

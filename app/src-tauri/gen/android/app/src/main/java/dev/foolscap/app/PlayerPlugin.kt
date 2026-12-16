@@ -55,9 +55,35 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
 
   override fun load(webView: WebView) {
     page = webView
+    connect()
+  }
+
+  // Things waiting for the player to be reached, and whether it is
+  // being reached for now.
+  private val waiting = ArrayList<() -> Unit>()
+  private var connecting = false
+
+  // Reach the player, starting it if it is not running. The phone may
+  // stop the player's process when nothing has played for a while (it
+  // does overnight); the link to it is then dead, and everything asked
+  // through it is silently dropped. So a dead link is seen and made
+  // again, here and before anything is asked (onMain).
+  private fun connect() {
+    if (connecting) return
+    connecting = true
+    controller?.let { old -> try { old.release() } catch (e: Exception) { } }
+    controller = null
     val token = SessionToken(activity, ComponentName(activity, PlaybackService::class.java))
-    val future = MediaController.Builder(activity, token).buildAsync()
+    val future = MediaController.Builder(activity, token)
+      .setListener(object : MediaController.Listener {
+        override fun onDisconnected(gone: MediaController) {
+          if (controller === gone) controller = null
+          tell()
+        }
+      })
+      .buildAsync()
     future.addListener({
+      connecting = false
       try {
         val c = future.get()
         c.addListener(object : Player.Listener {
@@ -70,10 +96,14 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
           override fun onEvents(player: Player, events: Player.Events) = tell()
         })
         controller = c
+        lastError = null
         tell()
       } catch (e: Exception) {
         lastError = "could not reach the player: " + e.message
       }
+      val were = ArrayList(waiting)
+      waiting.clear()
+      were.forEach { it() }
     }, ContextCompat.getMainExecutor(activity))
   }
 
@@ -138,8 +168,8 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
   private fun state(): JSObject {
     val s = JSObject()
     val c = controller
-    s.put("connected", c != null)
-    if (c != null) {
+    s.put("connected", c?.isConnected == true)
+    if (c != null && c.isConnected) {
       s.put("key", c.currentMediaItem?.mediaId ?: "")
       s.put("playing", c.isPlaying)
       s.put("wantsToPlay", c.playWhenReady)
@@ -166,16 +196,24 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
   // The controller may only be touched from the main thread.
   private fun onMain(invoke: Invoke, work: (PlayerArgs) -> Unit) {
     val args = invoke.parseArgs(PlayerArgs::class.java)
-    activity.runOnUiThread {
+    val run = {
       try {
-        if (controller == null) {
-          invoke.reject("the player is not ready yet")
+        if (controller?.isConnected != true) {
+          invoke.reject("the player could not be reached")
         } else {
           work(args)
           invoke.resolve(state())
         }
       } catch (e: Exception) {
         invoke.reject(e.message ?: e.toString())
+      }
+    }
+    activity.runOnUiThread {
+      if (controller?.isConnected == true) run()
+      else {
+        // The link is dead or not made yet: make it, then do what was asked.
+        waiting.add(run)
+        connect()
       }
     }
   }
