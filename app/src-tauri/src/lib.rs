@@ -219,9 +219,28 @@ pub fn run() {
             #[cfg(desktop)]
             shell.listen();
             app.manage(App(shell));
+            // The window is opened here and not by itself (tauri.conf.json
+            // says so), because a page that loads before the shell is in
+            // place has its first questions refused. Found in use: "state
+            // not managed for field `app`" across the top, now and then.
+            let window = app.config().app.windows.first().cloned().ok_or_else(|| std::io::Error::other("no window is set out in tauri.conf.json"))?;
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![call, first_link, open_link, save_file, export_to_downloads, save_list, note, player])
         .run(tauri::generate_context!())
         .expect("Foolscap could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    /// No window opens by itself: the one there is, is opened once the
+    /// shell is in place. A page that loads sooner is refused.
+    #[test]
+    fn the_window_waits_for_the_shell() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = conf["app"]["windows"].as_array().unwrap();
+        assert_eq!(windows.len(), 1);
+        assert_eq!(windows[0]["create"], false);
+    }
 }
