@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 57, 2026-12-16. Built: the playback spike (§9.1), the core with its
+Draft 58, 2026-12-23. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -979,6 +979,18 @@ Decisions made in building it:
 
 Not built: arranging by hand, clips, lists,
 search, pairing, a tray icon.
+
+- **The app's name to the computer and the phone is
+  `uk.co.tinpot.foolscap`** (2026-12-23; it was `dev.foolscap.app`). Such
+  a name reads as a web address turned about, and says whose the app is,
+  so it is under a domain its maker owns. A shop fixes the name at the
+  first upload and never lets it change, so it was changed before then.
+  On a computer the app's folder is named after it: at its first start
+  under the new name the app moves the old folder to the new name, with
+  everything in it, and does nothing if the new folder has anything in
+  it already. On a phone a new name is a new app, beside the old one and
+  empty: make a backup in the old one and bring it into the new (§8.6),
+  then remove the old.
 
 ### 9.2a The Android app, first stage (2026-12-13)
 
