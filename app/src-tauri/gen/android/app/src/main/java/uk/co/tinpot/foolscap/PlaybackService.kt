@@ -1,4 +1,4 @@
-package dev.foolscap.app
+package uk.co.tinpot.foolscap
 
 import android.app.PendingIntent
 import android.os.Bundle
@@ -46,11 +46,11 @@ import org.json.JSONObject
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
   companion object {
-    const val LOOP = "dev.foolscap.app.LOOP"
-    const val SKIPS = "dev.foolscap.app.SKIPS"
-    const val SLEEP = "dev.foolscap.app.SLEEP"
-    const val AFTER = "dev.foolscap.app.AFTER"
-    const val FORGET = "dev.foolscap.app.FORGET"
+    const val LOOP = "uk.co.tinpot.foolscap.LOOP"
+    const val SKIPS = "uk.co.tinpot.foolscap.SKIPS"
+    const val SLEEP = "uk.co.tinpot.foolscap.SLEEP"
+    const val AFTER = "uk.co.tinpot.foolscap.AFTER"
+    const val FORGET = "uk.co.tinpot.foolscap.FORGET"
     const val LIST = "list"
     const val AGAIN = "again"
     const val A = "a"
