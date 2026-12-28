@@ -43,7 +43,7 @@ mod phone {
     const ROUND: Duration = Duration::from_secs(8 * 60);
 
     #[no_mangle]
-    pub extern "system" fn Java_dev_foolscap_app_Core_round<'a>(mut env: JNIEnv<'a>, _this: JObject<'a>, dir: JString<'a>, metered: jboolean) -> jboolean {
+    pub extern "system" fn Java_uk_co_tinpot_foolscap_Core_round<'a>(mut env: JNIEnv<'a>, _this: JObject<'a>, dir: JString<'a>, metered: jboolean) -> jboolean {
         let Ok(dir) = env.get_string(&dir).map(String::from) else { return 0 };
         // Says whether a round was done here: not if the window is open.
         let done = std::panic::catch_unwind(|| {
@@ -59,7 +59,7 @@ mod phone {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_dev_foolscap_app_Core_connection<'a>(_env: JNIEnv<'a>, _this: JObject<'a>, metered: jboolean) {
+    pub extern "system" fn Java_uk_co_tinpot_foolscap_Core_connection<'a>(_env: JNIEnv<'a>, _this: JObject<'a>, metered: jboolean) {
         let _ = std::panic::catch_unwind(|| {
             let held = super::SHELL.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(shell) = held.as_ref() {
@@ -176,6 +176,29 @@ fn first_link() -> Option<String> {
     link_among(std::env::args())
 }
 
+/// What the app was called to the computer before it took a name under
+/// a domain that is its maker's own (SPEC.md §9.2).
+#[cfg(any(desktop, test))]
+const NAME_BEFORE: &str = "dev.foolscap.app";
+
+/// The app's folder is named after the app, so a new name is a new, empty
+/// folder. Move the old folder to the new name, once, with everything in
+/// it. Nothing is done if there is no old folder, or if the new one has
+/// anything in it already.
+#[cfg(any(desktop, test))]
+fn carry_across(old: &std::path::Path, new: &std::path::Path) -> Result<(), String> {
+    if !old.is_dir() {
+        return Ok(());
+    }
+    if new.exists() {
+        // An empty folder is all that stands in the way; anything more is left alone.
+        if std::fs::remove_dir(new).is_err() {
+            return Ok(());
+        }
+    }
+    std::fs::rename(old, new).map_err(|e| format!("could not move what the app keeps from {} to {} ({e}). Move the folder by hand and start the app again.", old.display(), new.display()))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -198,7 +221,7 @@ pub fn run() {
             tauri::plugin::Builder::<tauri::Wry>::new("player")
                 .setup(|_app, _api| {
                     #[cfg(target_os = "android")]
-                    _app.manage(Player(_api.register_android_plugin("dev.foolscap.app", "PlayerPlugin")?));
+                    _app.manage(Player(_api.register_android_plugin("uk.co.tinpot.foolscap", "PlayerPlugin")?));
                     Ok(())
                 })
                 .build(),
@@ -207,7 +230,14 @@ pub fn run() {
             // FOOLSCAP_DIR lets a development build keep a store of its own.
             let dir = match std::env::var_os("FOOLSCAP_DIR") {
                 Some(dir) => PathBuf::from(dir),
-                None => app.path().app_data_dir()?,
+                None => {
+                    let dir = app.path().app_data_dir()?;
+                    #[cfg(desktop)]
+                    if let Some(beside) = dir.parent() {
+                        carry_across(&beside.join(NAME_BEFORE), &dir).map_err(std::io::Error::other)?;
+                    }
+                    dir
+                }
             };
             let shell = shell_at(&dir).map_err(std::io::Error::other)?;
             // Fetching, downloading and tidying carry on behind the window.
@@ -234,6 +264,67 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    use super::carry_across;
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("foolscap-app-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// The folder under the old name becomes the folder under the new one.
+    #[test]
+    fn the_old_folder_is_carried_to_the_new_name() {
+        let dir = scratch("carried");
+        let (old, new) = (dir.join(super::NAME_BEFORE), dir.join("uk.co.tinpot.foolscap"));
+        std::fs::create_dir_all(old.join("downloads")).unwrap();
+        std::fs::write(old.join("foolscap.db"), "yours").unwrap();
+        carry_across(&old, &new).unwrap();
+        assert!(!old.exists());
+        assert_eq!(std::fs::read_to_string(new.join("foolscap.db")).unwrap(), "yours");
+        assert!(new.join("downloads").is_dir());
+        // A second start finds nothing to do.
+        carry_across(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("foolscap.db")).unwrap(), "yours");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// An empty folder under the new name does not stand in the way.
+    #[test]
+    fn an_empty_new_folder_gives_way() {
+        let dir = scratch("empty");
+        let (old, new) = (dir.join(super::NAME_BEFORE), dir.join("uk.co.tinpot.foolscap"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("foolscap.db"), "yours").unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        carry_across(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("foolscap.db")).unwrap(), "yours");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// What is under the new name already is never written over.
+    #[test]
+    fn a_new_folder_with_things_in_it_is_left_alone() {
+        let dir = scratch("kept");
+        let (old, new) = (dir.join(super::NAME_BEFORE), dir.join("uk.co.tinpot.foolscap"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("foolscap.db"), "older").unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(new.join("foolscap.db"), "newer").unwrap();
+        carry_across(&old, &new).unwrap();
+        assert_eq!(std::fs::read_to_string(new.join("foolscap.db")).unwrap(), "newer");
+        assert_eq!(std::fs::read_to_string(old.join("foolscap.db")).unwrap(), "older");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The name the app goes by is under its maker's own domain.
+    #[test]
+    fn the_app_is_named_under_its_makers_domain() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["identifier"], "uk.co.tinpot.foolscap");
+    }
+
     /// No window opens by itself: the one there is, is opened once the
     /// shell is in place. A page that loads sooner is refused.
     #[test]

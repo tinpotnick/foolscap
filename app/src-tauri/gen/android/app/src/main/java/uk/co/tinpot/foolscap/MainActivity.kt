@@ -1,4 +1,4 @@
-package dev.foolscap.app
+package uk.co.tinpot.foolscap
 
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
