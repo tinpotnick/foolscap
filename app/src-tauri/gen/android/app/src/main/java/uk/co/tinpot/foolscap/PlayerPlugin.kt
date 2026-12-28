@@ -1,4 +1,4 @@
-package dev.foolscap.app
+package uk.co.tinpot.foolscap
 
 import android.Manifest
 import android.app.Activity

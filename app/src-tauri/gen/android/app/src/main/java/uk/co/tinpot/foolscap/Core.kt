@@ -1,4 +1,4 @@
-package dev.foolscap.app
+package uk.co.tinpot.foolscap
 
 import android.content.Context
 import android.net.ConnectivityManager
