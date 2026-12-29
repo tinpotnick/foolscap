@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 58, 2026-12-23. Built: the playback spike (§9.1), the core with its
+Draft 59, 2026-12-29. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -74,7 +74,7 @@ Settings a shelf has:
 | Order | newest first / oldest first / as arranged by hand |
 | Show | everything in one list / each feed, with what is next |
 | Starting a finished one | from the beginning / where it stopped |
-| Repeat | off / this one / the shelf |
+| Repeat | off / this one / the next of its feed / the shelf |
 | Speed, skip back, skip forward | per shelf, so lessons can be slow with a 5 second skip |
 | Download | the next *n* of each feed / everything / only when asked (§9.4) |
 | Removing downloads | after finishing / *n* days after finishing / never (§9.4) |
@@ -954,8 +954,16 @@ Decisions made in building it:
   Since opening it is itself a reading, its page says when it was last
   read before this one, not "today" every time.
 - **An episode is finished when it plays to its end.** What happens next
-  is the shelf's "when one ends": stop, play it again, or play the next on
-  the shelf.
+  is the shelf's "when one ends": stop, play it again, play the next of
+  its feed, or play the next on the shelf.
+  **The next of its feed** (2026-12-29, asked for in use) is the one
+  that comes after it among its own feed's episodes, in the shelf's
+  order, passing over what the shelf has let go: a shelf of several
+  podcasts then stays with the one being heard. Where the feed has no
+  more, playing stops. The shell works it out (`after`), not the page
+  from the list on show, so it holds whatever is on the screen; a
+  phone's player is told the next five ahead of time and goes through
+  them with the app closed.
 - **The speed control in the player sets the shelf's speed.** There is no
   separate speed for the moment.
 - **Where playback stopped** is recorded on pause, on closing, and once a
@@ -1090,7 +1098,7 @@ had got to, when play is next pressed. **Not confirmed on the phone:**
 the cause was found by reading the code, not by catching it happening.
 
 **Under the sleep button** in the full player there is room for a word
-or a time, not a sentence: "At end", or the time left. The choice
+or a time, not a sentence: "At end" ("Next", "2 more"), or the time left. The choice
 itself still says "Stops at the end" (2026-12-16, from use: the
 sentence ran into the buttons beside it).
 
@@ -1348,13 +1356,29 @@ two sets. The skip buttons carry the number of seconds the shelf sets
 for them.
 
 *Sleep*, in both layouts, stops the playing by itself: after 5, 15, 30, 45
-or 60 minutes, or at the end of this episode. While it is set it says how
+or 60 minutes, or after this episode, the next episode, or two more
+episodes. While it is set it says how
 long is left; choosing "do not stop" clears it. The sound falls away over
 the last few seconds, so it does not stop with a jolt, and where it
 stopped is recorded like any other pause. At the end of an episode it
 stops there even where the shelf would play it again or play the next.
 It is set for the one time and forgotten once it has stopped: it is not a
 setting, and is not synced.
+
+**Sleep by episodes (2026-12-29, asked for in use).** The choices are
+headed "Stop playing after" and so say only "This episode", "The next
+episode" and "2 more episodes": the first was "At the end of this
+episode", which was long. Each episode that plays to its end is one
+counted, the same one played again included. What plays in between is
+what would have played anyway: the line, then the shelf's rule. Where
+nothing would have played next, playing stops there and the sleep is
+forgotten. While it is set the choice says "Stops at the end", "Stops
+after the next" or "Stops after 2 more", and under the button "At end",
+"Next" or "2 more". A phone's player is given only as many to go on to
+as are left, so it stops in the right place with the app closed. One
+case leans on the page: a shelf that plays the same one again, with
+more than this episode left to count, is stopped by the page and not by
+the phone's player, so with the app gone it plays on.
 
 Clips, drawn in the mock-ups, are not built: a clip keeps its own audio
 (§5), and how that audio is cut is still open (§11).

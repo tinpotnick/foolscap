@@ -65,6 +65,8 @@ pub enum Repeat {
     #[default]
     Off,
     One,
+    /// The next of the same feed, in the shelf's order.
+    Feed,
     Shelf,
 }
 
@@ -1673,6 +1675,17 @@ impl Library {
 
     fn set_line(&mut self, keys: Vec<String>) -> Result<()> {
         self.store.set(LINE, "keys", json!(keys))
+    }
+
+    /// What comes after this among its own feed's entries with sound, in
+    /// the shelf's order: only what is on the same shelf, and not what the
+    /// shelf has let go (finished, where finished things go).
+    pub fn next_of_feed(&self, key: &str) -> Result<Vec<Entry>> {
+        let e = self.entry(key)?;
+        let all = self.entries(Scope::Feed(&e.feed), true)?;
+        let shown: HashSet<String> = self.entries(Scope::Feed(&e.feed), false)?.into_iter().map(|x| x.key).collect();
+        let Some(at) = all.iter().position(|x| x.key == e.key) else { return Ok(Vec::new()) };
+        Ok(all.into_iter().skip(at + 1).filter(|x| x.audio.is_some() && x.shelf == e.shelf && shown.contains(&x.key)).collect())
     }
 
     /// What is lined up to play, in order. Something that has since left

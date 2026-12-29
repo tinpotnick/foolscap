@@ -976,12 +976,21 @@ function openLine() {
 }
 
 /// What plays when this one ends: the first in the line; with the line
-/// empty, what its shelf says. Nothing, if set to stop at its end.
-function whatFollows(e) {
-  if (!e || e.clip || player.sleep?.end) return null;
+/// empty, what its shelf says. Nothing, if set to stop at its end; and
+/// set to stop after a few, no more than are left to go on to.
+async function whatFollows(e) {
+  if (!e || e.clip) return null;
+  const left = player.sleep?.end;
+  if (left === 1) return null;
+  const within = (keys) => (left ? keys.slice(0, left - 1) : keys);
   const lined = state.line.entries.filter((x) => x.key !== e.key);
-  if (lined.length) return { key: lined[0].key, line: lined.map((x) => x.key) };
+  if (lined.length) return { key: lined[0].key, line: within(lined.map((x) => x.key)) };
   if (e.settings.repeat === 'one') return { again: true };
+  if (e.settings.repeat === 'feed') {
+    // Asked of the shell, so that it holds whatever list is on show.
+    const { keys } = await call('after', { key: e.key }).catch(() => ({ keys: [] }));
+    return keys.length ? { key: keys[0], line: within(keys) } : null;
+  }
   if (e.settings.repeat !== 'shelf') return null;
   const shelf = state.list?.entries ?? [];
   const next = shelf[shelf.findIndex((x) => x.key === e.key) + 1];
@@ -992,7 +1001,7 @@ function whatFollows(e) {
 // with the screen off or the app gone.
 async function tellAfter() {
   if (!audio.setAfter) return;
-  const follows = whatFollows(player.entry);
+  const follows = await whatFollows(player.entry);
   if (!follows?.key) return audio.setAfter([], Boolean(follows?.again));
   try {
     const entries = await Promise.all(follows.line.slice(0, 5).map((key) => call('entry', { key })));
@@ -1016,6 +1025,7 @@ async function movedOn(from, to) {
     player.entry = await call('entry', { key: to });
     player.clip = player.queue = player.bands = null;
     player.loopFrom = player.loopTo = null;
+    oneHeard();
     drawPlayer();
     await refreshAfterChange(from);
     tellAfter();
@@ -1445,10 +1455,12 @@ function drawNotes() {
   notes.scrollTop = fresh ? 0 : place;
 }
 
-// Sleep: stop by itself after a while, or at the end of this episode. For
+// Sleep: stop by itself after a while, or after this episode or a few. For
 // the one time; not a setting.
 const SLEEP_FADE = 6; // seconds over which the sound falls away
-const SLEEPS = [['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['45', '45 minutes'], ['60', 'An hour'], ['end', 'At the end of this episode']];
+// The episode choices count the episodes still to end: this one is the first.
+const SLEEPS = [['5', '5 minutes'], ['15', '15 minutes'], ['30', '30 minutes'], ['45', '45 minutes'], ['60', 'An hour'], ['end', 'This episode'], ['end2', 'The next episode'], ['end3', '2 more episodes']];
+const SLEEP_ENDS = { 1: ['Stops at the end', 'At end'], 2: ['Stops after the next', 'Next'], 3: ['Stops after 2 more', '2 more'] };
 $('sleep').replaceChildren(
   h('option', { value: '' }, 'Sleep'),
   h('optgroup', { label: 'Stop playing after' }, ...SLEEPS.map(([value, label]) => h('option', { value }, label))),
@@ -1456,7 +1468,7 @@ $('sleep').replaceChildren(
 $('sleep').onchange = () => {
   const value = $('sleep').value;
   audio.volume = 1;
-  player.sleep = value === '' ? null : value === 'end' ? { end: true } : { at: Date.now() + Number(value) * 60000 };
+  player.sleep = value === '' ? null : value.startsWith('end') ? { end: Number(value.slice(3)) || 1 } : { at: Date.now() + Number(value) * 60000 };
   audio.setSleep?.(player.sleep?.at ? Number(value) * 60000 : null);
   tellAfter();
   drawSleep();
@@ -1479,12 +1491,21 @@ function drawSleep() {
   for (const [value, label] of SLEEPS) {
     const option = $('sleep').querySelector(`option[value="${value}"]`);
     const left = sleep?.at != null && option === chosen ? Math.max(0, (sleep.at - Date.now()) / 1000) : null;
-    option.textContent = left != null ? `Stops in ${clock(left)}` : sleep?.end && option === chosen ? 'Stops at the end' : label;
+    option.textContent = left != null ? `Stops in ${clock(left)}` : sleep?.end && option === chosen ? SLEEP_ENDS[sleep.end][0] : label;
   }
   // The word shown is the choice's own, set in the middle like its neighbours.
   // Under its button there is room for a word or a time, not a sentence.
-  $('sleep-word').textContent = sleep?.end ? 'At end' : sleep?.at != null ? clock(Math.max(0, (sleep.at - Date.now()) / 1000)) : 'Sleep';
+  $('sleep-word').textContent = sleep?.end ? SLEEP_ENDS[sleep.end][1] : sleep?.at != null ? clock(Math.max(0, (sleep.at - Date.now()) / 1000)) : 'Sleep';
   $('sleep').title = sleep ? 'Playing will stop by itself' : 'Stop playing by itself after a while';
+}
+
+/// One has played to its end and another goes on: where the sleep counts
+/// episodes, there is one fewer to go.
+function oneHeard() {
+  if (!(player.sleep?.end > 1)) return;
+  player.sleep.end -= 1;
+  $('sleep').value = player.sleep.end === 1 ? 'end' : `end${player.sleep.end}`;
+  drawSleep();
 }
 
 function sleepNow() {
@@ -1819,6 +1840,11 @@ audio.addEventListener('again', async () => {
   if (!e || e.clip) return;
   await call('done', { key: e.key }).catch(() => {});
   audio.forgetLeft?.();
+  // Where the sleep counts episodes, that was one of them.
+  if (player.sleep?.end > 1) {
+    oneHeard();
+    tellAfter();
+  }
   await refreshAfterChange(e.key);
 });
 audio.addEventListener('playing', () => note(`playing ${audio.currentSrc} at ${audio.currentTime.toFixed(1)}s, speed ${audio.playbackRate}`));
@@ -1836,11 +1862,13 @@ audio.addEventListener('ended', async () => {
   } catch (err) {
     trouble(err);
   }
-  // Set to stop at the end of this one: it does, whatever the shelf plays next.
-  const stopHere = player.sleep?.end;
+  // Set to stop at the end of this one: it does, whatever the shelf plays
+  // next. Set to stop after more, it stops here too if nothing follows.
+  const counting = player.sleep?.end;
   state.line = await call('line').catch(() => state.line);
-  const follows = whatFollows(e);
-  if (stopHere) sleepNow();
+  const follows = await whatFollows(e);
+  if (counting && !follows) sleepNow();
+  else oneHeard();
   if (follows?.again) {
     audio.currentTime = 0;
     audio.play().catch(() => {});
@@ -2616,7 +2644,7 @@ const SETTINGS = [
   ['order', 'Order', { newest: 'newest first', oldest: 'oldest first' }],
   ['show', 'Show', { list: 'everything in one list', 'by-feed': 'each feed, with what is next' }],
   ['restart', 'Playing a finished one', { beginning: 'starts from the beginning', 'where-stopped': 'carries on where it stopped' }],
-  ['repeat', 'When one ends', { off: 'stop', one: 'play it again', shelf: 'play the next on the shelf' }],
+  ['repeat', 'When one ends', { off: 'stop', one: 'play it again', feed: 'play the next of its feed', shelf: 'play the next on the shelf' }],
   ['speed', 'Speed', { min: 0.25, max: 4, step: 0.05 }],
   ['skip-back', 'Skip back, seconds', { min: 1, max: 600, step: 1 }],
   ['skip-forward', 'Skip forward, seconds', { min: 1, max: 600, step: 1 }],

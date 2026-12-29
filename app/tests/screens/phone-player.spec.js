@@ -19,6 +19,7 @@ const service = () => {
     if (command === 'play') Object.assign(s, { since: Date.now(), playing: true });
     if (command === 'pause') Object.assign(s, { at: where(), playing: false });
     if (command === 'seek') Object.assign(s, { at: args.position, since: Date.now() });
+    if (command === 'after') s.after = JSON.parse(args.list).map((item) => item.title);
     if (command === 'left') { const left = s.left ?? {}; s.left = null; return left; }
     return state();
   };
@@ -103,4 +104,23 @@ test('what is chosen from a car is taken up by the app, and the one it replaced 
   // And it is the app's to stop, as if it had been started here.
   await page.locator('#player').getByRole('button', { name: 'Pause', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.fakeService.playing)).toBe(false);
+});
+
+test('the phone\'s player is told the next of the feed ahead of time, and no more than sleep leaves to go', async ({ page, device }) => {
+  // It goes on by itself with the app closed, so what it is given is where it stops.
+  await page.addInitScript(service);
+  await device.follow(device.podcast, 'study');
+  await device.call('shelf_set', { shelf: 'study', setting: 'repeat', value: 'feed' });
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await page.getByRole('button', { name: /^Play Lesson 1/ }).click();
+  const told = () => page.evaluate(() => window.fakeService.after);
+  await expect.poll(told).toEqual(['Lesson 2: Greetings', 'Lesson 3: At the market']);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await page.getByLabel('Sleep').selectOption('end2');
+  await expect.poll(told).toEqual(['Lesson 2: Greetings']);
+  await page.getByLabel('Sleep').selectOption('end');
+  await expect.poll(told).toEqual([]);
+  await page.getByLabel('Sleep').selectOption('');
+  await expect.poll(told).toEqual(['Lesson 2: Greetings', 'Lesson 3: At the market']);
 });

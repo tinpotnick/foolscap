@@ -78,8 +78,8 @@ const IN_USE: Duration = Duration::from_secs(600);
 
 /// Commands that only look. The rest may change what should be on the
 /// device, so the work behind the scenes is woken after them.
-const LOOKS: [&str; 18] =
-    ["overview", "entries", "entry", "covers", "export", "backup", "devices", "status", "device", "about", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
+const LOOKS: [&str; 19] =
+    ["after", "overview", "entries", "entry", "covers", "export", "backup", "devices", "status", "device", "about", "clips", "line", "lists", "find", "shelf_list", "ask", "art", "peek"];
 
 /// Where the open index of lists is kept (SPEC.md §6.1). It is a list
 /// like any other, offered to begin with. `FOOLSCAP_INDEX` names another
@@ -465,6 +465,12 @@ impl Shell {
                 let waiting = plain(self.library().up_next())?;
                 let left: f64 = waiting.iter().map(|e| (e.seconds.unwrap_or(0) as f64 - e.position).max(0.0)).sum();
                 Ok(json!({ "entries": waiting.iter().map(line).collect::<Vec<_>>(), "seconds": left }))
+            }
+            // What the shelf's rule plays when this one ends, where the rule
+            // is the next of its feed: a few, in order.
+            "after" => {
+                let next = plain(self.library().next_of_feed(text(args, "key")?))?;
+                Ok(json!({ "keys": next.iter().take(5).map(|e| e.key.clone()).collect::<Vec<_>>() }))
             }
             "line_next" => self.change(|l| l.line_up(text(args, "key")?, false).map_err(|e| e.0)),
             "line_last" => self.change(|l| l.line_up(text(args, "key")?, true).map_err(|e| e.0)),
