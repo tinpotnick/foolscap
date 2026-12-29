@@ -822,3 +822,33 @@ fn what_is_lined_up_is_wanted_on_the_device() {
     library.line_remove(&two).unwrap();
     assert!(library.download_plan().unwrap().fetch.is_empty());
 }
+
+#[test]
+fn the_next_of_a_feed_is_its_own_in_the_shelfs_order_passing_over_what_has_gone() {
+    let mut library = Library::in_memory().unwrap();
+    // Two podcasts on one shelf, their episodes falling on the same days.
+    let feed = follow(&mut library, PODCAST_AT, PODCAST, "study");
+    let other = follow(&mut library, "https://example.org/other/feed.xml", PODCAST, "study");
+    let next = |library: &Library, from: &str| -> Vec<String> {
+        library.next_of_feed(from).unwrap().into_iter().map(|e| format!("{} of {}", &e.title[..8], e.feed == feed)).collect()
+    };
+    // Study is oldest first: after lesson 1 come this feed's 2 and 3, and none of the other's.
+    let first = key(&library, &feed, "Lesson 1");
+    assert_eq!(next(&library, &first), ["Lesson 2 of true", "Lesson 3 of true"]);
+    assert!(library.next_of_feed(&key(&library, &feed, "Lesson 3")).unwrap().is_empty(), "the last has nothing after it");
+    assert_eq!(library.next_of_feed(&key(&library, &other, "Lesson 2")).unwrap().len(), 1);
+
+    // Where finished things go, a finished one is passed over; and newest first runs the other way.
+    library.move_feed(&feed, "news").unwrap();
+    let newest = key(&library, &feed, "Lesson 3");
+    assert_eq!(next(&library, &newest), ["Lesson 2 of true", "Lesson 1 of true"]);
+    library.finish(&key(&library, &feed, "Lesson 2")).unwrap();
+    assert_eq!(next(&library, &newest), ["Lesson 1 of true"]);
+    // The one playing has itself just finished: what follows is the same.
+    library.finish(&newest).unwrap();
+    assert_eq!(next(&library, &newest), ["Lesson 1 of true"]);
+
+    // It is one of the shelf's choices for when one ends.
+    library.set_shelf("news", "repeat", "feed").unwrap();
+    assert_eq!(library.shelf("news").unwrap().repeat, foolscap_core::library::Repeat::Feed);
+}

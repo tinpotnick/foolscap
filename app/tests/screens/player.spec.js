@@ -342,3 +342,83 @@ test('the docked player: one control marks and repeats a stretch, a clip can be 
   expect((await device.call('clips')).clips.length).toBe(0);
   await page.locator('#player').getByRole('button', { name: 'Pause', exact: true }).click();
 });
+
+test('a shelf can play the next of the feed when one ends, whatever list is on show', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await device.call('shelf_set', { shelf: 'study', setting: 'repeat', value: 'feed' });
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  // Another shelf is looked at meanwhile: the one playing still knows what is next.
+  await page.locator('#shelf-list .shelf', { hasText: 'News' }).click();
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect(page.locator('#now-title')).toHaveText('Lesson 2: Greetings', { timeout: 8000 });
+  await expect.poll(async () => { const p = await playing(page); return !p.paused && p.at < 5; }).toBe(true);
+  // The last of the feed has nothing after it, and playing stops.
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect(page.locator('#now-title')).toHaveText('Lesson 3: At the market', { timeout: 8000 });
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect.poll(async () => (await playing(page)).ended, { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(800);
+  expect((await playing(page)).paused).toBe(true);
+  await expect(page.locator('#now-title')).toHaveText('Lesson 3: At the market');
+});
+
+test('the shelf settings offer the next of its feed for when one ends', async ({ page, device }) => {
+  await device.follow(device.podcast, 'keep');
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Keep' }).click();
+  await page.getByRole('button', { name: 'Shelf settings' }).click();
+  const choice = page.locator('dialog label', { hasText: 'When one ends' }).locator('select');
+  await expect(choice.locator('option')).toHaveText(['stop', 'play it again', 'play the next of its feed', 'play the next on the shelf']);
+  await choice.selectOption('feed');
+  await expect.poll(async () => (await device.call('overview')).shelves.find((s) => s.id === 'keep').settings.repeat).toBe('feed');
+});
+
+test('sleep after the next episode lets one more play and stops at its end', async ({ page, device }) => {
+  await device.follow(device.podcast, 'study');
+  await device.call('shelf_set', { shelf: 'study', setting: 'repeat', value: 'feed' });
+  await page.goto(device.url);
+  await page.locator('#shelf-list .shelf', { hasText: 'Study' }).click();
+  await row(page, 'Lesson 1').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  const sleep = page.getByLabel('Sleep');
+  // The choices are short, under the one heading.
+  await expect(sleep.locator('optgroup')).toHaveAttribute('label', 'Stop playing after');
+  await expect(sleep.locator('option[value^="end"]')).toHaveText(['This episode', 'The next episode', '2 more episodes']);
+  await sleep.selectOption('end3');
+  await expect(sleep.locator('option:checked')).toHaveText('Stops after 2 more');
+  await expect(page.locator('#sleep-word')).toHaveText('2 more');
+  await sleep.selectOption('end2');
+  await expect(sleep.locator('option:checked')).toHaveText('Stops after the next');
+  await expect(page.locator('#sleep-word')).toHaveText('Next');
+
+  // This one ends: the next plays, and there is now only it to go.
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect(page.locator('#now-title')).toHaveText('Lesson 2: Greetings', { timeout: 8000 });
+  await expect(sleep.locator('option:checked')).toHaveText('Stops at the end');
+  await expect(page.locator('#sleep-word')).toHaveText('At end');
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  // It ends: playing stops, though the feed has another, and the sleep is forgotten.
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect.poll(async () => (await playing(page)).ended, { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(800);
+  expect((await playing(page)).paused).toBe(true);
+  await expect(page.locator('#now-title')).toHaveText('Lesson 2: Greetings');
+  await expect(sleep.locator('option:checked')).toHaveText('Sleep');
+});
+
+test('sleep by episodes is forgotten where nothing would have played next', async ({ page, device }) => {
+  await device.follow(device.podcast); // News stops when one ends
+  await page.goto(device.url);
+  await row(page, 'Lesson 3').getByRole('button', { name: /^Play/ }).click();
+  await expect.poll(async () => (await playing(page)).at).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Open the player' }).click();
+  await page.getByLabel('Sleep').selectOption('end3');
+  await page.evaluate(() => { document.getElementById('audio').currentTime = 19; });
+  await expect.poll(async () => (await playing(page)).ended, { timeout: 8000 }).toBe(true);
+  await expect(page.getByLabel('Sleep').locator('option:checked')).toHaveText('Sleep');
+});
