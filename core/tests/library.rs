@@ -852,3 +852,28 @@ fn the_next_of_a_feed_is_its_own_in_the_shelfs_order_passing_over_what_has_gone(
     library.set_shelf("news", "repeat", "feed").unwrap();
     assert_eq!(library.shelf("news").unwrap().repeat, foolscap_core::library::Repeat::Feed);
 }
+
+#[test]
+fn a_store_read_the_old_way_has_its_feeds_read_afresh_once() {
+    let dir = std::env::temp_dir().join(format!("foolscap-reader-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("foolscap.db");
+    let said = |library: &Library, feed: &str| library.fetch_details(feed).unwrap().1;
+    let feed = {
+        let mut library = Library::open(&path).unwrap();
+        let feed = library.subscribe(PODCAST_AT, "news").unwrap();
+        let parsed = feed::parse(PODCAST, PODCAST_AT).unwrap();
+        library.store_fetched(&feed, &parsed, Some("as-it-was"), None).unwrap();
+        feed
+    };
+    // Opened again by the same reader, what the server said is still held.
+    assert_eq!(said(&Library::open(&path).unwrap(), &feed).as_deref(), Some("as-it-was"));
+    // A store from before the reader was mended says nothing of which read it.
+    rusqlite::Connection::open(&path).unwrap().execute("DELETE FROM meta WHERE key = 'reader'", []).unwrap();
+    let library = Library::open(&path).unwrap();
+    assert_eq!(said(&library, &feed), None, "so the feed is asked for whole, and read again");
+    assert_eq!(library.feed(&feed).unwrap().fetched, None, "and is due at once");
+    drop(library);
+    let _ = std::fs::remove_dir_all(&dir);
+}

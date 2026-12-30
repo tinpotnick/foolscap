@@ -45,7 +45,7 @@ pub fn parse(bytes: &[u8], address: &str) -> Result<Parsed> {
     let feed = feed_rs::parser::Builder::new()
         .base_uri(Some(address))
         .build()
-        .parse(mend_lengths(bytes).as_slice())
+        .parse(mend_lengths(&drop_players(bytes)).as_slice())
         .or_else(|e| err(format!("that is not a feed this app can read ({e})")))?;
 
     let entries = feed
@@ -99,6 +99,38 @@ pub fn parse(bytes: &[u8], address: &str) -> Result<Parsed> {
         image: feed.logo.or(feed.icon).map(|i| i.uri),
         entries,
     })
+}
+
+/// Some feeds name, inside an episode's sound, a web page that plays it
+/// (`<media:player>`), and the feed reader underneath then gives the
+/// page's address as the sound's. Found in use: a podcast that would not
+/// play, each episode "downloaded" as a web page. A page is never what
+/// this app plays, so the players are taken out before the feed is read.
+fn drop_players(bytes: &[u8]) -> Vec<u8> {
+    const OPEN: &[u8] = b"<media:player";
+    const CLOSE: &[u8] = b"</media:player>";
+    let find = |hay: &[u8], needle: &[u8]| hay.windows(needle.len()).position(|w| w == needle);
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while let Some(at) = find(rest, OPEN) {
+        // Only the element itself, not one whose name merely begins so.
+        let named = rest.get(at + OPEN.len()).is_some_and(|b| b.is_ascii_whitespace() || *b == b'>' || *b == b'/');
+        let Some(end) = rest[at..].iter().position(|b| *b == b'>').filter(|_| named) else {
+            out.extend_from_slice(&rest[..at + OPEN.len()]);
+            rest = &rest[at + OPEN.len()..];
+            continue;
+        };
+        out.extend_from_slice(&rest[..at]);
+        let after = &rest[at + end + 1..];
+        // Closed in its own tag, or further on.
+        let alone = rest[at + end - 1] == b'/';
+        rest = match find(after, CLOSE).filter(|_| !alone) {
+            Some(close) => &after[close + CLOSE.len()..],
+            None => after,
+        };
+    }
+    out.extend_from_slice(rest);
+    out
 }
 
 /// Episode lengths written as minutes and seconds ("10:05") are common,

@@ -37,6 +37,8 @@ pub struct Shell {
 /// What the work behind the scenes is doing, for the interface to show.
 #[derive(Default)]
 struct Work {
+    /// Downloads have been looked over this run for what is not sound.
+    swept: bool,
     /// Goes up whenever that work changes what a screen would show.
     changed: u64,
     /// The download under way: its entry, bytes so far, bytes expected.
@@ -1041,7 +1043,28 @@ impl Shell {
 
     /// Remove what the shelves say should go, then download what they ask
     /// for, one at a time, while there is room.
+    /// A web page kept as an episode's sound is not sound: found in use,
+    /// where a feed had named a page that plays the episode. Such a file
+    /// is removed, once each time the app runs, and so is fetched again
+    /// from wherever the feed now says the sound is.
+    fn drop_pages_kept_as_sound(&self) {
+        if std::mem::replace(&mut self.work().swept, true) {
+            return;
+        }
+        let Ok(held) = self.library().held_sound() else { return };
+        for one in held {
+            let Some(file) = one.files.first() else { continue };
+            let mut head = [0u8; 256];
+            let Ok(n) = std::fs::File::open(self.downloads().join(file)).and_then(|mut f| std::io::Read::read(&mut f, &mut head)) else { continue };
+            let start = String::from_utf8_lossy(&head[..n]).trim_start_matches('\u{feff}').trim_start().to_ascii_lowercase();
+            if start.starts_with("<!doctype html") || start.starts_with("<html") {
+                self.remove_file(&one);
+            }
+        }
+    }
+
     fn run_downloads(&self) {
+        self.drop_pages_kept_as_sound();
         loop {
             let Ok(plan) = self.library().download_plan() else { return };
             for held in &plan.remove {

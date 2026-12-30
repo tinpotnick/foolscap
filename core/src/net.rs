@@ -213,6 +213,11 @@ pub fn download(
         }
         Err(e) => return err(format!("could not reach the site ({e})")),
     };
+    // A web page is not something to play, whatever the feed called it.
+    let kind = response.header("Content-Type").unwrap_or("").trim().to_ascii_lowercase();
+    if kind.starts_with("text/html") || kind.starts_with("application/xhtml") {
+        return err("that address gave a web page, not something to play");
+    }
     let expected = response.header("Content-Length").and_then(|l| l.parse::<u64>().ok());
     let part = file.with_extension("part");
     let outcome = (|| {

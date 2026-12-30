@@ -203,3 +203,19 @@ fn a_stretch_is_cut_out_of_an_mp3_by_copying_whole_frames() {
     assert!(cut::mp3(b"RIFF....WAVEfmt not an mp3 at all, just some bytes", 0.0, 5.0).is_none());
     assert!(cut::mp3(&[], 0.0, 5.0).is_none());
 }
+
+#[test]
+fn a_page_that_plays_an_episode_is_not_taken_for_its_sound() {
+    // Found in use: a podcast that would not play. Its feed names, inside
+    // each episode's sound, a web page that plays it, and that page's
+    // address was kept as the sound's.
+    let p = feed::parse(include_bytes!("feeds/player.xml"), "https://shows.example.org/second-thoughts/feed.xml").unwrap();
+    assert_eq!(p.entries.len(), 2);
+    let a = p.entries[0].audio.as_ref().unwrap();
+    assert_eq!(a.address, "https://sound.example.org/second-thoughts/2/audio.mp3?from=feed");
+    assert_eq!(a.kind.as_deref(), Some("audio/mpeg"));
+    assert_eq!(a.seconds, Some(2785));
+    assert_eq!(p.entries[0].link.as_deref(), Some("https://shows.example.org/second-thoughts/2-the-letter"));
+    // With no enclosure beside it, and the player closed further on.
+    assert_eq!(p.entries[1].audio.as_ref().unwrap().address, "https://sound.example.org/second-thoughts/1/audio.mp3");
+}
