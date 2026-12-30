@@ -458,6 +458,11 @@ const ENTRY_COLUMNS: &str =
 const LIST_COLUMNS: &str =
     "key, feed, title, published, link, NULL, NULL, audio, audio_kind, seconds, NULL, whole IS NOT NULL";
 
+/// Which way of reading feeds this is. Raised when a fault in reading is
+/// mended, so that stores read the old way are read afresh, once.
+/// 2: a web page that plays an episode is no longer taken for its sound.
+const READER: i64 = 2;
+
 impl Library {
     pub fn open(path: &Path) -> Result<Library> {
         Library::with(Store::open(path)?)
@@ -495,6 +500,19 @@ impl Library {
                 "ALTER TABLE fetched_entry ADD COLUMN whole TEXT;
                  ALTER TABLE fetched_entry ADD COLUMN whole_tried INTEGER;",
             )?;
+        }
+        // How feeds are read has changed since this store's were last
+        // read: forget what the servers said then, so that each is read
+        // afresh and what was read wrongly is put right.
+        let read_by: i64 = store
+            .db
+            .query_row("SELECT value FROM meta WHERE key = 'reader'", [], |r| r.get::<_, String>(0))
+            .optional()?
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1);
+        if read_by < READER {
+            store.db.execute_batch("UPDATE fetched_feed SET etag = NULL, modified = NULL, fetched = NULL")?;
+            store.db.execute("INSERT OR REPLACE INTO meta VALUES ('reader', ?1)", [READER.to_string()])?;
         }
         Ok(Library { store })
     }
@@ -1167,6 +1185,18 @@ impl Library {
             params![key, problem, now()],
         )?;
         Ok(())
+    }
+
+    /// Every episode whose sound is on this device, with its file.
+    pub fn held_sound(&self) -> Result<Vec<Held>> {
+        let mut query = self.store.db.prepare(
+            "SELECT d.key, d.file, d.bytes FROM fetched_download d JOIN fetched_entry e ON e.key = d.key
+             WHERE d.file IS NOT NULL AND e.audio IS NOT NULL",
+        )?;
+        let rows = query.query_map([], |r| {
+            Ok(Held { key: r.get(0)?, files: vec![r.get(1)?], bytes: r.get::<_, Option<i64>>(2)?.unwrap_or(0) as u64 })
+        })?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }
 
     /// Note that a download's file has been removed under its shelf's rule.

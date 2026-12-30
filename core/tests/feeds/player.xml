@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Second Thoughts</title>
+    <link>https://shows.example.org/second-thoughts</link>
+    <description>A feed that names, with each episode, a web page that plays it.</description>
+    <item>
+      <title>#2 The Letter</title>
+      <media:content url="https://sound.example.org/second-thoughts/2/audio.mp3?from=feed" type="audio/mpeg">
+        <media:player url="https://shows.example.org/second-thoughts/2-the-letter/embed?media=Audio" />
+      </media:content>
+      <media:content url="https://sound.example.org/second-thoughts/2/image.jpg" type="image/jpeg" />
+      <guid isPermaLink="false">second-2</guid>
+      <pubDate>Thu, 17 Dec 2026 09:00:00 +0000</pubDate>
+      <itunes:duration>2785</itunes:duration>
+      <enclosure url="https://sound.example.org/second-thoughts/2/audio.mp3?from=feed" length="44595527" type="audio/mpeg" />
+      <link>https://shows.example.org/second-thoughts/2-the-letter</link>
+    </item>
+    <item>
+      <title>#1 The Door</title>
+      <media:content url="https://sound.example.org/second-thoughts/1/audio.mp3" type="audio/mpeg">
+        <media:player url="https://shows.example.org/second-thoughts/1-the-door/embed?media=Audio"></media:player>
+        <media:playerNote>kept</media:playerNote>
+      </media:content>
+      <guid isPermaLink="false">second-1</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0000</pubDate>
+      <link>https://shows.example.org/second-thoughts/1-the-door</link>
+    </item>
+  </channel>
+</rss>

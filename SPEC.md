@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 59, 2026-12-29. Built: the playback spike (§9.1), the core with its
+Draft 60, 2026-12-30. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -964,6 +964,17 @@ Decisions made in building it:
   from the list on show, so it holds whatever is on the screen; a
   phone's player is told the next five ahead of time and goes through
   them with the app closed.
+- **A web page that plays an episode is not its sound** (2026-12-30,
+  from use: a podcast that would not play). Some feeds name, inside an
+  episode's sound, a page that plays it (`<media:player>`), and that
+  page's address had been kept as the sound's; each episode was then
+  "downloaded" as the page. Three things follow. Such players are taken
+  out of a feed before it is read. A download that the site says is a
+  web page is refused, and said so, whatever the feed called it. And a
+  store is put right by itself: it notes which way of reading feeds last
+  read it, and when that has changed every feed is read afresh, once;
+  and each time the app runs, any download that is a web page is removed
+  and so fetched again.
 - **The speed control in the player sets the shelf's speed.** There is no
   separate speed for the moment.
 - **Where playback stopped** is recorded on pause, on closing, and once a
