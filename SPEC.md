@@ -1,6 +1,6 @@
 # Foolscap — a podcast player and feed reader that is yours
 
-Draft 60, 2026-12-30. Built: the playback spike (§9.1), the core with its
+Draft 61, 2026-12-31. Built: the playback spike (§9.1), the core with its
 command line (§10 step 2), and a first desktop app (§10 step 3, §9.2). This is the design and the record
 of decisions; change it first when behaviour changes.
 
@@ -1151,7 +1151,32 @@ was chosen in its place, it notes for the app (as §9.2a), which
 records them when it is next opened. If the app is open at the time it
 is told at once and shows what is playing.
 
-**Not done:** tried in a real car, or in the test head unit. Until the
+**First tried in a real car, 2026-12-31, and it did not work.** The car
+showed the app and played what was in hand, but its screen hung on the
+lists until it gave up; and on the way back nothing played. Two faults:
+
+- The player let a car in to play and not to look. Its lists are asked
+  for with the library's commands, and only the session's were granted,
+  so a car was refused before it asked for anything. Both are granted
+  now.
+- Asked to play with nothing in hand, as a car does when it is started
+  and this was the last thing heard in it, the player had no answer. It
+  now plays what is first under Next, from where it was left, and what
+  follows it there after it.
+
+So that this need not wait for a car, a development build can ask the
+player what a car would and write the answers to the phone's log
+(`CarCheck.kt`: `adb shell am start -n uk.co.tinpot.foolscap/.MainActivity
+--ez car-check true`, then `adb logcat -s FoolscapCar`; with `--ez
+car-play true` it presses play too). Before the first fault was mended
+it said the player refused; after, it listed Next, the shelves, a feed
+and what is on the phone. With the second mended it showed the first
+under Next taken in hand at the place it was left. Whether sound then
+comes was not seen: the phone's screen was off, and Android does not
+let an app begin to sound from there by itself. A car is let.
+
+**Not done:** tried in a real car since these were mended, or in the
+test head unit. Until the
 app comes from an app shop, Android Auto shows it only with "Unknown
 sources" switched on in Android Auto's developer settings. Searching
 from the car's screen. Marking a thing finished, changing speed, or
