@@ -108,6 +108,8 @@ class MainActivity : TauriActivity() {
   @Volatile private var waiting: String? = null
 
   private fun take(intent: Intent?) {
+    // Development: ask the player what a car would (CarCheck.kt).
+    if (BuildConfig.DEBUG && intent?.getBooleanExtra("car-check", false) == true) CarCheck.run(this, intent.getBooleanExtra("car-play", false))
     val text = when (intent?.action) {
       Intent.ACTION_VIEW -> intent.dataString
       Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)

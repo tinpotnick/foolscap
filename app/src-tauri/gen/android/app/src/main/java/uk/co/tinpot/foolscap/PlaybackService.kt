@@ -258,7 +258,11 @@ class PlaybackService : MediaLibraryService() {
     ): MediaSession.ConnectionResult =
       MediaSession.ConnectionResult.AcceptedResultBuilder(session)
         .setAvailableSessionCommands(
-          MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+          // The library's commands too: without them nothing may look
+          // through the lists, and a car is refused outright. Found in
+          // use, in a car: it showed the app and played, and its screen
+          // hung until it gave up.
+          MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
             .add(SessionCommand(LOOP, Bundle.EMPTY))
             .add(SessionCommand(SKIPS, Bundle.EMPTY))
             .add(SessionCommand(SLEEP, Bundle.EMPTY))
@@ -338,9 +342,28 @@ class PlaybackService : MediaLibraryService() {
       browser: MediaSession.ControllerInfo,
       mediaId: String
     ): ListenableFuture<LibraryResult<MediaItem>> {
+      // One of the lists is asked after too, before it is opened.
+      if (mediaId == ROOT) return Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "Foolscap", null), null))
+      (children(ROOT) + children(SHELVES) + shelves().flatMap { children("shelf/" + it.optString("id")) })
+        .firstOrNull { it.mediaId == mediaId }?.let { return Futures.immediateFuture(LibraryResult.ofItem(it, null)) }
       val found = find(mediaId, null)
         ?: return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE))
       return Futures.immediateFuture(LibraryResult.ofItem(line(found.first), null))
+    }
+
+    // Asked to play with nothing in hand, as a car does when it is
+    // started and this was the last thing heard in it: what is first
+    // under Next plays, and what follows it there after it. Found in
+    // use: it played on the way out, and not on the way back.
+    override fun onPlaybackResumption(
+      mediaSession: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      isForPlayback: Boolean
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+      // Asked only what it would be, nothing is said: saying sets it up to play.
+      val picked = (if (isForPlayback) chosen(MediaItem.Builder().setMediaId("").build()) else null)
+        ?: return Futures.immediateFailedFuture(UnsupportedOperationException())
+      return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(listOf(picked.first), 0, picked.second))
     }
 
     // The page hands over an item whole, address and all. A car names

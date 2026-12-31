@@ -118,7 +118,8 @@ what follows it plays after it, so there is nothing to choose again
 while driving. It works with the app closed, and what you heard in the
 car is recorded when the app is next opened.
 
-New, and not yet tried in a real car. Until Foolscap comes from an app
+New. Tried once in a real car, where two faults showed; both are mended,
+and it has not been in a car since. Until Foolscap comes from an app
 shop, Android Auto shows it only with "Unknown sources" switched on in
 Android Auto's developer settings.
 
